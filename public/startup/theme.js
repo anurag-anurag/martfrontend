@@ -33,8 +33,7 @@
     root.dataset.theme = dark ? 'dark' : 'light';
     root.dataset.preference = preference;
     root.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
-      staff ? (dark ? '#101113' : '#F6F6F4') : (dark ? '#100E16' : '#F8F5EF'));
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#100E16' : '#F8F5EF');
   }
 
   function set(preference) {

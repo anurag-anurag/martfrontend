@@ -32,6 +32,10 @@
     --success:#236044;
     --accent-ink:#FFFFFF;
     --tint:#EFE5F2;
+    --compact-accent:#8C4C19;
+    --compact-accent-text:#85471B;
+    --compact-accent-ink:#FFF;
+    --compact-tint:#F3E7D6;
     --danger:#A73342;
     --elevation:0 10px 34px #35283c13;
   }
@@ -50,6 +54,10 @@
     --success:#8DD9AC;
     --accent-ink:#261D30;
     --tint:#352541;
+    --compact-accent:#E9B474;
+    --compact-accent-text:#EFC184;
+    --compact-accent-ink:#322219;
+    --compact-tint:#3B2C34;
     --danger:#FFB0BB;
     --elevation:0 12px 38px #0006;
   }

@@ -33,10 +33,10 @@
   --app-photo: #f2ebe1;
   --app-promo: #f0e7d9;
   --app-promo-ink: #473420;
-  --accent: #8c4c19;
-  --accent-text: #85471b;
-  --accent-ink: #fff;
-  --tint: #f3e7d6;
+  --accent: var(--compact-accent);
+  --accent-text: var(--compact-accent-text);
+  --accent-ink: var(--compact-accent-ink);
+  --tint: var(--compact-tint);
   min-height: 100dvh;
   padding-bottom: calc(var(--store-dock) + env(safe-area-inset-bottom) + 1.25rem);
 }
@@ -44,10 +44,6 @@
   --app-photo: #dfd2c5;
   --app-promo: #342831;
   --app-promo-ink: #f6e7d5;
-  --accent: #e9b474;
-  --accent-text: #efc184;
-  --accent-ink: #322219;
-  --tint: #3b2c34;
 }
 html:has(.kiosk[data-app-layout]) {
   scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom));

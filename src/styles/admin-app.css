@@ -1,28 +1,6 @@
 html[data-portal="staff"] {
-  --surface: #f6f6f4;
-  --card: #ffffff;
-  --soft: #f0f1f1;
-  --elevated: #fafafa;
-  --admin-chrome: #fbfbfa;
-  --admin-dialog: #fff;
-  --admin-input: #fafafa;
-  --admin-divider: #e8e9eb;
-  --ink: #202328;
-  --muted: #515965;
-  --admin-subtle: #606875;
-  --border: #d8dbe0;
-  --accent: #794715;
-  --admin-primary: #e8b86d;
-  --accent-hover: #f3ca89;
-  --accent-text: #794715;
-  --accent-ink: #17130d;
-  --gold: #98601c;
-  --tint: #f9eddc;
-  --success: #176144;
   --warning: #845500;
-  --danger: #a12636;
   --information: #285ea1;
-  --elevation: 0 2px 8px #1b222b0b;
   --admin-dock: calc(4.15rem + env(safe-area-inset-bottom));
   --admin-header: calc(3.65rem + env(safe-area-inset-top));
   min-height: 100dvh;
@@ -30,35 +8,20 @@ html[data-portal="staff"] {
   color: var(--ink);
 }
 html[data-portal="staff"].dark {
-  --surface: #101113;
-  --card: #191b20;
-  --soft: #202329;
-  --elevated: #202329;
-  --admin-chrome: #14161a;
-  --admin-dialog: #1b1e24;
-  --admin-input: #121418;
-  --admin-divider: #252932;
-  --ink: #f4f5f7;
-  --muted: #a1a7b3;
-  --admin-subtle: #8b93a1;
-  --border: #2c3038;
-  --accent: var(--admin-primary);
-  --accent-text: #e8b86d;
-  --gold: #e8b86d;
-  --tint: #29251f;
-  --success: #42c98b;
   --warning: #f5b942;
-  --danger: #f87171;
   --information: #60a5fa;
-  --elevation: 0 2px 8px #0002;
 }
-html[data-portal="staff"] body { scrollbar-color: var(--admin-subtle) var(--admin-chrome); }
-html[data-portal="staff"] .primary { background: var(--admin-primary); color: var(--accent-ink); }
-html[data-portal="staff"] .primary:not(:disabled):hover { background: var(--accent-hover); filter: none; }
+@media (max-width: 1024px), (max-width: 1180px) and (pointer: coarse) {
+  html[data-portal="staff"] {
+    --accent: var(--compact-accent);
+    --accent-text: var(--compact-accent-text);
+    --accent-ink: var(--compact-accent-ink);
+    --tint: var(--compact-tint);
+  }
+}
+html[data-portal="staff"] body { scrollbar-color: var(--muted) var(--card); }
 html[data-portal="staff"] :is(button,a,input,select,textarea,summary):focus-visible { outline-color: var(--accent-text); }
-html[data-portal="staff"] :is(input:not([type=checkbox],[type=radio]),select,textarea) { background-color: var(--admin-input); }
-html[data-portal="staff"] .search input { background-color: transparent; }
-html[data-portal="staff"] :is(input,textarea)::placeholder { color: var(--admin-subtle); opacity: 1; }
+html[data-portal="staff"] :is(input,textarea)::placeholder { color: var(--muted); opacity: 1; }
 html[data-portal="staff"] .status:is(.active,.received,.completed) {
   color: var(--success);
   background: color-mix(in srgb,var(--success) 12%,var(--card));
@@ -67,27 +30,19 @@ html[data-portal="staff"] .status:is(.ordered,.open,.pending,.partial) {
   color: var(--warning);
   background: color-mix(in srgb,var(--warning) 12%,var(--card));
 }
-.admin-app :is(.admin-header,.sidebar,.admin-dock) { background: var(--admin-chrome); }
-.admin-app .sidebar-group { border-color: var(--admin-divider); }
+.admin-app :is(.admin-header,.sidebar,.admin-dock) { background: var(--card); }
 .admin-app .admin-header .icon-button { color: var(--muted); }
 .admin-app .admin-header .icon-button:hover { color: var(--ink); }
 .admin-app .notice-button b { inset-block-start: .18rem; inset-inline-end: .18rem; }
 .admin-app .dialog:not(.startup-preview),
-.admin-app .dialog .dialog-heading { background: var(--admin-dialog); }
-.admin-app .dialog .admin-form-actions { background: var(--admin-dialog); }
+.admin-app .dialog :is(.dialog-heading,.admin-form-actions) { background: var(--card); }
 .admin-app .admin-product-menu { background: var(--elevated); }
-.admin-app .admin-stock[data-stock=low] { color: var(--warning); }
 html[data-portal="staff"] .toast-stack-staff .toast-rich.information { color: var(--information); }
 html[data-portal="staff"] .toast-stack-staff .toast-rich:is(.warning,.low-stock) { color: var(--warning); border-color: var(--border); }
 .staff-auth .auth-visual {
-  background: var(--admin-chrome);
   border-color: var(--border);
-  color: var(--ink);
 }
 .staff-auth .auth-visual::after { display: none; }
-.staff-auth :is(.auth-kicker,.auth-back,.brand-accent) { color: var(--accent-text); }
-.staff-auth .auth-copy { color: var(--muted); }
-.staff-auth .auth-visual .brand-mark:not([data-store-badge]) { background: var(--admin-primary); }
 .staff-auth .auth-visual h1 { font-family: var(--font-sans); font-weight: 720; }
 .staff-auth .auth-fields { background: var(--card); box-shadow: var(--elevation); }
 .staff-auth .staff-auth-brand { max-width: calc(100% - 3rem); min-width: 0; }
@@ -187,7 +142,7 @@ html[data-portal="staff"] .toast-stack-staff .toast-rich:is(.warning,.low-stock)
 .admin-overview-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: .55rem; }
 .admin-overview-metric { display: grid; gap:.2rem; align-content: start; min-width: 0; border: 1px solid var(--border); border-radius: .85rem; background: var(--card); padding: .65rem; box-shadow: var(--elevation); }
 .admin-overview-metric dt { display: flex; align-items: center; gap: .3rem; color: var(--muted); font-size: .78rem; }
-.admin-overview-metric svg { color: var(--admin-subtle); flex: none; }
+.admin-overview-metric svg { color: var(--muted); flex: none; }
 .admin-overview-metric dd { font-size: clamp(1.08rem,2vw,1.4rem); font-weight: 750; overflow-wrap: anywhere; }
 .admin-dashboard-today { display: grid; grid-template-columns: minmax(12rem, .75fr) minmax(0, 2fr); gap: .6rem; }
 .admin-dashboard-today .admin-overview-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; }
@@ -315,7 +270,6 @@ body:has(.admin-app) .toast-stack-staff .toast { background: var(--card); border
     min-height: var(--admin-dock);
     padding: .25rem max(.45rem,env(safe-area-inset-right)) calc(.25rem + env(safe-area-inset-bottom)) max(.45rem,env(safe-area-inset-left));
     border-top: 1px solid var(--border);
-    background: var(--admin-chrome);
   }
   .admin-dock > * { display: grid; justify-items: center; align-content: center; gap: .15rem; flex: 1 1 0; min-width: 0; min-height: 44px; border-radius: .65rem; color: var(--muted); font-size: .71rem; font-weight: 700; }
   .admin-dock :is(.active,[aria-expanded=true]) { color: var(--accent-text); }
