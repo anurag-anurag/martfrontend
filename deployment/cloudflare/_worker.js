@@ -1,0 +1,43 @@
+const backendPath = /^\/(?:api|uploads|socket\.io)(?:\/|$)/;
+
+function unavailable(status) {
+  return Response.json({ message: 'The store backend is temporarily unavailable.' }, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const incoming = new URL(request.url);
+    if (!backendPath.test(incoming.pathname)) return env.ASSETS.fetch(request);
+
+    let upstream;
+    try {
+      upstream = new URL(env.RENDER_ORIGIN);
+    } catch {
+      return unavailable(503);
+    }
+    if (upstream.protocol !== 'https:' || !upstream.hostname.endsWith('.onrender.com') ||
+      upstream.username || upstream.password || upstream.port || upstream.pathname !== '/' ||
+      upstream.search || upstream.hash) return unavailable(503);
+
+    upstream.pathname = incoming.pathname;
+    upstream.search = incoming.search;
+    const forwarded = new Request(upstream, request);
+    for (const header of ['Host', 'Forwarded', 'X-Forwarded-For', 'X-Forwarded-Host', 'X-Forwarded-Proto']) {
+      forwarded.headers.delete(header);
+    }
+
+    try {
+      // Returning the upstream response directly preserves Set-Cookie, streams and WebSocket upgrades.
+      const response = await fetch(forwarded, { cache: 'no-store', redirect: 'manual' });
+      if (response.status >= 300 && response.status < 400 && response.headers.has('Location')) {
+        return unavailable(502);
+      }
+      return response;
+    } catch {
+      return unavailable(502);
+    }
+  },
+};

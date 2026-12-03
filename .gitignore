@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.qa/
+.npm-cache/
+.wrangler/
+coverage/
+*.log
+*.pem
+*.key
