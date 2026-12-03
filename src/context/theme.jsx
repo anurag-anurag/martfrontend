@@ -27,32 +27,8 @@ export function ThemeProvider({ children }) {
   const feedback=useCustomerFeedback(state=>state.personal);
   useEffect(()=>installFeedbackUnlock(),[]);
   useEffect(()=>{configureFeedback('customer',data?.notificationDefaults,feedback);},[data?.notificationDefaults,feedback]);
-  const fallback = data?.theme || 'system';
-  const read = () => {
-    try { return localStorage.getItem('smartmart-theme') || fallback; } catch { return fallback; }
-  };
-  useEffect(() => {
-    const media = matchMedia('(prefers-color-scheme: dark)');
-    const update = () => {
-      const value = read();
-      document.documentElement.dataset.theme = value === 'dark' || (value === 'system' && media.matches) ? 'dark' : 'light';
-      document.documentElement.classList.toggle('dark', document.documentElement.dataset.theme === 'dark');
-      document.documentElement.dataset.preference = value;
-      document.querySelector('meta[name=theme-color]')?.setAttribute('content',document.documentElement.dataset.theme==='dark'?'#100E16':'#F8F5EF');
-    };
-    const sync = event => { if(event.key==='smartmart-theme') update(); };
-    update();
-    media.addEventListener('change',update);
-    window.addEventListener('store-theme',update);
-    window.addEventListener('storage',sync);
-    return () => {
-      media.removeEventListener('change',update);
-      window.removeEventListener('store-theme',update);
-      window.removeEventListener('storage',sync);
-    };
-  });
-  return <Theme.Provider value={{ current:read,set:value => {
-    localStorage.setItem('smartmart-theme',value);
-    window.dispatchEvent(new Event('store-theme'));
-  } }}><MotionConfig reducedMotion="user">{children}</MotionConfig></Theme.Provider>;
+  return <Theme.Provider value={{
+    current: () => window.smartmartTheme?.current() || 'system',
+    set: value => window.smartmartTheme?.set(value),
+  }}><MotionConfig reducedMotion="user">{children}</MotionConfig></Theme.Provider>;
 }

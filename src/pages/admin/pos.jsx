@@ -3,12 +3,21 @@ import { useSearchParams } from 'react-router-dom';
 import { useEffect,useRef,useState } from "react";
 import {
   Barcode,
+  Banknote,
+  ChevronDown,
+  CircleCheck,
+  ClipboardList,
+  CreditCard,
   Download,
+  Eye,
   Plus,
   Printer,
+  QrCode,
+  Receipt as ReceiptIcon,
   Search,
-  ShoppingCart,
+  Smartphone,
   Trash2,
+  Wallet,
 } from "lucide-react";
 import {
   api,
@@ -29,9 +38,9 @@ import {
   Page,
   Panel,
   Table,
-  day,
   timestamp,
   today,
+  useCompactAdmin,
 } from "../../components/admin/shared.jsx";
 
 import { InvoiceSharing,invoicePdfPath } from '../../components/admin/invoice-sharing.jsx';
@@ -44,7 +53,8 @@ const methods = [
   ["card", "Card"],
   ["credit", "Customer credit"],
 ];
-const allowedMethods = (credit = false) =>
+const paymentIcons={cash:Banknote,upi:Smartphone,card:CreditCard,credit:Wallet};
+export const allowedMethods = (credit = false) =>
   methods.slice(0, credit ? 4 : 3).map(([value, label]) => (
     <option key={value} value={value}>
       {label}
@@ -56,10 +66,12 @@ export function POS({ store }) {
   const action = useAction();
   const [params,setParams]=useSearchParams();
   const incoming=params.get("reference");
+  const linkedCustomer=params.get('customer');
+  const tool=params.get('tool');
   const [scan, setScan] = useState("");
   const [q, setQ] = useState("");
   const [cart, setCart] = useState([]);
-  const [customer, setCustomer] = useState("");
+  const [customer, setCustomer] = useState(linkedCustomer||"");
   const [delivery,setDelivery]=useState({});
   const [request, setRequest] = useState(null);
   const [tenders, setTenders] = useState([
@@ -70,15 +82,34 @@ export function POS({ store }) {
   const [options, setOptions] = useState(null);
   const [showRequests, setShowRequests] = useState(incoming?"reference":"");
   const last = useRef(null);
-  useEffect(()=>{if(incoming)setShowRequests('reference');},[incoming]);
+  const scanInput=useRef(null);
+  const billPanel=useRef(null);
+  const qrEnabled=store.experience.mode==='shopping'&&store.experience.shoppingBag&&store.experience.qrCheckout;
+  useEffect(()=>{
+    if(incoming)setShowRequests('reference');
+    else if(tool==='qr'&&qrEnabled)setShowRequests('scan');
+    else if(tool==='barcode')scanInput.current?.focus();
+  },[incoming,tool,qrEnabled]);
   const choices = useAdmin(
     "pos-products",
     "/admin/products?" + parameters({ q, status: "active", limit: 16 }),
   );
   const customers = useAdmin("customers", "/admin/customers");
+  const linked=useAdmin('customer-detail','/admin/customers/'+linkedCustomer,!!linkedCustomer);
+  const linkedActive=linked.data?.status==='active'?linked.data:null;
+  const customerOptions=customers.data||[];
+  const availableCustomers=linkedActive&&!customerOptions.some(row=>row._id===linkedActive._id)
+    ?[linkedActive,...customerOptions]:customerOptions;
+  const unresolvedCustomer=!!linkedCustomer&&!linkedActive;
+  const clearCustomerLink=()=>{
+    if(!linkedCustomer)return;
+    const next=new URLSearchParams(params);
+    next.delete('customer');
+    setParams(next,{replace:true});
+  };
   const billing=useAdmin('whatsapp-availability','/admin/whatsapp-billing/availability',true,15000);
   const billingMode=billing.data?.mode||'free';
-  const account=customers.data?.find(row=>row._id===customer)||request?.customer;
+  const account=availableCustomers.find(row=>row._id===customer)||request?.customer;
   const buyerName=delivery.name??account?.name??request?.contact?.name??'';
   const buyerMobile=delivery.mobile??(request?.contact?.mobile||account?.phone||'');
   const credit=tenders.some(row=>row.method==='credit');
@@ -88,6 +119,7 @@ export function POS({ store }) {
   const total = cart.reduce((sum, row) => sum + calculate(row).total, 0);
   const tax = cart.reduce((sum, row) => sum + calculate(row).gst, 0);
   const net = total - tax;
+  const discount=cart.reduce((sum,row)=>sum+calculate(row).discount,0);
   const add = (product, variant) => {
     const stock = product.stock[variant || "base"] || 0;
     if (!stock) return message("No sellable stock for this option.", "error");
@@ -115,6 +147,7 @@ export function POS({ store }) {
   const paid = tenders.reduce((sum, _, i) => sum + amountAt(i), 0);
   const submit = async (event) => {
     event.preventDefault();
+    if(unresolvedCustomer)return;
     setBusy(true);
     try {
       const body = {
@@ -146,10 +179,11 @@ export function POS({ store }) {
       setCart([]);
       setRequest(null);
       setCustomer("");setDelivery({});
+      clearCustomerLink();
       setTenders([{ method: "cash", amount: "", reference: "" }]);
       last.current = null;
       const paidInFull=total>0&&body.payments.filter(row=>row.method!=='credit').reduce((sum,row)=>sum+row.amount,0)===total;
-      setReceipt({id:sale._id,paymentSuccess:paidInFull&&sale.delivery?.mode==='free'});
+      setReceipt({id:sale._id,paymentSuccess:paidInFull});
     } catch {
       /* The error is shown by the action. */
     } finally {
@@ -168,18 +202,18 @@ export function POS({ store }) {
   return (
     <Page
       title="Point of sale"
-      description="Build a bill, record payments and print the receipt."
       actions={
         <div className="flex flex-wrap gap-2">
-          {store.experience.mode==='shopping'&&store.experience.shoppingBag&&store.experience.qrCheckout&&<button className="primary" onClick={()=>setShowRequests('scan')}>Scan Customer Shopping QR</button>}
-          <button className="secondary" onClick={()=>setShowRequests('reference')}>Enter Reference Number</button>
-          <button className="secondary" onClick={()=>setShowRequests('pending')}>Pending Shopping Requests</button>
+          {qrEnabled&&<button className="secondary" aria-label="Scan Customer Shopping QR" onClick={()=>setShowRequests('scan')}><QrCode size={17}/>Scan QR</button>}
+          <button className="secondary" aria-label="Enter Reference Number" onClick={()=>setShowRequests('reference')}><Search size={17}/>Enter reference</button>
+          <button className="secondary" aria-label="Pending Shopping Requests" onClick={()=>setShowRequests('pending')}><ClipboardList size={17}/>Shopping requests</button>
+          {cart.length>0&&<button className="secondary pos-open-bill" onClick={()=>billPanel.current?.scrollIntoView({block:'start'})}><ReceiptIcon size={17}/>View bill</button>}
         </div>
       }
     >
       <div className="pos-layout">
         <Panel title="Find products">
-          <form
+          <div className="pos-tool-field"><label htmlFor="pos-scan">Scan barcode</label><form
             className="search"
             onSubmit={async (event) => {
               event.preventDefault();
@@ -196,24 +230,26 @@ export function POS({ store }) {
           >
             <Barcode size={19} />
             <input
+              id="pos-scan"
+              ref={scanInput}
               aria-label="Scan barcode or SKU"
               value={scan}
               onChange={(event) => setScan(event.target.value)}
               placeholder="Scan barcode or SKU"
             />
             <button className="text-button" aria-label="Add scanned product">
-              <Plus size={19} />
+              <Plus size={17} /><span>Add</span>
             </button>
-          </form>
-          <div className="search">
+          </form></div>
+          <div className="pos-tool-field"><label htmlFor="pos-search">Find product</label><div className="search">
             <Search size={18} />
             <input
-              aria-label="Find POS products"
+              id="pos-search" aria-label="Find POS products"
               value={q}
               onChange={(event) => setQ(event.target.value)}
               placeholder="Search by product name"
             />
-          </div>
+          </div></div>
           <Data query={choices}>
             {(data) =>
               data.items.length ? (
@@ -250,15 +286,16 @@ export function POS({ store }) {
             request && <span className="status active">In Billing · {request.code}</span>
           }
         >
-          <form className="grid gap-4" onSubmit={submit}>
+          <form ref={billPanel} className="grid gap-4 pos-complete-form" onSubmit={submit}>
             {request?.contact&&<div className="rounded-xl border border-line bg-tint p-3 text-sm"><strong>{request.contact.name||'Guest'}</strong>{request.contact.mobile&&<span className="ml-2 text-muted">{request.contact.mobile}</span>}<small className="block text-muted">{request.contact.kind==='registered'?'Registered customer':'Guest customer'}</small></div>}
             <Field label="Customer">
               <select
                 value={customer}
-                onChange={(event) => {setCustomer(event.target.value);setDelivery({});}}
+                disabled={!!request?.customer}
+                onChange={(event) => {setCustomer(event.target.value);setDelivery({});clearCustomerLink();}}
               >
                 <option value="">Walk-in customer</option>
-                {customers.data?.map((row) => (
+                {availableCustomers.map((row) => (
                   <option key={row._id} value={row._id}>
                     {row.name}
                     {row.phone ? " · " + row.phone : ""}
@@ -266,11 +303,12 @@ export function POS({ store }) {
                 ))}
                 {customer &&
                   request?.customer &&
-                  !customers.data?.some((row) => row._id === customer) && (
+                  !availableCustomers.some((row) => row._id === customer) && (
                     <option value={customer}>{request.customer.name}</option>
                   )}
               </select>
             </Field>
+            {unresolvedCustomer&&<p className="form-error" role="status">{linked.isPending?'Loading customer…':<>The selected customer is unavailable or archived. <button type="button" className="text-button" onClick={()=>{setCustomer('');clearCustomerLink();}}>Use walk-in customer</button></>}</p>}
             <details className="rounded-xl border border-line p-3"><summary className="cursor-pointer text-sm font-semibold">{billingMode==='disabled'?'Invoice customer (optional)':'WhatsApp invoice (optional)'}</summary>
               <div className="mt-3 grid gap-2 sm:grid-cols-2"><Field label="Invoice customer name" maxLength={120} value={buyerName} onChange={e=>setDelivery(row=>({...row,name:e.target.value}))}/>
                 <Field label={billingMode==='disabled'?'Customer mobile number':'WhatsApp mobile number'} type="tel" maxLength={30} value={buyerMobile} onChange={e=>setDelivery(row=>({...row,mobile:e.target.value,consent:false}))}/></div>
@@ -287,16 +325,19 @@ export function POS({ store }) {
                   return (
                     <div className="bill-row" key={row.key}>
                       <div className="flex flex-wrap items-center justify-between gap-2.5">
-                        <div>
+                        <div className="pos-line-title">
+                          <img src={imageFor(row.product)} alt="" loading="lazy"/>
+                          <div>
                           <strong>{row.product.name}</strong>
                           <small>
                             {row.product.variants.find(
                               (item) => item.key === row.variant,
                             )?.name || row.product.sku}
                           </small>
+                          </div>
                         </div>
                         <button
-                          className="icon-button"
+                          className="text-button pos-remove"
                           type="button"
                           aria-label={"Remove " + row.product.name}
                           onClick={() =>
@@ -305,7 +346,7 @@ export function POS({ store }) {
                             )
                           }
                         >
-                          <Trash2 size={17} />
+                          <Trash2 size={17} /><span>Remove</span>
                         </button>
                       </div>
                       <div className="bill-input">
@@ -349,23 +390,27 @@ export function POS({ store }) {
                 description="Scan a barcode or choose a product."
               />
             )}
+            <details className="admin-form-section pos-bill-detail" open>
+            <summary>Bill summary<ChevronDown size={17}/></summary>
             <div className="bill-totals">
               <span>
-                Net sales <strong>{format(net)}</strong>
+                Subtotal <strong>{format(net+discount)}</strong>
               </span>
+              {discount>0&&<span>Discount <strong>−{format(discount)}</strong></span>}
               {store.taxEnabled && (
                 <span>
                   GST <strong>{format(tax)}</strong>
                 </span>
               )}
               <span className="grand-total">
-                Total <strong>{format(total)}</strong>
+                Total amount <strong>{format(total)}</strong>
               </span>
             </div>
+            </details>
             {cart.length > 0 && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
-                  <h3>Record payment</h3>
+                  <h3 className="flex items-center gap-2"><Wallet size={17}/>Payment</h3>
                   <button
                     className="text-button"
                     type="button"
@@ -381,6 +426,7 @@ export function POS({ store }) {
                   </button>
                 </div>
                 {tenders.map((row, index) => {
+                  const PaymentIcon=paymentIcons[row.method]||Wallet;
                   const change = (key, value) =>
                     setTenders((rows) =>
                       rows.map((item, i) =>
@@ -389,8 +435,9 @@ export function POS({ store }) {
                     );
                   return (
                     <div className="payment-row" key={index}>
-                      <Field label="Method">
+                      <Field label={<span className="flex items-center gap-1"><PaymentIcon size={15}/>Payment method</span>}>
                         <select
+                          aria-label="Payment method"
                           value={row.method}
                           onChange={(event) =>
                             change("method", event.target.value)
@@ -444,13 +491,12 @@ export function POS({ store }) {
                 )}
               </>
             )}
-            <button
-              className="primary"
-              disabled={busy || !cart.length || paid !== total || stockIssue}
-            >
-              <ShoppingCart size={18} />
-              {busy ? "Completing…" : "Complete sale"}
-            </button>
+            <div className="pos-pay-bar" data-has-cart={cart.length>0||undefined}>
+              <div><small>Amount payable</small><strong>{format(total)}</strong></div>
+              <button className="primary pos-complete" aria-label="Complete sale" disabled={busy || !cart.length || paid !== total || stockIssue || unresolvedCustomer}>
+                <CircleCheck size={18}/>{busy ? "Completing…" : "Complete payment"}
+              </button>
+            </div>
             {(cart.length > 0 || request) && (
               <button
                 type="button"
@@ -459,6 +505,7 @@ export function POS({ store }) {
                   setCart([]);
                   setRequest(null);
                   setCustomer("");setDelivery({});
+                  clearCustomerLink();
                   setTenders([{ method: "cash", amount: "", reference: "" }]);
                 }}
               >
@@ -495,20 +542,33 @@ export function POS({ store }) {
     </Page>
   );
 }
-export function Receipt({id,onClose,paymentSuccess=false,sharing=false}) {
+export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOpen=false}) {
   const query = useAdmin("receipt", "/admin/sales/" + id);
+  const canCollapse=paymentSuccess||sharing;
+  const [viewBill,setViewBill]=useState(null);
+  const ready=query.isSuccess;
+  useEffect(()=>{
+    if(!printOnOpen||!ready)return;
+    const frame=requestAnimationFrame(()=>window.print());
+    return ()=>cancelAnimationFrame(frame);
+  },[printOnOpen,ready]);
   return (
-    <Dialog title={paymentSuccess?'Payment successful':sharing?'Share invoice':'Sale receipt'} wide onClose={onClose}>
+    <Dialog title={paymentSuccess?'Payment successful':sharing?'Share invoice':'Sale receipt'} wide fixedHeader className="admin-sheet receipt-sheet" onClose={onClose}>
       <Data query={query}>
         {(sale) => {
           const format = (value) => price(value, sale.invoice.currency);
           const manual=sale.delivery?.mode==='free';
           const actions=<><a className="secondary" href={invoicePdfPath(id)}><Download size={17}/> Download PDF</a>
             <button type="button" className="secondary" onClick={()=>window.print()}><Printer size={17}/> Print Invoice</button></>;
+          const controls=<>{actions}{paymentSuccess&&<button className="secondary" type="button" onClick={onClose}><Plus size={17}/>New bill</button>}</>;
           return (
             <>
-              {manual&&<InvoiceSharing key={sale._id} sale={sale} paymentSuccess={paymentSuccess}>{actions}</InvoiceSharing>}
-              <article className="print-area receipt">
+              {manual&&<InvoiceSharing key={sale._id} sale={sale} paymentSuccess={paymentSuccess}>{controls}</InvoiceSharing>}
+              {!manual&&paymentSuccess&&<section className="admin-record mb-3"><div className="admin-record-summary"><strong>{sale.buyer?.name||'Walk-in Customer'}</strong><strong>{format(sale.total)}</strong><small>{sale.buyer?.mobile}</small><small>{sale.number}</small></div>
+                <div className="admin-record-actions">{controls}</div>
+              </section>}
+              {canCollapse&&<button type="button" className="secondary receipt-preview-toggle mb-2" aria-expanded={viewBill===true} onClick={()=>setViewBill(viewBill!==true)}><Eye size={17}/>{viewBill?'Hide bill':'View bill'}</button>}
+              <article className={'print-area receipt '+(canCollapse&&viewBill!==true?'receipt-preview-hidden':'')}>
                 <h2>{sale.invoice.name}</h2>
                 {(sale.invoice.address||sale.invoice.phone)&&<p>{[sale.invoice.address,sale.invoice.phone].filter(Boolean).join(' · ')}</p>}
                 {sale.invoice.taxEnabled && sale.invoice.taxId && (
@@ -564,7 +624,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false}) {
                   ))}
                 <p>{sale.invoice.footer}</p>
               </article>
-              {!manual&&<div className="dialog-actions">{actions}</div>}
+              {!manual&&!paymentSuccess&&<div className="dialog-actions">{actions}</div>}
             </>
           );
         }}
@@ -573,6 +633,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false}) {
   );
 }
 export function Sales({ store, user }) {
+  const compact=useCompactAdmin();
   const [params]=useSearchParams();
   const invoice=params.get('invoice');
   const [page, setPage] = useState(1);
@@ -585,11 +646,19 @@ export function Sales({ store, user }) {
     "sales",
     "/admin/sales?" + parameters({ page, number: filter, limit: 25 }),true,10000,
   );
-  const manager = ["Owner", "Admin"].includes(user.role);
+  const canRefund=["Owner","Admin"].includes(user.role)||user.role==="Cashier"&&user.permissions?.returns===true;
+  const refunded=row=>row.refunds.reduce((sum,item)=>sum+item.net+item.tax,0);
+  const currency=row=>row.invoice?.currency||store.currency;
+  const canReturn=row=>canRefund&&row.items.some(item=>item.quantity>item.returned);
+  const viewInvoice=row=><button className="secondary" aria-label="Receipt" onClick={()=>setReceipt({id:row._id})}><Eye size={16}/>View invoice</button>;
+  const share=row=><DeliveryActions sale={row} onShare={()=>setReceipt({id:row._id,sharing:true})}/>;
+  const returnButton=row=>canReturn(row)&&<button className="text-button danger" onClick={()=>setRefund(row)}>Return</button>;
+  const more=row=><SaleMore id={row._id} mobile={compact} onPrint={()=>setReceipt({id:row._id,printOnOpen:true})}>
+    {compact&&returnButton(row)}
+  </SaleMore>;
   return (
     <Page
       title="Sales & returns"
-      description="Find completed transactions, reprint invoices and record customer returns."
     >
       <Panel
         title="Sales history"
@@ -616,52 +685,37 @@ export function Sales({ store, user }) {
         <Data query={query}>
           {(data) => (
             <>
-              <Table
+              {(!compact||!data.items.length)?<Table
                 rows={data.items}
+                empty="No sales found"
                 columns={[
                   ["Invoice", "number"],
                   ["Date", (row) => timestamp(row.createdAt)],
                   ['Customer',row=><div>{row.buyer?.name||'Walk-in Customer'}{row.buyer?.mobile&&<small className="block text-muted">{row.buyer.mobile}</small>}</div>],
                   ['WhatsApp',row=><DeliveryStatus sale={row}/>],
-                  ["Total", (row) => price(row.total, store.currency)],
-                  [
-                    "Refunded",
-                    (row) =>
-                      price(
-                        row.refunds.reduce(
-                          (sum, item) => sum + item.net + item.tax,
-                          0,
-                        ),
-                        store.currency,
-                      ),
-                  ],
+                  ["Total", (row) => price(row.total, currency(row))],
+                  ["Refunded", (row) => price(refunded(row),currency(row))],
                   [
                     "",
                     (row) => (
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <button
-                          className="secondary"
-                          onClick={() => setReceipt({id:row._id})}
-                        >
-                          Receipt
-                        </button>
-                        <DeliveryActions sale={row} onShare={()=>setReceipt({id:row._id,sharing:true})}/>
-                        {manager &&
-                          row.items.some(
-                            (item) => item.quantity > item.returned,
-                          ) && (
-                            <button
-                              className="text-button"
-                              onClick={() => setRefund(row)}
-                            >
-                              Return
-                            </button>
-                          )}
-                      </div>
+                      <div className="admin-record-actions">{viewInvoice(row)}{share(row)}{returnButton(row)}{more(row)}</div>
                     ),
                   ],
                 ]}
-              />
+              />:<div className="admin-responsive-cards" role="table" aria-label="Sales history">
+                <div className="admin-card-list md:grid-cols-2" role="rowgroup">{data.items.map(row=><div className="admin-record" key={row._id} role="row">
+                  <div role="cell">
+                    <div className="admin-record-summary">
+                      <strong>{row.number}</strong><strong>{price(row.total,currency(row))}</strong>
+                      <span>{row.buyer?.name||'Walk-in Customer'}</span>
+                      {refunded(row)>0&&<small>Refunded {price(refunded(row),currency(row))}</small>}
+                      <small className="col-span-2">{timestamp(row.createdAt)}</small>
+                    </div>
+                    <DeliveryStatus sale={row}/>
+                  </div>
+                  <div role="cell"><div className="admin-record-actions">{viewInvoice(row)}{share(row)}</div>{more(row)}</div>
+                </div>)}</div>
+              </div>}
               <Pager
                 page={page}
                 pages={Math.ceil(data.total / 25)}
@@ -675,6 +729,25 @@ export function Sales({ store, user }) {
       {refund && <Refund sale={refund} onClose={() => setRefund(null)} />}
     </Page>
   );
+}
+function SaleMore({id,mobile,onPrint,children}) {
+  const [open,setOpen]=useState(false);
+  const query=useAdmin('receipt','/admin/sales/'+id,open&&mobile);
+  return <details className="admin-record-details" onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>More<ChevronDown size={15}/></summary>
+    {mobile&&open&&<Data query={query}>{sale=>{
+      const payments=sale.payments.filter(row=>row.type==='sale');
+      const recorded=payments.reduce((sum,row)=>sum+row.amount,0);
+      const credit=payments.some(row=>row.method==='credit');
+      const status=sale.total===0?'No payment due':credit?'Customer credit recorded':recorded>=sale.total?'Paid':'Payment recorded';
+      return <p className="flex items-center gap-2 text-sm"><Wallet size={15}/>{status}</p>;
+    }}</Data>}
+    <div className="admin-record-actions">
+      <a className="secondary" href={invoicePdfPath(id)}><Download size={16}/>Download PDF</a>
+      <button className="secondary" onClick={onPrint}><Printer size={16}/>Print bill</button>
+      {children}
+    </div>
+  </details>;
 }
 function Refund({ sale, onClose }) {
   const last = useRef(null);
@@ -712,6 +785,13 @@ function Refund({ sale, onClose }) {
         Returned stock is restored to its original batch. Record damaged goods
         separately in Inventory.
       </p>
+      <button type="button" className="secondary justify-self-start" onClick={event=>{
+        const fields=event.currentTarget.form.elements;
+        sale.items.forEach((item,index)=>{
+          const input=fields.namedItem("item"+index);
+          if(input)input.value=qty(item.quantity-item.returned);
+        });
+      }}>Select all remaining items</button>
       {sale.items.map(
         (item, index) =>
           item.quantity > item.returned && (
@@ -731,157 +811,11 @@ function Refund({ sale, onClose }) {
       <Field label="Refund method">
         <select name="method">{allowedMethods(!!sale.customer)}</select>
       </Field>
+      <p className="muted">Record cash, card or UPI refunds here after issuing them at the counter.</p>
       <Field label="Reason">
         <textarea name="reason" required />
       </Field>
     </ModalForm>
-  );
-}
-export function Customers({ store }) {
-  const [edit, setEdit] = useState(false);
-  const [view, setView] = useState(null);
-  const query = useAdmin("customers", "/admin/customers");
-  const action = useAction();
-  return (
-    <Page
-      title="Customers"
-      description="View purchase histories and track customer credit balances."
-      actions={
-        <button className="primary" onClick={() => setEdit(true)}>
-          <Plus size={18} /> Add customer
-        </button>
-      }
-    >
-      <Panel title="Customer directory">
-        <Data query={query}>
-          {(rows) => (
-            <Table
-              rows={rows}
-              columns={[
-                ["Name", "name"],
-                ["Email", "email"],
-                ["Phone", "phone"],
-                [
-                  "",
-                  (row) => (
-                    <button className="secondary" onClick={() => setView(row)}>
-                      Purchase history
-                    </button>
-                  ),
-                ],
-              ]}
-            />
-          )}
-        </Data>
-      </Panel>
-      {edit && (
-        <ModalForm
-          title="Add customer"
-          onClose={() => setEdit(false)}
-          onSubmit={(values) =>
-            action(() => send("/admin/customers", values), "Customer added")
-          }
-        >
-          <Field label="Name" name="name" required />
-          <Field label="Email" name="email" type="email" />
-          <Field label="Phone" name="phone" type="tel" />
-        </ModalForm>
-      )}
-      {view && (
-        <CustomerDetail
-          customer={view}
-          {...{ store }}
-          onClose={() => setView(null)}
-        />
-      )}
-    </Page>
-  );
-}
-function CustomerDetail({ customer, store, onClose }) {
-  const query = useAdmin(
-    "ledger",
-    "/admin/customers/" + customer._id + "/ledger",
-  );
-  const action = useAction();
-  return (
-    <Dialog wide title={customer.name} onClose={onClose}>
-      <Data query={query}>
-        {(data) => (
-          <div className="grid gap-4">
-            <h3>Credit balance {price(data.balance, store.currency)}</h3>
-            {!!data.balance && (
-              <form
-                className="grid gap-3 sm:grid-cols-2"
-                onSubmit={async (event) => {
-                  event.preventDefault();
-                  const form = event.currentTarget;
-                  const values = new FormData(form);
-                  try {
-                    await action(
-                      () =>
-                        send("/admin/customers/" + customer._id + "/collect", {
-                          amount: paise(values.get("amount")),
-                          method: values.get("method"),
-                          reference: values.get("reference"),
-                        }),
-                      "Credit collection recorded",
-                    );
-                    form.reset();
-                  } catch {
-                    /* Error is shown by the action. */
-                  }
-                }}
-              >
-                <Field
-                  label="Amount collected"
-                  name="amount"
-                  type="number"
-                  min=".01"
-                  max={data.balance / 100}
-                  step=".01"
-                  required
-                />
-                <Field label="Method">
-                  <select name="method">{allowedMethods()}</select>
-                </Field>
-                <Field label="Reference" name="reference" />
-                <button className="primary form-end">Record collection</button>
-              </form>
-            )}
-            <h3>Purchase history</h3>
-            <Table
-              rows={data.sales}
-              columns={[
-                ["Invoice", "number"],
-                ["Date", (row) => day(row.createdAt)],
-                ["Total", (row) => price(row.total, store.currency)],
-                [
-                  "Invoice PDF",
-                  (row) => (
-                    <a
-                      className="text-button"
-                      href={"/api/admin/sales/" + row._id + "/invoice.pdf"}
-                    >
-                      Download
-                    </a>
-                  ),
-                ],
-              ]}
-            />
-            <h3>Credit ledger</h3>
-            <Table
-              rows={data.payments}
-              columns={[
-                ["Date", (row) => day(row.createdAt)],
-                ["Entry", "type"],
-                ["Method", "method"],
-                ["Amount", (row) => price(row.amount, store.currency)],
-              ]}
-            />
-          </div>
-        )}
-      </Data>
-    </Dialog>
   );
 }
 export function Cash({ store }) {

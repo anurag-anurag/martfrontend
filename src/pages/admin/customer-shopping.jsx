@@ -5,10 +5,10 @@ import { Field,useAction,useAdmin } from '../../components/ui/index.jsx';
 import { Data } from '../../components/admin/shared.jsx';
 
 const path='/admin/customer-shopping-controls';
-export function SettingSwitch({label,description,checked,disabled,onChange}) {
+export function SettingSwitch({label,description,checked,disabled,onChange,name,defaultChecked}) {
   return <label className="setting-switch">
     <span className="min-w-0"><strong className="block text-sm">{label}</strong>{description&&<small className="block text-xs text-muted">{description}</small>}</span>
-    <span className="setting-toggle"><input type="checkbox" role="switch" aria-label={label} checked={!!checked} disabled={disabled} onChange={e=>onChange(e.target.checked)}/><span aria-hidden="true"/></span>
+    <span className="setting-toggle"><input type="checkbox" role="switch" aria-label={label} name={name} defaultChecked={defaultChecked} checked={onChange?!!checked:undefined} disabled={disabled} onChange={onChange&&((event)=>onChange(event.target.checked))}/><span aria-hidden="true"/></span>
   </label>;
 }
 export function CustomerShopping() {return <ShoppingSettings/>;}

@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Navigate,useLocation,useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { ArrowRight,LoaderCircle } from 'lucide-react';
+import { ArrowRight,LoaderCircle,Moon,Sun } from 'lucide-react';
 import { send } from '../../services/api.js';
-import { Field } from '../../components/ui/index.jsx';
+import { Field,useTheme } from '../../components/ui/index.jsx';
 import { AuthShell,PasswordField } from '../../components/common/auth-shell.jsx';
 
 export function StaffLogin({ user,store }) {
@@ -14,8 +14,10 @@ export function StaffLogin({ user,store }) {
   const target=typeof from==='string'&&from.startsWith('/admin/')&&!from.startsWith('/admin/login')?from:'/admin';
   const { register,handleSubmit,formState } = useForm();
   const [error,setError] = useState('');
+  const theme=useTheme();
   if (user && user.role !== 'Customer') return <Navigate to={target} replace/>;
-  return <AuthShell store={store} staff tag="SMARTMART STAFF" title="Your store, in sync." description="Track products, stock, checkout and daily performance in one workspace.">
+  return <AuthShell store={store} staff tag="Staff workspace" title="Manage your store" description="Track products, stock, checkout and daily performance in one workspace."
+    tools={<button type="button" className="icon-button" aria-label="Toggle dark mode" onClick={()=>theme.set(document.documentElement.classList.contains('dark')?'light':'dark')}><Sun className="sun-icon" size={19}/><Moon className="moon-icon" size={19}/></button>}>
     <h2 className="mb-2 text-3xl font-semibold tracking-tight">Staff sign in</h2>
     <p className="mb-6 text-sm text-muted">Use the account issued for your store role.</p>
     <form className="grid gap-4" onSubmit={handleSubmit(async values => {

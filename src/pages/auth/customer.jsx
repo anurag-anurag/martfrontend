@@ -32,7 +32,7 @@ export function CustomerForm({ locale,registration,onSuccess,children }) {
   };
   return <motion.form initial={reduced?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} className="grid gap-4" onSubmit={handleSubmit(submit)}>
     {registration && <><Field label={t('Name','नाम')} required maxLength={180} autoComplete="name" {...register('name')}/><Field label={t('Phone (optional)','फ़ोन (वैकल्पिक)')} type="tel" autoComplete="tel" maxLength={30} {...register('phone')}/></>}
-    <Field label={t('Email','ईमेल')} type="email" required autoComplete="username" {...register('email')}/>
+    <Field label={t('Email','ईमेल')} type="email" inputMode="email" autoCapitalize="none" required autoComplete="username" {...register('email')}/>
     <PasswordField label={t('Password','पासवर्ड')} locale={locale} strength={registration ? watch('password') : undefined} minLength={registration ? 12 : 1} required autoComplete={registration ? 'new-password' : 'current-password'} {...register('password')}/>
     {error && <p role="alert" className="form-error">{error}</p>}
     <button className="primary w-full" disabled={formState.isSubmitting}>{formState.isSubmitting && <LoaderCircle size={17} className="motion-safe:animate-spin"/>}{registration ? t('Create account','खाता बनाएं') : t('Sign in','साइन इन')}<ArrowRight size={16}/></button>

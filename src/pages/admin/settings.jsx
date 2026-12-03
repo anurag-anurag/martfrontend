@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { ExternalLink,Plus,Save } from 'lucide-react';
+import { ExternalLink,Plus,Save,Settings } from 'lucide-react';
 import { milli,paise,parameters,price,qty,send } from "../../services/api.js";
 import { Field,useAction,useAdmin } from "../../components/ui/index.jsx";
-import { Data,ModalForm,Page,Panel,PhotoInput,Table,day,timestamp,today } from "../../components/admin/shared.jsx";
+import { Data,FormSection,ModalForm,Page,Panel,PhotoInput,Table,day,timestamp,today } from "../../components/admin/shared.jsx";
 import { StartupPreviewButton } from '../../components/common/startup-preview.jsx';
+import { SettingSwitch } from './customer-shopping.jsx';
 
 export function SettingsPage() {
   const query = useAdmin('settings','/admin/settings');
-  return <Page title="Store settings" description="Configure your store identity, invoice formatting and alerts." actions={<Link className="secondary" to="/admin/settings/customer-experience">Customer Experience</Link>}><Data query={query}>{row => <StoreForm key={row.updatedAt} row={row}/>}</Data></Page>;
+  return <Page title="Store settings" actions={<Link className="secondary" to="/admin/settings/customer-experience"><Settings size={17}/>Customer Experience</Link>}><Data query={query}>{row => <StoreForm key={row.updatedAt} row={row}/>}</Data></Page>;
 }
 function StoreForm({ row }) {
   const [images,setImages] = useState(row.logo ? [row.logo] : []);
@@ -24,13 +25,13 @@ function StoreForm({ row }) {
     },'PUT'),'Store settings saved');} catch { /* Error is shown by the action. */ }
     finally {setBusy(false);}
   }}>
-    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+    <div className="admin-settings-panel grid min-w-0 gap-4 xl:grid-cols-2">
     <Panel title="Shop identity" aside={<StartupPreviewButton settings={{...row,branding:{...row.branding,storeName:name,storeLogo:images[0]||''}}}/>}><div className="grid gap-4"><Field label="Shop name" name="name" required value={name} onChange={event=>setName(event.target.value)}/><Field label="Address"><textarea name="address" defaultValue={row.address}/></Field><Field label="Phone" name="phone" defaultValue={row.phone}/><PhotoInput images={images} onChange={setImages}/></div></Panel>
-    <Panel title="Billing and tax"><div className="grid gap-4"><Field label="Currency"><select name="currency" defaultValue={row.currency}>{['INR','USD','EUR','GBP'].map(key => <option key={key}>{key}</option>)}</select></Field><label><input name="taxEnabled" type="checkbox" defaultChecked={row.taxEnabled}/> Enable GST calculation</label><Field label="GSTIN / Tax ID" name="taxId" defaultValue={row.taxId}/><Field label="Invoice prefix" name="invoicePrefix" required defaultValue={row.invoicePrefix}/><Field label="Invoice footer" name="invoiceFooter" defaultValue={row.invoiceFooter}/></div></Panel>
-    <Panel title="Inventory and alerts"><div className="grid gap-4"><Field label="Default low-stock threshold" type="number" name="lowStockDefault" min="0" step=".001" required defaultValue={qty(row.lowStockDefault)}/><Field label="Warn before expiry (days)" type="number" name="expiryDays" min="0" max="365" required defaultValue={row.expiryDays}/><Field label="Reorder target × threshold" type="number" name="reorderMultiplier" min="1" max="10" required defaultValue={row.reorderMultiplier}/><div className="check-grid">{[['stock','Stock alerts'],['expiry','Expiry alerts'],['supplier','Supplier reminders'],['daily','Daily summaries']].map(([key,label]) => <label key={key}><input type="checkbox" name={key} defaultChecked={row.alerts[key]}/> {label}</label>)}</div></div></Panel>
+    <Panel title="Billing and tax"><div className="grid gap-3"><Field label="Currency"><select name="currency" defaultValue={row.currency}>{['INR','USD','EUR','GBP'].map(key => <option key={key}>{key}</option>)}</select></Field><SettingSwitch label="Enable GST calculation" name="taxEnabled" defaultChecked={row.taxEnabled}/><Field label="GSTIN / Tax ID" name="taxId" defaultValue={row.taxId}/><Field label="Invoice prefix" name="invoicePrefix" required defaultValue={row.invoicePrefix}/><Field label="Invoice footer" name="invoiceFooter" defaultValue={row.invoiceFooter}/></div></Panel>
+    <Panel title="Inventory and alerts"><div className="grid gap-3"><Field label="Default low-stock threshold" type="number" name="lowStockDefault" min="0" step=".001" required defaultValue={qty(row.lowStockDefault)}/><Field label="Warn before expiry (days)" type="number" name="expiryDays" min="0" max="365" required defaultValue={row.expiryDays}/><Field label="Reorder target × threshold" type="number" name="reorderMultiplier" min="1" max="10" required defaultValue={row.reorderMultiplier}/><div className="divide-y divide-line">{[['stock','Stock alerts'],['expiry','Expiry alerts'],['supplier','Supplier reminders'],['daily','Daily summaries']].map(([key,label]) => <SettingSwitch key={key} {...{label}} name={key} defaultChecked={row.alerts[key]}/>)}</div></div></Panel>
     </div>
-    <Panel title="Backup and restore"><div className="grid gap-4"><p>Back up the MongoDB database and uploaded photos together. Run backups and restore from the server using MongoDB Database Tools with a restricted account.</p><a className="text-button" href="https://www.mongodb.com/docs/database-tools/mongodump/" target="_blank" rel="noreferrer">MongoDB backup reference <ExternalLink size={15}/></a></div></Panel>
-    <div className="flex flex-wrap items-center gap-2.5"><button className="primary" disabled={busy}><Save size={17}/> Save settings</button></div>
+    <FormSection title="Backup and restore"><p className="muted">Back up the database and uploaded photos together from the server using a restricted account.</p><a className="text-button w-fit" href="https://www.mongodb.com/docs/database-tools/mongodump/" target="_blank" rel="noreferrer">MongoDB backup reference <ExternalLink size={15}/></a></FormSection>
+    <div className="flex flex-wrap items-center gap-2.5"><button className="primary" disabled={busy}><Save size={17}/> {busy?'Saving…':'Save settings'}</button></div>
   </form>;
 }
 export function Expenses({ store }) {

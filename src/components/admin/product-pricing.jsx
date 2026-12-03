@@ -4,20 +4,22 @@ import { paise,moneyNumber } from '../../services/api.js';
 import { Field } from '../ui/index.jsx';
 import { OfferBadge,RetailPrice } from '../customer/retail-price.jsx';
 
-export function ProductPricing({row,images,currency,onChange}) {
+export function initialProductPricing(row) {
   const current=priceLine(row);
-  const [value,setValue]=useState({mrp:row.mrp?moneyNumber(row.mrp):'',selling:row.price===undefined?'':moneyNumber(row.pricingMode==='selling'?row.price:current.sellingPrice),
-    offerTitle:row.offerTitle||'',offerStart:row.offerStart||'',offerEnd:row.offerEnd||''});
+  return {mrp:row.mrp?moneyNumber(row.mrp):'',selling:row.price===undefined?'':moneyNumber(row.pricingMode==='selling'?row.price:current.sellingPrice),
+    offerTitle:row.offerTitle||'',offerStart:row.offerStart||'',offerEnd:row.offerEnd||''};
+}
+export function ProductPricing({value,images,currency,onChange}) {
   const [method,setMethod]=useState('selling'),[percentage,setPercentage]=useState('');
   const update=(key,input)=>{
     const next={...value,[key]:input};
     if(method==='percentage'&&next.mrp!==''&&percentage!==''&&key==='mrp')next.selling=moneyNumber(discounted(next.mrp,percentage));
-    setValue(next);onChange(next);
+    onChange(next);
   };
   const changePercent=input=>{
     setPercentage(input);
     const next={...value,selling:value.mrp!==''&&input!==''?moneyNumber(discounted(value.mrp,input)):''};
-    setValue(next);onChange(next);
+    onChange(next);
   };
   const quote=value.selling===''?null:priceLine({pricingMode:'selling',price:paise(value.selling),mrp:paise(value.mrp)});
   return <section className="grid gap-4 rounded-2xl border border-line bg-soft p-4 lg:grid-cols-[1fr_210px]">

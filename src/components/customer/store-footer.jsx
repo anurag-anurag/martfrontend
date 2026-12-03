@@ -17,8 +17,10 @@ function External({href,children}) {
 function Social({links={}}) {
   return Object.keys(socialNames).map(key=><External href={links[key]} key={key}>{socialNames[key]}</External>);
 }
-export function StoreFooter({settings,categories=[],locale='en',canBrowse=true,hasOffers,onNavigate,onCategory,onDialog,preview=false}) {
-  const [dialog,setDialog]=useState('');
+export function StoreFooter({settings,categories=[],locale='en',canBrowse=true,hasOffers,onNavigate,onCategory,onDialog,preview=false,compact=false,info,onInfo}) {
+  const [localDialog,setLocalDialog]=useState('');
+  const dialog=info??localDialog;
+  const setDialog=onInfo||setLocalDialog;
   const reduced=useReducedMotion();
   const data=settings.branding||{storeName:settings.name,storeLogo:settings.logo,showFooter:true,animateFooter:true,showDeveloper:true,
     developerName:"Anurag Code's",tagline:'Discover more. Shop smarter.',description:'Your everyday shopping, reimagined with technology.'};
@@ -35,14 +37,14 @@ export function StoreFooter({settings,categories=[],locale='en',canBrowse=true,h
   const reachable=phone||whatsapp||data.email||data.address||data.opens||data.closes||data.closedDay||safe(data.maps)||Object.values(data.storeSocial||{}).some(safe);
   const sectionProps=index=>animation?{initial:{opacity:0,y:12},whileInView:{opacity:1,y:0},viewport:{once:true,amount:.18},transition:{delay:index*.065,duration:.33}}:{};
   const heading=group=>t(...group);
-  return <footer className="store-footer" id="store-footer" inert={preview}>
+  return <footer className={'store-footer'+(compact?' store-footer-compact':'')} id="store-footer" inert={preview}>
     <div className="shell">
       <div className="footer-content">
         <motion.div {...sectionProps(0)} className="footer-brand">
           <Brand name={data.storeName} logo={data.storeLogo}/>{data.tagline&&<p className="footer-tagline">{data.tagline}</p>}
           {data.description&&<p className="text-sm leading-relaxed text-muted">{data.description}</p>}
         </motion.div>
-        <motion.nav {...sectionProps(1)} className="footer-list footer-navigation" aria-label={t('Quick links','त्वरित लिंक')}>
+        {!compact&&<motion.nav {...sectionProps(1)} className="footer-list footer-navigation" aria-label={t('Quick links','त्वरित लिंक')}>
           <h2>{t('Explore','देखें')}</h2><div className="footer-link-grid">
           {canBrowse&&quick.map(([key,label])=>preview?<a key={key} href={key==='home'?'/':'/#'+key}>{label}</a>:<button type="button" key={key} onClick={()=>move(key)}>{label}</button>)}
           {canBrowse&&!preview&&<>{settings.experience.favourites&&<button type="button" onClick={()=>onDialog('favourites')}>{t('Favourites','पसंदीदा')}</button>}
@@ -50,8 +52,8 @@ export function StoreFooter({settings,categories=[],locale='en',canBrowse=true,h
             {shopping&&<><button type="button" onClick={()=>onDialog('cart')}>{t('Shopping bag','खरीदारी बैग')}</button><button type="button" onClick={()=>onDialog('shoppingList')}>{t('Shopping list','खरीदारी सूची')}</button></>}
             {settings.experience.fullscreen&&document.fullscreenEnabled&&<button type="button" onClick={()=>onDialog('fullscreen')}>{t('Fullscreen','पूर्ण स्क्रीन')}</button>}</>}
           <Link to="/login">{t('Customer login','ग्राहक लॉगिन')}</Link><Link to="/admin/login">{t('Staff portal','स्टाफ़ पोर्टल')}</Link></div>
-        </motion.nav>
-        {canBrowse&&categoriesShown.length>0&&<motion.nav {...sectionProps(2)} className="footer-list footer-navigation" aria-label={t('Product categories','उत्पाद श्रेणियाँ')}>
+        </motion.nav>}
+        {!compact&&canBrowse&&categoriesShown.length>0&&<motion.nav {...sectionProps(2)} className="footer-list footer-navigation" aria-label={t('Product categories','उत्पाद श्रेणियाँ')}>
           <h2>{t('Categories','श्रेणियाँ')}</h2><div className="footer-link-grid">
           {categoriesShown.map(row=>preview?<a key={row._id} href="/#categories">{localName(row,locale)}</a>:<button type="button" key={row._id} onClick={()=>onCategory(row._id)}>{localName(row,locale)}</button>)}</div>
         </motion.nav>}
@@ -68,6 +70,7 @@ export function StoreFooter({settings,categories=[],locale='en',canBrowse=true,h
           <h2 className={reachable?'mt-2':''}>{t('Customer support','ग्राहक सहायता')}</h2>
           {desktopLinks.map(([key])=><button type="button" key={key} onClick={()=>setDialog(key)}>{heading(titles[key])}</button>)}
           <button type="button" onClick={()=>setDialog('guide')}>{heading(titles.guide)}</button>
+          {compact&&<Link to="/admin/login">{t('Staff portal','स्टाफ़ पोर्टल')}</Link>}
         </motion.div>
       </div>
       <div className="footer-bottom">

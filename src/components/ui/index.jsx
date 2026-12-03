@@ -1,22 +1,43 @@
-import { cloneElement, useEffect, useId, useRef } from 'react';
+import { cloneElement, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence,motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link,useLocation } from 'react-router-dom';
 import { AlertCircle,Check,CircleAlert,Info, ChevronLeft, ChevronRight, PackageOpen, ShoppingBasket, X } from 'lucide-react';
 import { useMessages } from '../../store/kiosk.js';
 import { defaultSettings } from '../../hooks/retail.js';
 
 export function Brand({ name = defaultSettings.name,logo,small = false }) {
   const original = name === defaultSettings.name;
-  return <span className={'brand ' + (small ? 'brand-small' : '')}><span className="brand-mark">{logo ? <img src={logo} alt="" /> : <ShoppingBasket size={23} strokeWidth={2} />}</span><span>{original ? <>SmartMart<span className="brand-accent">360</span></> : name}</span></span>;
+  const { defaultStoreName, defaultStoreLogo } = document.documentElement.dataset;
+  const badge = name.trim().toLowerCase() === defaultStoreName?.toLowerCase() ? defaultStoreLogo : '';
+  const mark = logo || badge;
+  return <span className={'brand ' + (small ? 'brand-small' : '')}>
+    <span className="brand-mark" data-store-badge={badge && mark === badge ? '' : undefined}>
+      {mark ? <img src={mark} alt="" /> : <ShoppingBasket size={23} strokeWidth={2} />}
+    </span>
+    <span>{original ? <>SmartMart<span className="brand-accent">360</span></> : name}</span>
+  </span>;
 }
 
 export function Toasts() {
   const { items,remove } = useMessages();
-  return <div className="pointer-events-none fixed right-3 bottom-3 z-50 grid w-[min(91vw,365px)] gap-2 [&>*]:pointer-events-auto" aria-live="polite">
+  const staff=useLocation().pathname.startsWith('/admin');
+  const [dialog,setDialog]=useState(null);
+  const showing=items.length>0;
+  useEffect(()=>{
+    if(!showing)return;
+    const update=()=>setDialog(Array.from(document.querySelectorAll('dialog[open]')).at(-1)||null);
+    const observer=new MutationObserver(update);
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+    update();
+    return ()=>observer.disconnect();
+  },[staff,showing]);
+  const stack=<div className={'toast-stack pointer-events-none fixed z-50 grid gap-2'+(staff?' toast-stack-staff':'')} aria-live="polite" aria-relevant="additions text">
     <AnimatePresence initial={false}>{items.map(item=>{
       const warning=['warning','low-stock','out-of-stock','critical'].includes(item.type);
       const Icon=item.type==='error'?AlertCircle:warning?CircleAlert:item.type==='information'?Info:Check;
-      return <motion.div initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} exit={{opacity:0,y:8}} layout key={item.id} className={'toast toast-rich '+item.type}>
+      return <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}} layout key={item.id}
+        className={'toast toast-rich '+item.type} style={{'--toast-duration':item.duration+'ms'}}>
         <Icon size={19} className="shrink-0" aria-hidden="true"/><div className="grid min-w-0 flex-1 gap-1"><span>{item.message}</span>
           {item.action&&<Link className="text-button min-h-8 w-fit" to={item.action.to} onClick={()=>remove(item.id)}>{item.action.label}</Link>}{item.extraAction&&<Link className="text-button min-h-8 w-fit" to={item.extraAction.to} onClick={()=>remove(item.id)}>{item.extraAction.label}</Link>}
         </div><button type="button" aria-label="Dismiss message" onClick={()=>remove(item.id)}><X size={17}/></button>
@@ -24,22 +45,71 @@ export function Toasts() {
       </motion.div>;
     })}</AnimatePresence>
   </div>;
+  return dialog?.isConnected ? createPortal(stack,dialog) : stack;
+}
+
+let storeScrollLock;
+function lockStoreScroll(store) {
+  if(!storeScrollLock) {
+    storeScrollLock={count:0,top:window.scrollY,left:window.scrollX};
+    document.body.style.setProperty('--store-scroll-offset',-storeScrollLock.top+'px');
+    document.body.setAttribute('data-store-scroll-locked','');
+  }
+  storeScrollLock.count++;
+  return ()=>{
+    if(--storeScrollLock.count)return;
+    const {top,left}=storeScrollLock;
+    storeScrollLock=null;
+    document.body.removeAttribute('data-store-scroll-locked');
+    document.body.style.removeProperty('--store-scroll-offset');
+    if(!store.isConnected)return;
+    const path=window.location.pathname+window.location.search;
+    const restore=()=>window.scrollTo({top,left,behavior:'instant'});
+    restore();
+    requestAnimationFrame(()=>{
+      if(store.isConnected&&!storeScrollLock&&path===window.location.pathname+window.location.search)restore();
+    });
+  };
 }
 
 export function Dialog({title,children,onClose,wide=false,drawer=false,fixedHeader=false,className=''}) {
   const ref=useRef(null);
+  const leaving=useRef(false);
+  const backdropPressed=useRef(false);
   const titleId=useId();
   useEffect(()=>{
     const dialog=ref.current,prior=document.activeElement;
+    const store=dialog.closest('.kiosk[data-app-layout]');
+    const unlock=store?lockStoreScroll(store):null;
     dialog.showModal();
     return ()=>{
       dialog.close();
       if(prior?.isConnected&&!document.querySelector('dialog[open]'))prior.focus({preventScroll:true});
+      unlock?.();
     };
   },[]);
-  const header=<header className="dialog-heading"><h2 id={titleId}>{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={onClose}><X size={20}/></button></header>;
+  const dismiss=()=>{
+    const dialog=ref.current;
+    if(!dialog.closest('.kiosk[data-app-layout][data-motion="on"]')||matchMedia('(prefers-reduced-motion: reduce)').matches||!dialog.animate){
+      onClose();
+      return;
+    }
+    if(leaving.current)return;
+    leaving.current=true;
+    const finish=()=>{if(dialog.isConnected)onClose();};
+    void dialog.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(14px)'}],
+      {duration:145,easing:'ease-in',fill:'forwards'}).finished.then(finish,finish);
+  };
+  const header=<header className="dialog-heading"><h2 id={titleId}>{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={dismiss}><X size={20}/></button></header>;
   return <dialog ref={ref} aria-labelledby={titleId} className={['dialog',drawer?'dialog-drawer':wide?'dialog-wide':'',fixedHeader?'dialog-fixed':'',className].filter(Boolean).join(' ')}
-    onCancel={event=>{event.preventDefault();onClose();}} onClick={event=>{if(event.target===ref.current)onClose();}}>
+    onCancel={event=>{event.preventDefault();dismiss();}}
+    onPointerDown={event=>{backdropPressed.current=event.target===ref.current;}}
+    onPointerCancel={()=>{backdropPressed.current=false;}}
+    onClick={event=>{
+      const startedOnBackdrop=backdropPressed.current;
+      backdropPressed.current=false;
+      if(startedOnBackdrop&&event.target===ref.current)dismiss();
+    }}>
     {fixedHeader?<div className="dialog-frame">{header}<div className="dialog-scroll">{children}</div></div>:<div className="dialog-body">{header}{children}</div>}
   </dialog>;
 }

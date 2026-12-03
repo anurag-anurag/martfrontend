@@ -1,16 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-default-store-name="Surya General Store" data-default-store-logo="/media/surya-store-badge.png">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
     <meta name="theme-color" content="#F8F5EF" />
     <meta name="description" content="Browse the store and share your shopping request at the counter." />
-    <link rel="icon" href="/startup/store.svg" />
+    <link rel="icon" href="/media/surya-store-badge.png" />
     <title>Storefront</title>
-    <script>(()=>{let theme='system';try{const saved=localStorage.getItem('smartmart-theme');const cached=JSON.parse(localStorage.getItem('smartmart-public-branding')||'null');theme=saved||cached?.theme||theme}catch{}const dark=theme==='dark'||(theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';document.documentElement.classList.toggle('dark',dark);document.querySelector('meta[name=theme-color]').setAttribute('content',dark?'#100E16':'#F8F5EF')})();</script>
+    <script src="/startup/theme.js"></script>
     <style>
       :root { color-scheme: light; background: #f8f5ef; }
       :root[data-theme="dark"] { color-scheme: dark; background: #100e16; }
+      :root[data-portal="staff"] { background: #f6f6f4; }
+      :root[data-portal="staff"][data-theme="dark"] { background: #101113; }
       @media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; background: #100e16; } }
       body { margin: 0; }
     </style>

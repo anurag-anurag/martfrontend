@@ -14,13 +14,19 @@ import {
 } from "recharts";
 import {
   ArrowUpRight,
+  Barcode,
   Boxes,
+  ClipboardList,
   Download,
   Package,
+  Plus,
   Printer,
+  QrCode,
   Receipt,
+  Search,
   Tags,
   TrendingUp,
+  UserRoundPlus,
   Users,
   Wallet,
 } from "lucide-react";
@@ -189,7 +195,7 @@ const productCols = (currency) => [
   ["Units sold", (row) => qty(row.quantity)],
   ["Net sales", (row) => price(row.revenue, currency)],
 ];
-export function Overview({ store }) {
+export function Overview({ store,pages }) {
   const [range,setRange]=useState({from:'',to:''});
   const [dates,setDates]=useState(range);
   const query = useAdmin('overview','/admin/reports?'+parameters({...range,period:'day'}));
@@ -204,16 +210,41 @@ export function Overview({ store }) {
       }),
   );
   const amount = (value) => price(value, store.currency);
+  const canRequests=pages.includes('requests');
+  const pending=useAdmin('requests','/admin/requests/history?status=pending&limit=1',canRequests);
+  const showQR=store.experience.mode==='shopping'&&store.experience.shoppingBag&&store.experience.qrCheckout;
+  const quickActions=[
+    ['New bill','pos','',Receipt],
+    ['Add product','products','?action=add',Plus],
+    ['Add customer','customers','?action=add',UserRoundPlus],
+    ['Scan barcode','pos','?tool=barcode',Barcode],
+    ...(showQR?[['Scan QR','pos','?tool=qr',QrCode]]:[]),
+    ['Shopping requests','requests','',ClipboardList],
+    ['Update stock','inventory','?action=update',Boxes],
+    ['Find product','products','?action=find',Search],
+  ].filter(([,path])=>pages.includes(path));
   return (
     <Page
       title="Store overview"
-      description="Monitor sales, inventory and profitability across your store."
-      actions={
-        <Link to="/admin/pos" className="primary">
-          Open point of sale <ArrowUpRight size={17} />
-        </Link>
-      }
     >
+      {query.isSuccess&&<div className="admin-dashboard-today">
+        <dl className="admin-overview-metric admin-sales-today">
+          <dt><Wallet size={17}/>Today's sales</dt><dd>{amount(query.data.counts.todayTotal)}</dd>
+        </dl>
+        <dl className="admin-overview-metrics">
+          <div className="admin-overview-metric"><dt><Receipt size={16}/>Today's bills</dt><dd>{query.data.counts.todaySales}</dd></div>
+          <div className="admin-overview-metric"><dt><Package size={16}/>Total products</dt><dd>{query.data.counts.products}</dd></div>
+          <div className="admin-overview-metric" data-warning={query.data.stock.lowStock.length>0||undefined}>
+            <dt><Boxes size={16}/>Low stock</dt><dd>{query.data.stock.lowStock.length}</dd>
+          </div>
+          {canRequests&&pending.isSuccess&&<div className="admin-overview-metric" data-pending={pending.data.total>0||undefined}>
+            <dt><ClipboardList size={16}/>Pending requests</dt><dd>{pending.data.total}</dd>
+          </div>}
+        </dl>
+      </div>}
+      <Panel title="Quick actions"><div className="admin-quick-actions">{quickActions.map(([label,path,search,Icon])=>
+        <Link to={'/admin/'+path+search} key={label}><span className="admin-action-icon"><Icon size={17}/></span>{label}</Link>
+      )}</div></Panel>
       <Panel title="Dashboard period"><form className="flex flex-wrap items-end gap-2" onSubmit={event=>{event.preventDefault();setRange(dates);}}>
         <Field label="From" type="date" value={dates.from} max={dates.to||undefined} onChange={event=>setDates({...dates,from:event.target.value})}/>
         <Field label="To" type="date" value={dates.to} min={dates.from||undefined} onChange={event=>setDates({...dates,to:event.target.value})}/>
@@ -224,12 +255,6 @@ export function Overview({ store }) {
           <>
             <Metrics
               items={[
-                [
-                  "Today’s sales",
-                  amount(data.counts.todayTotal),
-                  Receipt,
-                  data.counts.todaySales + " completed transactions",data.counts.todayTotal,amount,
-                ],
                 [
                   "Net sales",
                   amount(data.totals.net),
@@ -251,7 +276,6 @@ export function Overview({ store }) {
                   caption,data.totals.netProfit,amount,
                 ],
                 ["Total sales",data.counts.sales,Receipt,caption],
-                ["Products", data.counts.products, Package, "Active products"],
                 ["Categories", data.counts.categories, Tags],
                 ["Customers", data.counts.customers, Users],
                 [

@@ -78,6 +78,7 @@
   .brand { @apply inline-flex items-center gap-2.5 whitespace-nowrap text-xl font-bold tracking-tight; }
   .brand-mark { @apply grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-accent text-accent-ink; }
   .brand-mark img { @apply size-full object-contain; }
+  .brand .brand-mark[data-store-badge] { @apply rounded-full bg-transparent; }
   .brand-accent { @apply ml-0.5 text-accent; }
   .brand-small { @apply text-base; }
   .brand-small .brand-mark { @apply size-8; }

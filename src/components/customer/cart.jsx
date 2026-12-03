@@ -3,7 +3,7 @@ import { priceLine } from '../../../Shared/pricing.mjs';
 import { useMemo,useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight,Minus,Plus } from 'lucide-react';
-import { api,price,qty,send } from '../../services/api.js';
+import { api,imageFor,price,qty,send } from '../../services/api.js';
 import { message,useKiosk } from '../../store/kiosk.js';
 import { Dialog,Empty,Field } from '../ui/index.jsx';
 import { RetailPrice } from './retail-price.jsx';
@@ -56,7 +56,8 @@ export function Cart({onClose,settings,locale,customer,onIssued}) {
       <div className="cart-list">{cart.map(item=>{
         const product=current(item),available=product.stock?.[item.variant||'base']||0;
         const step=wholeUnit(product.unit)?1000:Math.min(item.quantity,1000);
-        return <div className="cart-row" key={item.key}><div><strong>{localName(product,locale)}</strong><small>{product.variants.find(v=>v.key===item.variant)?.name||displayUnit(product.unit,locale)}</small></div>
+        return <div className="cart-row" key={item.key}><div className="cart-item"><img className="cart-thumb" src={imageFor(product)} loading="lazy" alt=""/>
+          <div><strong>{localName(product,locale)}</strong><small>{product.variants.find(v=>v.key===item.variant)?.name||displayUnit(product.unit,locale)}</small></div></div>
           <div className="stepper"><button aria-label={t('Decrease quantity','मात्रा घटाएं')} onClick={()=>quantity(item.key,item.quantity-step)}><Minus size={16}/></button>{qty(item.quantity)}
           <button aria-label={t('Increase quantity','मात्रा बढ़ाएं')} disabled={item.quantity>=available} onClick={()=>quantity(item.key,Math.min(item.quantity+step,available))}><Plus size={16}/></button></div>
           {showPrices&&<RetailPrice compact quote={itemQuote(item)} currency={settings.currency} locale={locale}/>}
@@ -67,7 +68,7 @@ export function Cart({onClose,settings,locale,customer,onIssued}) {
         {!!totals.gst&&<div className="flex justify-between"><dt>GST</dt><dd>{price(totals.gst,settings.currency,locale)}</dd></div>}
         <div className="flex justify-between font-semibold"><dt>{t('Estimated total','अनुमानित कुल')}</dt><dd>{price(totals.total,settings.currency,locale)}</dd></div>
       </dl>}
-      <button className="primary" onClick={()=>setContactOpen(true)}>{t(policy.qrCheckout?'Generate Shopping QR':'Generate shopping request',policy.qrCheckout?'खरीदारी क्यूआर बनाएं':'खरीदारी अनुरोध बनाएं')}<ArrowRight size={17}/></button>
+      <button className="primary store-cart-checkout" onClick={()=>setContactOpen(true)}>{t(policy.qrCheckout?'Generate Shopping QR':'Generate shopping request',policy.qrCheckout?'खरीदारी क्यूआर बनाएं':'खरीदारी अनुरोध बनाएं')}<ArrowRight size={17}/></button>
     </div>:<Empty title={t('Your bag is empty','आपका बैग खाली है')}/>}
   </Dialog>;
 }

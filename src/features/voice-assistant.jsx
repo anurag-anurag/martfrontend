@@ -3,6 +3,7 @@ import { useEffect,useState } from 'react';
 import { AudioLines,Pause,Play,RotateCcw,Square,Volume2,VolumeX } from 'lucide-react';
 import { api,price } from '../services/api.js';
 import { Dialog,Field } from '../components/ui/index.jsx';
+import { useBackgroundMusic } from '../components/customer/background-music.jsx';
 import { localName,phrase } from '../utils/kiosk.js';
 
 function describe(context,locale) {
@@ -26,6 +27,13 @@ function describe(context,locale) {
 export function VoiceAssistant({ context,initialLocale,onClose }) {
   const [locale,setLocale]=useState(initialLocale),[rate,setRate]=useState(context.store?.experience.voiceSpeed??1),[muted,setMuted]=useState(false);
   const [state,setState]=useState('idle'),[error,setError]=useState('');
+  const setSpeech=useBackgroundMusic()?.setSpeech;
+  const speaking=state==='starting'||state==='speaking';
+  useEffect(()=>{
+    if(!speaking)return;
+    setSpeech?.(true);
+    return ()=>setSpeech?.(false);
+  },[speaking,setSpeech]);
   const [voices,setVoices]=useState(()=>window.speechSynthesis?.getVoices() || []);
   const [names,setNames]=useState([]);
   const speech=window.speechSynthesis;

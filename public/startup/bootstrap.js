@@ -1,9 +1,8 @@
 (() => {
   const cacheKey = 'smartmart-public-branding';
-  const themeKey = 'smartmart-theme';
-  const media = matchMedia('(prefers-color-scheme: dark)');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const themes = ['system', 'light', 'dark'];
+  const { defaultStoreName, defaultStoreLogo } = document.documentElement.dataset;
   const image = value => typeof value === 'string' && /^\/(media|uploads)\/[a-z0-9._-]+$/i.test(value) ? value : '';
   const hex = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value) ? value : '';
   const label = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -22,7 +21,8 @@
   function branding(settings = {}) {
     const values = settings.branding || settings;
     const name = label(values.storeName ?? settings.name, 100);
-    const logo = image(values.storeLogo ?? settings.logo);
+    const badge = !name || name.toLowerCase() === defaultStoreName?.toLowerCase() ? image(defaultStoreLogo) : '';
+    const logo = image(values.storeLogo ?? settings.logo) || badge;
     return {
       storeName: name,
       storeLogo: logo,
@@ -45,18 +45,6 @@
   let routeErrored = false;
   let connection = 'connecting';
   let dismissed = false;
-
-  function setTheme(fallback = brand.theme) {
-    const saved = read(themeKey);
-    const value = themes.includes(saved) ? saved : themes.includes(fallback) ? fallback : 'system';
-    const dark = value === 'dark' || (value === 'system' && media.matches);
-    const root = document.documentElement;
-    root.dataset.theme = dark ? 'dark' : 'light';
-    root.dataset.preference = value;
-    root.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#100E16' : '#F8F5EF');
-    return value;
-  }
 
   function paint(element, identity) {
     if (!element) return;
@@ -82,7 +70,7 @@
   function publish(settings, persist = true) {
     brand = branding(settings);
     if (persist) cache(brand);
-    setTheme();
+    window.smartmartTheme?.apply(brand.theme);
     document.title = brand.storeName || 'Storefront';
     const icon = document.querySelector('link[rel="icon"]');
     const iconPath = brand.favicon || '/startup/store.svg';
@@ -183,12 +171,10 @@
   requestSettings();
   window.addEventListener('storage', event => {
     if (event.key === cacheKey) publish(readCache(), false);
-    if (event.key === themeKey) setTheme();
   });
   window.addEventListener('error', event => {
     if (!routeReady && event.target?.tagName === 'SCRIPT') window.smartmartStartup?.routeFailed();
   }, true);
-  media.addEventListener('change', () => setTheme());
   window.smartmartStartup = {
     takeSettings() { const request = firstRequest; firstRequest = undefined; return request; },
     isDismissed() { return dismissed; },

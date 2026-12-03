@@ -28,11 +28,12 @@ export const useMessages = create(set => ({
   items:[],
   remove:id => set(state => ({ items:state.items.filter(item => item.id !== id) })),
   add:(message,type = 'success',options={}) => {
-    if(options.key&&useMessages.getState().items.some(row=>row.key===options.key))return;
+    if(useMessages.getState().items.some(row=>options.key?row.key===options.key:row.message===message&&row.type===type))return;
     emitFeedback(type,{priority:options.priority,dedupe:options.key,desktop:options.desktop});
     const id = Date.now() + Math.random();
-    set(state => ({ items:[...state.items.slice(-3),{ id,message,type,...options }] }));
-    setTimeout(() => useMessages.getState().remove(id),4200);
+    const duration=type==='critical'||type==='error'?8500:type==='warning'?6500:4200;
+    set(state => ({ items:[...state.items.slice(-2),{ id,message,type,...options,duration }] }));
+    setTimeout(() => useMessages.getState().remove(id),duration);
   },
 }));
 export const message = (value,type,options) => useMessages.getState().add(value,type,options);

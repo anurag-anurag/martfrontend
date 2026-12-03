@@ -3,8 +3,12 @@ import { useAnimate } from 'framer-motion/mini';
 import { BrowserRouter,Link,Route,Routes,useLocation } from 'react-router-dom';
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
 import { LoginReminderController } from './hooks/login-reminder.js';
+import { useAppViewport } from './hooks/store-app.js';
 import { Empty,ThemeProvider,Toasts } from './components/ui/index.jsx';
+import { BackgroundMusic } from './components/customer/background-music.jsx';
 import './styles/index.css';
+import './styles/store-app.css';
+import './styles/admin-app.css';
 
 const Kiosk=lazy(()=>import('./pages/customer/kiosk.jsx').then(module=>({default:module.Kiosk})));
 const AccountPage=lazy(()=>import('./pages/auth/customer.jsx').then(module=>({default:module.AccountPage})));
@@ -54,13 +58,20 @@ class StoreErrorBoundary extends Component {
     </main>;
   }
 }
-export default function App() {
-  return <QueryClientProvider client={client}><ThemeProvider><BrowserRouter><StoreErrorBoundary><StartupBridge/><Suspense fallback={<div className="mx-auto max-w-4xl px-5 py-16 text-center text-sm text-muted" role="status">Opening page…</div>}>
-  <Routes>
+function ApplicationRoutes() {
+  const {pathname}=useLocation();
+  useLayoutEffect(() => { window.smartmartTheme?.apply(); }, [pathname]);
+  const routes=<Routes>
     <Route path="/" element={<Kiosk/>}/>
     <Route path="/login" element={<AccountPage key="login"/>}/>
     <Route path="/register" element={<AccountPage key="register" registration/>}/>
     <Route path="/admin/*" element={<Admin/>}/>
     <Route path="*" element={<Empty title="Page not found" action={<Link className="primary" to="/">Back to store</Link>}/>}/>
-  </Routes><StartupReady/></Suspense><Toasts/></StoreErrorBoundary></BrowserRouter></ThemeProvider></QueryClientProvider>;
+  </Routes>;
+  return ['/','/login','/register'].includes(pathname)?<BackgroundMusic>{routes}</BackgroundMusic>:routes;
+}
+export default function App() {
+  useAppViewport();
+  return <QueryClientProvider client={client}><ThemeProvider><BrowserRouter><StoreErrorBoundary><StartupBridge/><Suspense fallback={<div className="mx-auto max-w-4xl px-5 py-16 text-center text-sm text-muted" role="status">Opening page…</div>}>
+  <ApplicationRoutes/><StartupReady/></Suspense><Toasts/></StoreErrorBoundary></BrowserRouter></ThemeProvider></QueryClientProvider>;
 }

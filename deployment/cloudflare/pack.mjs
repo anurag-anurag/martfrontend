@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 const archiveDir = fileURLToPath(new URL('../../.qa/cloudflare/', import.meta.url));
-const archive = join(archiveDir, 'smartmart-360-frontend.zip');
+const archive = join(archiveDir, 'surya-store.zip');
 const files = await readdir(dist, { recursive:true, withFileTypes:true });
 const expected = files.filter(entry => entry.isFile()).map(entry =>
   relative(dist, join(entry.parentPath, entry.name)).split(sep).join('/')
@@ -18,7 +18,10 @@ for (const inline of index.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
   if (!headers.includes(`'sha256-${integrity}'`)) throw new Error('An inline startup script is missing its Pages CSP hash.');
 }
 const resources = [...index.matchAll(/(?:src|href)="\/((?:assets|media|startup)\/[^"?#]+)"/g)].map(match => match[1]);
-const required = ['index.html', '_worker.js', '_routes.json', '_headers', ...resources];
+const required = [
+  'index.html', '_worker.js', '_routes.json', '_headers', 'assets/404.html',
+  'media/404.html', 'startup/404.html', ...resources,
+];
 if (files.some(entry => entry.isSymbolicLink()) || !resources.some(name => name.endsWith('.js')) ||
   !resources.some(name => name.endsWith('.css')) || required.some(name => !expected.includes(name)) ||
   expected.some(name => /(^|\/)(?:\.env(?:\.|$)|\.git(?:\/|$)|node_modules\/|uploads\/)/i.test(name))) {

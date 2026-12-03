@@ -1,10 +1,21 @@
-import { useRef,useState } from 'react';
-import { Camera,ChevronRight,ImagePlus } from 'lucide-react';
+import { useRef,useState,useSyncExternalStore } from 'react';
+import { Camera,ChevronDown,Check,ImagePlus } from 'lucide-react';
 import { Dialog,Empty,Failure,Skeleton,upload } from "../ui/index.jsx";
 import { message } from "../../store/kiosk.js";
 
+const compactWidth='(max-width: 1023px)';
+const isCompactAdmin=()=>window.matchMedia(compactWidth).matches;
+function subscribeToAdminWidth(callback) {
+  const media=window.matchMedia(compactWidth);
+  media.addEventListener('change',callback);
+  return ()=>media.removeEventListener('change',callback);
+}
+export function useCompactAdmin() {
+  return useSyncExternalStore(subscribeToAdminWidth,isCompactAdmin,()=>false);
+}
+
 export function Page({ title,description,actions,children }) {
-  return <div className="mx-auto grid max-w-[1600px] gap-4 p-3 sm:gap-5 sm:p-6 lg:p-7"><div className="admin-page-head"><div><p className="admin-crumb">Workspace <ChevronRight size={12}/> {title}</p><h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}</div>{children}</div>;
+  return <div className="mx-auto grid max-w-[1600px] gap-4 p-3 sm:gap-5 sm:p-6 lg:p-7"><div className="admin-page-head"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}</div>{children}</div>;
 }
 export function Panel({ title,aside,children,className = '' }) {
   return <section className={'admin-panel ' + className}>{(title || aside) && <div className="panel-heading">{title && <h2>{title}</h2>}{aside}</div>}{children}</section>;
@@ -12,23 +23,44 @@ export function Panel({ title,aside,children,className = '' }) {
 export function Data({ query,children }) {
   return query.isPending ? <Skeleton count={3}/> : query.isError ? <Failure query={query}/> : children(query.data);
 }
-export function Table({ columns,rows,empty = 'Nothing to show yet' }) {
-  return rows.length ? <div className="table-scroll"><table className="data-table"><thead><tr>{columns.map(([label],i) => <th key={i} scope="col">{label}</th>)}</tr></thead><tbody>{rows.map((row,i) => <tr key={row._id || row.sku || row.key || i}>{columns.map(([,render],index) => <td key={index}>{typeof render === 'function' ? render(row) : row[render] ?? '—'}</td>)}</tr>)}</tbody></table></div>
-    : <Empty title={empty}/>;
+export function Table({ columns,rows,empty = 'Nothing to show yet',stackOnPhone=true }) {
+  if (!rows.length) return <Empty title={empty}/>;
+  return <div className="table-scroll"><table className={'data-table'+(stackOnPhone?' phone-data-cards':'')} role="table">
+    <thead role="rowgroup"><tr role="row">{columns.map(([label],i) => <th key={i} role="columnheader" scope="col">{label}</th>)}</tr></thead>
+    <tbody role="rowgroup">{rows.map((row,i) => <tr key={row._id || row.sku || row.key || i} role="row">
+      {columns.map(([label,render],index) => {
+        const content=typeof render === 'function' ? render(row) : row[render] ?? '—';
+        return <td key={index} role="cell">{stackOnPhone ? <>
+          {label&&<span aria-hidden="true" className="phone-cell-label">{label}</span>}
+          <div className="phone-cell-value">{content}</div>
+        </> : content}</td>;
+      })}
+    </tr>)}</tbody>
+  </table></div>;
 }
-export function ModalForm({ title,onClose,onSubmit,children,button = 'Save',wide = false }) {
+export function FormSection({title,children,expanded=false}) {
+  return <details className="admin-form-section" open={expanded||undefined}>
+    <summary>{title}<ChevronDown size={17}/></summary>
+    <div className="admin-form-section-body">{children}</div>
+  </details>;
+}
+export function ModalForm({ title,onClose,onSubmit,children,button = 'Save',wide = false,compact = false }) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
-  return <Dialog {...{ title,onClose,wide }}><form className="grid gap-4" onSubmit={async event => {
+  return <Dialog {...{ title,onClose,wide }} fixedHeader={compact} className={compact?'admin-sheet':''}><form className="grid gap-3" onInvalid={event=>{
+    for(let parent=event.target.parentElement;parent&&parent!==event.currentTarget;parent=parent.parentElement) {
+      if(parent.tagName==='DETAILS')parent.open=true;
+    }
+  }} onSubmit={async event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);setError('');
     try { await onSubmit(Object.fromEntries(form)); onClose(); }
     catch (error) {setError(error.message);}
     finally {setBusy(false);}
-  }}>{children}{error && <p className="form-error" role="alert">{error}</p>}<div className="dialog-actions"><button className="secondary" type="button" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : button}</button></div></form></Dialog>;
+  }}>{children}{error && <p className="form-error" role="alert">{error}</p>}<div className={'dialog-actions '+(compact?'admin-form-actions':'')}><button className="secondary" type="button" onClick={onClose}>Cancel</button><button className="primary" disabled={busy}><Check size={16}/>{busy ? 'Saving…' : button}</button></div></form></Dialog>;
 }
-export function PhotoInput({ images,onChange,multiple=false,limit=multiple?10:1 }) {
+export function PhotoInput({ images,onChange,onUploaded,multiple=false,limit=multiple?10:1 }) {
   const picker=useRef(null), camera=useRef(null), replace=useRef(null);
   const [busy,setBusy]=useState(false);
   const choose=(index,input=picker)=>{replace.current=index;input.current.click();};
@@ -46,6 +78,7 @@ export function PhotoInput({ images,onChange,multiple=false,limit=multiple?10:1 
       const uploaded=[];
       for(const file of files)uploaded.push(await upload(file));
       onChange(index===null?[...images,...uploaded]:images.map((value,i)=>i===index?uploaded[0]:value));
+      if(index===0||!images.length)onUploaded?.(files[0],uploaded[0]);
     } catch(error){message(error.message,'error');}
     finally{setBusy(false);}
   };

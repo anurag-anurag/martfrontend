@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Bell,Rocket,Volume2,VolumeX } from 'lucide-react';
-import { feedbackDefaults,feedbackOf,profiles } from '../../../Shared/feedback.mjs';
-import { testFeedback,testVibration,useCustomerFeedback } from '../../services/feedback.js';
-import { Dialog,Field } from '../ui/index.jsx';
+import { Bell,Rocket } from 'lucide-react';
+import { feedbackDefaults,profiles } from '../../../Shared/feedback.mjs';
+import { testFeedback,testVibration } from '../../services/feedback.js';
+import { Field } from '../ui/index.jsx';
 
 const names={success:'Success',information:'Information',warning:'Warning',error:'Error',critical:'Critical alert',
   'product-added':'Product added','favourite-added':'Favourite added','qr-created':'QR generated','qr-scan':'QR scan','shopping-request':'Shopping request',payment:'Payment recorded',
@@ -38,13 +38,5 @@ export function FeedbackControls({value,onChange,onReset,device=false,storeWide=
     </div>
     {status&&<p role="status" className="text-sm text-muted">{status}</p>}
   </section>;
-}
-export function CustomerFeedback({defaults,locale}) {
-  const [open,setOpen]=useState(false);
-  const {personal,save}=useCustomerFeedback();
-  const value=feedbackOf(defaults,personal);
-  const label=locale==='hi'?'सूचना ध्वनि और कंपन':'Notification sound and vibration';
-  return <><button className="icon-button header-icon" aria-label={label} title={label} onClick={()=>setOpen(true)}>{value.sound?<Volume2 size={18}/>:<VolumeX size={18}/>}</button>
-    {open&&<Dialog title={label} onClose={()=>setOpen(false)}><FeedbackControls value={value} onChange={save} onReset={()=>save({})} device/></Dialog>}</>;
 }
 export const defaultsForForm={...feedbackDefaults};

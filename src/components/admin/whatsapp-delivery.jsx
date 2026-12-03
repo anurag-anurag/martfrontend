@@ -23,7 +23,7 @@ export function DeliveryActions({sale,onShare}) {
   if(mode!=='cloud'||!configured||['pending','sending'].includes(status))return null;
   const resend=['failed','sent','delivered','read'].includes(status);
   return <>
-    <button type="button" className="text-button" onClick={()=>setOpen(true)}><MessageCircle size={15}/>{resend?'Resend on WhatsApp':'Send on WhatsApp'}</button>
+    <button type="button" className="text-button" onClick={()=>setOpen(true)}><MessageCircle size={15}/>{status==='failed'?'Retry delivery':resend?'Resend on WhatsApp':'Send on WhatsApp'}</button>
     {open&&<SendInvoice sale={sale} resend={resend} close={()=>setOpen(false)}/>}
   </>;
 }

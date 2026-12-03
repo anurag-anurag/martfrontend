@@ -1,4 +1,5 @@
 const backendPath = /^\/(?:api|uploads|socket\.io)(?:\/|$)/;
+const buildRenderOrigin = '';
 
 function unavailable(status) {
   return Response.json({ message: 'The store backend is temporarily unavailable.' }, {
@@ -14,7 +15,7 @@ export default {
 
     let upstream;
     try {
-      upstream = new URL(env.RENDER_ORIGIN);
+      upstream = new URL(buildRenderOrigin || env.RENDER_ORIGIN);
     } catch {
       return unavailable(503);
     }

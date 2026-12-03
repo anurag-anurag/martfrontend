@@ -1,0 +1,6 @@
+name = "surya-store"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-02"
+
+[vars]
+RENDER_ORIGIN = "https://martbackend-bg2z.onrender.com"

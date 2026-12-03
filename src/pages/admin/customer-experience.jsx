@@ -1,7 +1,7 @@
 import { useEffect,useId,useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion,useReducedMotion } from 'framer-motion';
-import { Accessibility,Bell,ChevronDown,LockKeyhole,MessageCircle,ShoppingBag,Store } from 'lucide-react';
+import { Accessibility,Bell,ChevronDown,LockKeyhole,MessageCircle,Save,ShoppingBag,Store } from 'lucide-react';
 import { parameters,send } from '../../services/api.js';
 import { Field,useAction,useAdmin } from '../../components/ui/index.jsx';
 import { Data,Page,Panel } from '../../components/admin/shared.jsx';
@@ -11,12 +11,12 @@ import { NotificationSettings } from './notification-settings.jsx';
 import { WhatsappSettings } from './whatsapp-settings.jsx';
 
 const cards=[
-  ['shopping','Customer Shopping Controls','Manage how customers browse and shop in your store.',ShoppingBag],
-  ['login','Login & Popup Settings','Manage customer authentication and login reminders.',LockKeyhole],
-  ['notifications','Notifications & Sound','Manage store alerts, notification sounds and vibration.',Bell],
-  ['branding','Store Branding & Footer','Customize your store identity and customer-facing information.',Store],
-  ['whatsapp','WhatsApp Billing','Automatically deliver customer invoices through WhatsApp.',MessageCircle],
-  ['accessibility','Accessibility & Voice','Manage voice assistance, language and accessibility preferences.',Accessibility],
+  ['shopping','Customer Shopping Controls','Catalogue, shopping bags and checkout QR',ShoppingBag],
+  ['login','Login & Popup Settings','Guest access and sign-in reminders',LockKeyhole],
+  ['notifications','Notifications & Sound','Alert preferences, sound and vibration',Bell],
+  ['branding','Store Branding & Footer','Logo, startup screen and storefront information',Store],
+  ['whatsapp','WhatsApp Billing','Manual sharing and delivery settings',MessageCircle],
+  ['accessibility','Accessibility & Voice','Voice, language and display preferences',Accessibility],
 ];
 export function CustomerExperience({user,store}) {
   const [params]=useSearchParams();
@@ -27,7 +27,7 @@ export function CustomerExperience({user,store}) {
     notifications:<NotificationSettings user={user}/>,
     ...(owner&&{branding:<BrandingPage store={store}/>,accessibility:<ExperienceOptions type="accessibility"/>}),
   };
-  return <Page title="Customer Experience" description="Manage customer shopping, store preferences, notifications and billing from one place.">
+  return <Page title="Customer Experience">
     <div className="grid min-w-0 gap-2.5">
       {cards.filter(([key])=>content[key]).map(([key,title,description,Icon])=><Accordion key={key} title={title} description={description} Icon={Icon} startOpen={params.get('section')===key}>{content[key]}</Accordion>)}
     </div>
@@ -105,6 +105,6 @@ function Preferences({data,type}) {
       </div>
     </Panel>
     <div className="flex flex-wrap justify-end gap-2"><button type="button" className="secondary" onClick={()=>setChanges(Object.fromEntries(relevant.map(key=>[key,data.defaults[key]])))}>Restore section defaults</button>
-      <button className="primary" disabled={busy||!Object.keys(changes).length}>{busy?'Saving…':'Save Changes'}</button></div>
+      <button className="primary" disabled={busy||!Object.keys(changes).length}><Save size={17}/>{busy?'Saving…':'Save Changes'}</button></div>
   </form>;
 }

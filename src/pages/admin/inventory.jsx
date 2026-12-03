@@ -1,6 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useState } from "react";
-import { Barcode, Boxes, Plus } from "lucide-react";
+import { Barcode, Boxes, History, Plus, TriangleAlert } from "lucide-react";
 import { api, milli, paise, parameters, price, qty, send } from "../../services/api.js";
 import { message } from "../../store/kiosk.js";
 import { Field, useAction, useAdmin } from "../../components/ui/index.jsx";
@@ -62,7 +62,7 @@ function useProductChoices(search) {
   );
 }
 export function Inventory() {
-  const [params]=useSearchParams();
+  const [params,setParams]=useSearchParams();
   const [filter, setFilter] = useState(params.get("product")||"");
   const [edit, setEdit] = useState(false);
   const [tab, setTab] = useState(params.has("product")?"reorder":"batches");
@@ -78,7 +78,7 @@ export function Inventory() {
       description="Review batch stock, record adjustments, and spot items that need reordering."
       actions={
         <button className="primary" onClick={() => setEdit(true)}>
-          <Plus size={17} /> Stock movement
+          <Boxes size={17} /> Update stock
         </button>
       }
     >
@@ -129,16 +129,16 @@ export function Inventory() {
       >
         <div className="pills admin-pills">
           {[
-            ["batches", "Batches"],
-            ["movements", "Movement history"],
-            ["reorder", "Reorder suggestions"],
-          ].map(([value, label]) => (
+            ["batches", "Check stock", Boxes],
+            ["movements", "Stock history", History],
+            ["reorder", "Reorder suggestions", TriangleAlert],
+          ].map(([value, label, Icon]) => (
             <button
               key={value}
               className={tab === value ? "active" : ""}
               onClick={() => setTab(value)}
             >
-              {label}
+              <Icon size={15}/> {label}
             </button>
           ))}
         </div>
@@ -146,6 +146,7 @@ export function Inventory() {
           {(data) =>
             tab === "batches" ? (
               <Table
+                stackOnPhone
                 rows={data.batches}
                 columns={[
                   ["Product", (row) => selectName(row.product)],
@@ -167,6 +168,7 @@ export function Inventory() {
               />
             ) : tab === "movements" ? (
               <Table
+                stackOnPhone
                 rows={data.movements}
                 columns={[
                   ["Date", (row) => timestamp(row.createdAt)],
@@ -182,6 +184,7 @@ export function Inventory() {
               />
             ) : (
               <Table
+                stackOnPhone
                 rows={data.reorder}
                 columns={[
                   ["Product", "name"],
@@ -199,18 +202,29 @@ export function Inventory() {
           }
         </Data>
       </Panel>
-      {edit && <StockForm initial={filter} onClose={() => setEdit(false)} />}
+      {(edit||params.get('action')==='update')&&<StockForm key={params.get('product')||filter} initial={params.get('product')||filter} onClose={()=>{
+        setEdit(false);
+        if(params.has('action')) {
+          const next=new URLSearchParams(params);
+          next.delete('action');
+          setParams(next,{replace:true});
+        }
+      }}/>}
     </Page>
   );
 }
-function StockForm({ initial, onClose }) {
+export function StockForm({ initial, initialRecord, onClose }) {
   const action = useAction();
   const [search, setSearch] = useState("");
   const [product, setProduct] = useState(initial);
   const [variant, setVariant] = useState("");
   const [type, setType] = useState("stock-in");
   const [direction, setDirection] = useState("in");
-  const products = useProductChoices(search).data?.items || [];
+  const choices=useProductChoices(search).data?.items||[];
+  const loaded=choices.some(row=>row._id===product);
+  const selected=useAdmin('stock-product','/admin/products/item/'+product,!!product&&!loaded&&product!==initialRecord?._id);
+  const current=product===initialRecord?._id?initialRecord:selected.data;
+  const products=current&&!loaded?[current,...choices]:choices;
   const available = useAdmin(
     "inventory",
     "/admin/inventory?product=" + product,
@@ -222,6 +236,7 @@ function StockForm({ initial, onClose }) {
     (type === "adjustment" && direction === "in");
   return (
     <ModalForm
+      compact
       title="Record stock movement"
       onClose={onClose}
       onSubmit={(values) =>

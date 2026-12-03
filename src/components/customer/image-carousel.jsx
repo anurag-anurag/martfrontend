@@ -15,23 +15,24 @@ export function timing(identity,interval) {
 function smallImage(src) {
   return /^\/uploads\/[a-f0-9-]{36}-display\.webp$/.test(src)?src.replace('-display.webp','-small.webp'):null;
 }
-export function ImageCarousel({images,name,locale='en',identity=name,interval=2500,autoplay=true,motionEnabled=true,detail=false,onOpen}) {
+export function ImageCarousel({images,name,locale='en',identity=name,interval=2500,autoplay=true,motionEnabled=true,detail=false,swipeOnly=false,initialIndex=0,priority=false,onOpen}) {
   const ref=useRef(null),points=useRef(new Map()),gesture=useRef(null),suppress=useRef(false),pinch=useRef(null);
   const visible=useInView(ref,{amount:.3});
   const pageVisible=useSyncExternalStore(subscribe,visiblePage,()=>false);
   const reduced=useReducedMotion();
-  const [index,setIndex]=useState(0),[paused,setPaused]=useState(false),[hover,setHover]=useState(false),[focus,setFocus]=useState(false);
+  const [index,setIndex]=useState(initialIndex),[paused,setPaused]=useState(false),[hover,setHover]=useState(false),[focus,setFocus]=useState(false);
   const [interacting,setInteracting]=useState(false);
   const interaction=useRef(null);
   useEffect(()=>()=>clearTimeout(interaction.current),[]);
   const hold=()=>{setInteracting(true);clearTimeout(interaction.current);interaction.current=setTimeout(()=>setInteracting(false),3500);};
   const [zoom,setZoom]=useState(1),[direction,setDirection]=useState(1),[loaded,setLoaded]=useState('');
+  const [failed,setFailed]=useState('');
   const t=(a,b)=>phrase(locale,a,b);
   const total=images.length;
   const image=images[index%total];
   const small=smallImage(image);
   const animate=motionEnabled&&!reduced;
-  const auto=autoplay&&animate;
+  const auto=autoplay&&animate&&!swipeOnly;
   useEffect(()=>{
     if(!auto||paused||interacting||hover||focus||zoom>1||!visible||!pageVisible||total<2||detail)return;
     const {first,next}=timing(identity,interval);
@@ -52,7 +53,7 @@ export function ImageCarousel({images,name,locale='en',identity=name,interval=25
     hold();
     suppress.current=false;
     points.current.set(event.pointerId,{x:event.clientX,y:event.clientY});
-    if(points.current.size===1)gesture.current=event.clientX;
+    if(points.current.size===1)gesture.current={x:event.clientX,y:event.clientY};
     if(detail&&points.current.size===2)pinch.current={distance:distance(),zoom};
     if(event.pointerType==='touch')event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -64,9 +65,19 @@ export function ImageCarousel({images,name,locale='en',identity=name,interval=25
       setZoom(Math.max(1,Math.min(3,pinch.current.zoom*distance()/pinch.current.distance)));
     }
   };
+  const activate=()=>{
+    if(detail)setZoom(value=>value>1?1:1.8);
+    else onOpen?.(index%total);
+  };
   const onEnd=event=>{
-    if(!pinch.current&&gesture.current!==null&&Math.abs(event.clientX-gesture.current)>35&&total>1&&zoom===1){
-      go(event.clientX<gesture.current?1:-1);suppress.current=true;
+    if(!pinch.current&&gesture.current){
+      const dx=event.clientX-gesture.current.x,dy=event.clientY-gesture.current.y;
+      if(Math.abs(dx)>22||Math.abs(dy)>22)suppress.current=true;
+      if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)&&total>1&&zoom===1) go(dx<0?1:-1);
+      if(swipeOnly&&event.pointerType==='touch'&&!suppress.current){
+        suppress.current=true;
+        activate();
+      }
     }
     points.current.delete(event.pointerId);
     gesture.current=null;
@@ -77,17 +88,19 @@ export function ImageCarousel({images,name,locale='en',identity=name,interval=25
     <button type="button" className={'relative block w-full overflow-hidden '+(detail?'detail-main touch-none rounded-xl':'h-full touch-pan-y')} aria-label={detail?t('Toggle image zoom','चित्र बड़ा करें'):name}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onEnd} onPointerCancel={()=>{points.current.clear();gesture.current=null;pinch.current=null;}}
       onKeyDown={event=>{if(total>1&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();go(event.key==='ArrowRight'?1:-1);}}}
-      onClick={()=>{if(suppress.current){suppress.current=false;return;}if(detail)setZoom(value=>value>1?1:1.8);else onOpen?.();}}>
+      onClick={event=>{if(suppress.current&&event.detail){suppress.current=false;return;}activate();}}>
       {loaded!==image&&<span className="pointer-events-none absolute inset-0 bg-soft motion-safe:animate-pulse" aria-hidden="true"/>}
       <AnimatePresence initial={false} mode="sync" custom={direction}>
         <motion.img key={image} className="absolute inset-0 size-full object-contain" custom={direction} variants={{start:value=>({opacity:0,x:value*9}),end:{opacity:1,x:0},leave:value=>({opacity:0,x:value*-9})}}
           initial={animate?'start':false} animate="end" exit={animate?'leave':undefined} transition={{duration:animate ? .32 : 0}} style={{scale:zoom}} draggable={false} src={image}
           srcSet={small?small+' 640w, '+image+' 1600w':undefined} sizes={detail?'(max-width: 768px) 92vw, 680px':'(max-width: 767px) 48vw, (max-width: 1200px) 49vw, 34vw'} alt={name}
-          loading={detail?'eager':'lazy'} decoding="async" onLoad={()=>setLoaded(image)} onError={event=>{setLoaded(image);if(!event.currentTarget.src.endsWith('/media/daily.svg')){event.currentTarget.removeAttribute('srcset');event.currentTarget.src='/media/daily.svg';}}}/>
+          loading={detail||priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" onLoad={()=>setLoaded(image)} onError={event=>{setFailed(image);setLoaded(image);if(!event.currentTarget.src.endsWith('/media/daily.svg')){event.currentTarget.removeAttribute('srcset');event.currentTarget.src='/media/daily.svg';}}}/>
       </AnimatePresence>
       {detail&&(zoom>1?<ZoomOut className="absolute right-3 bottom-3 text-accent"/>:<ZoomIn className="absolute right-3 bottom-3 text-accent"/>)}
     </button>
-    {total>1&&<>
+    {detail&&failed===image&&<p className="store-photo-error" role="status">{t('Photo unavailable','चित्र उपलब्ध नहीं है')}</p>}
+    {total>1&&swipeOnly&&<span className="store-image-count" aria-live={detail?'polite':'off'}>{index%total+1} / {total}</span>}
+    {total>1&&!swipeOnly&&<>
       <div className="pointer-events-none absolute inset-x-2 top-[43%] z-10 flex justify-between">
         <button type="button" className="carousel-control" onClick={()=>go(-1)} aria-label={t('Previous image','पिछला चित्र')}><ChevronLeft size={17}/></button>
         <button type="button" className="carousel-control" onClick={()=>go(1)} aria-label={t('Next image','अगला चित्र')}><ChevronRight size={17}/></button>
@@ -98,6 +111,6 @@ export function ImageCarousel({images,name,locale='en',identity=name,interval=25
       {auto&&!detail&&<button type="button" className="carousel-control absolute right-2 bottom-2" onClick={()=>setPaused(!paused)} aria-label={paused?t('Play slideshow','चित्र चलाएं'):t('Pause slideshow','चित्र रोकें')}>{paused?<Play size={14}/>:<Pause size={14}/>}</button>}
       {detail&&<div className="photo-picker detail-thumbnails">{images.map((src,i)=><button key={src+i} onClick={()=>go(i-index)} aria-pressed={i===index%total}><img src={smallImage(src)||src} loading="lazy" alt={t('Photo','चित्र')+' '+(i+1)}/></button>)}</div>}
     </>}
-    {detail&&document.fullscreenEnabled&&<button className="secondary min-h-9 mt-2" type="button" onClick={()=>(document.fullscreenElement?document.exitFullscreen():ref.current.requestFullscreen()).catch(error=>message(error.message,'error'))}><Expand size={17}/>{t('Fullscreen gallery','पूर्ण स्क्रीन गैलरी')}</button>}
+    {detail&&!swipeOnly&&document.fullscreenEnabled&&<button className="secondary min-h-9 mt-2" type="button" onClick={()=>(document.fullscreenElement?document.exitFullscreen():ref.current.requestFullscreen()).catch(error=>message(error.message,'error'))}><Expand size={17}/>{t('Fullscreen gallery','पूर्ण स्क्रीन गैलरी')}</button>}
   </div>;
 }

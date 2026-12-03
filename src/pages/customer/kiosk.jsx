@@ -15,6 +15,8 @@ import {
   ArrowRight,
   ChevronDown,
   Heart,
+  Headset,
+  History,
   Languages,
   Moon,
   Search,
@@ -23,10 +25,10 @@ import {
   Sparkles,
   Sun,
   UserRound,
-  Volume2,
   X,
 } from "lucide-react";
-import { api, paise, parameters, send } from "../../services/api.js";
+import { api, imageFor, paise, parameters, send } from "../../services/api.js";
+import { normalizeSearch } from "../../services/product-search.js";
 import { message, useKiosk, useMessages } from "../../store/kiosk.js";
 import {
   Brand,
@@ -43,11 +45,13 @@ import {
   useTheme,
 } from "../../components/ui/index.jsx";
 import { sections, slides } from "../../constants/catalogue.js";
-import { phrase, localName } from "../../utils/kiosk.js";
-import { CustomerFeedback } from "../../components/common/feedback-controls.jsx";
+import { phrase, localName, wholeUnit } from "../../utils/kiosk.js";
+import { recentSearches, saveRecentSearches, useCompactStore, useStoreNavigation } from "../../hooks/store-app.js";
+import { BackgroundMusicButton } from "../../components/customer/background-music.jsx";
 import { StoreFooter } from "../../components/customer/store-footer.jsx";
 import { ShowroomHero } from "../../components/customer/showroom-hero.jsx";
 import { ProductCard } from "../../components/customer/product-card.jsx";
+import { SearchHistory, StoreAppNav, StoreConnection } from "../../components/customer/store-app.jsx";
 import { ProductDetail } from "../../components/customer/product-detail.jsx";
 import { ShoppingPass } from "../../components/customer/shopping-pass.jsx";
 import { consumeReminder, reminderEvent } from "../../hooks/login-reminder.js";
@@ -61,7 +65,6 @@ import {
   classifySpokenTerms,
   VoiceSearch,
 } from "../../components/customer/voice-search.jsx";
-import { VoiceAssistant } from "../../features/voice-assistant.jsx";
 
 const ShoppingLogin = lazy(() =>
   import("../../components/customer/shopping-login.jsx").then((module) => ({
@@ -69,6 +72,10 @@ const ShoppingLogin = lazy(() =>
   })),
 );
 const ProductViewer = lazy(() => import("../../features/product-viewer.jsx"));
+const ProductGallery = lazy(() => import("../../components/customer/product-gallery.jsx")
+  .then((module) => ({ default: module.ProductGallery })));
+const VoiceAssistant = lazy(() => import("../../features/voice-assistant.jsx")
+  .then((module) => ({ default: module.VoiceAssistant })));
 
 export function Kiosk() {
   const settingsQuery = useSettings();
@@ -116,6 +123,8 @@ export function Kiosk() {
   const [suggestions, setSuggestions] = useState(false);
   const [dialog, setDialog] = useState("");
   const [selected, setSelected] = useState(null);
+  const [gallery, setGallery] = useState(null);
+  const [footerInfo, setFooterInfo] = useState("");
   const [viewer, setViewer] = useState(null);
   const [assistant, setAssistant] = useState(null);
   const [heroPaused, setHeroPaused] = useState(false);
@@ -130,10 +139,26 @@ export function Kiosk() {
   const [max, setMax] = useState("");
   const [page, setPage] = useState(1);
   const results = useRef(null);
+  const searchInput = useRef(null);
+  const [pastSearches, setPastSearches] = useState(recentSearches);
+  const compact = useCompactStore();
+  const depth = [dialog, selected, gallery, viewer, assistant, footerInfo].filter(Boolean).length;
+  const { view, select: selectView } = useStoreNavigation(compact, depth, () => {
+    if (assistant) setAssistant(null);
+    else if (viewer) setViewer(null);
+    else if (gallery) setGallery(null);
+    else if (selected) setSelected(null);
+    else if (footerInfo) setFooterInfo("");
+    else { setDialog(""); setIntent(null); }
+  });
+  const home = view === "home";
+  const searchView = view!=="categories"&&(!compact||view==="search");
+  const [focusSearch, setFocusSearch] = useState(false);
   const profileQueue = useRef(Promise.resolve());
   const profileVersion = useRef(0);
   useEffect(() => {
     if (
+      !home ||
       !policy.promotions ||
       !policy.prices ||
       !policy.animations ||
@@ -148,6 +173,7 @@ export function Kiosk() {
     }, 10000);
     return () => clearInterval(timer);
   }, [
+    home,
     heroAutoplay,
     heroPaused,
     reduced,
@@ -162,8 +188,19 @@ export function Kiosk() {
     enabled: canBrowse,
   });
   const categories = categoriesQuery.data || [];
-  const query = parameters({
-    q: debounced,
+  useEffect(()=>{
+    if(!categoriesQuery.isSuccess)return;
+    const rows=categoriesQuery.data;
+    if(category&&!rows.some(row=>row._id===category&&!row.parent)){
+      setCategory("");setSub("");setPage(1);
+    }else if(sub&&!rows.some(row=>row._id===sub&&row.parent===category)){
+      setSub("");setPage(1);
+    }
+  },[categoriesQuery.data,categoriesQuery.isSuccess,category,sub]);
+  const terms=searchView?debounced:"";
+  const searching=!!normalizeSearch(terms);
+  const canLoadProducts=canBrowse&&view!=="categories";
+  const filters={
     category,
     subcategory: sub,
     availability:
@@ -176,16 +213,18 @@ export function Kiosk() {
       ((!showOffers || mode !== "offers") && sort === "discount-desc")
         ? "featured"
         : sort,
-    page,
-    limit: 12,
     min: !policy.prices || min === "" ? "" : paise(min),
     max: !policy.prices || max === "" ? "" : paise(max),
-  });
-  const products = useQuery({
-    queryKey: ["catalog", "products", query],
+  };
+  const query=parameters({...filters,q:terms,page,limit:12});
+  const remoteProducts = useQuery({
+    queryKey: ["catalog","products",customer?._id||"guest",policy.prices,policy.stockDisplay,policy.offers,query],
     queryFn: ({ signal }) => api("/catalog/products?" + query, { signal }),
-    enabled: canBrowse,
+    enabled:canLoadProducts,
   });
+  const waitingForTyping=searchView&&search.trim()!==debounced;
+  const products=waitingForTyping?{isPending:true}:remoteProducts;
+  const suggestedGroups=searching&&suggestions?categories.filter(group=>[group.name,group.nameHi].some(name=>normalizeSearch(name).startsWith(normalizeSearch(terms)))).slice(0,2):[];
   const profileQuery = useQuery({
     queryKey: ["customer", customer?._id],
     queryFn: () => api("/customer/profile"),
@@ -240,9 +279,13 @@ export function Kiosk() {
     profileVersion.current++;
     setDialog("");
     setSelected(null);
+    setGallery(null);
+    setFooterInfo("");
     setViewer(null);
     setAssistant(null);
     setSearch("");
+    setPastSearches([]);
+    saveRecentSearches([]);
     setSuggestions(false);
     setCategory("");
     setSub("");
@@ -283,9 +326,9 @@ export function Kiosk() {
   }, []);
   useLayoutEffect(() => {
     useKiosk.setState({
-      reminderBlocked: !!(dialog || selected || viewer || assistant),
+      reminderBlocked: depth > 0,
     });
-  }, [dialog, selected, viewer, assistant]);
+  }, [depth]);
   useEffect(() => {
     let last = Date.now();
     let renewed = 0;
@@ -436,23 +479,69 @@ export function Kiosk() {
     setSearch(value);
     setSuggestions(!!value);
   };
+  useEffect(() => {
+    if (view !== "search" || !focusSearch) return;
+    searchInput.current?.focus({ preventScroll: true });
+    setFocusSearch(false);
+  }, [view, focusSearch]);
+  const selectTab = (tab) => {
+    if (tab === "cart") { openBag(); return; }
+    if (tab === "account") { setDialog("app-account"); return; }
+    if (tab === "search") {
+      if (view === "search") { searchInput.current?.focus(); return; }
+      setFocusSearch(true);
+      setCategory("");
+      setSub("");
+      setMode("all");
+    }
+    if (tab === "home" && home) window.scrollTo(0, 0);
+    selectView(tab);
+  };
+  const updateHistory = (values) => {
+    setPastSearches(values);
+    saveRecentSearches(values);
+  };
+  const rememberSearch = (value) => {
+    const term = value.trim().slice(0, 100);
+    if (term.length<2||/\d{7,}|@/.test(term))return;
+    updateHistory([term, ...pastSearches.filter((item) => item.toLowerCase() !== term.toLowerCase())].slice(0, 6));
+  };
+  const chooseCategory = (id) => {
+    if (view === "categories") selectView("home");
+    const group=categories.find(row=>row._id===id);
+    setCategory(group?.parent||(category===id&&!sub&&view!=="categories"?"":id));
+    setSub(group?.parent?id:"");
+    setSearch("");
+    browse("all");
+  };
+  const openPhotos = (product, index) => {
+    if (policy.recentlyViewed) updateProfile("recentlyViewed", product._id, true);
+    setGallery({ product, index });
+  };
+  const quickAdd = (product) => {
+    if (product.variants?.length || !wholeUnit(product.unit)) { open(product); return; }
+    return addBag([{ product, variant: "", quantity: 1000 }]);
+  };
   const offers = useQuery({
     queryKey: ["catalog", "home-offers"],
     queryFn: () =>
       api("/catalog/products?mode=offers&sort=discount-desc&limit=3"),
-    enabled: canBrowse && showOffers,
+    enabled: canBrowse && showOffers && !compact,
   });
-  const card = (product, collection) => (
+  const card = (product, collection, index) => (
     <ProductCard
       key={product._id}
       collection={collection}
-      paused={!!(selected || viewer || dialog || assistant)}
+      paused={!!(selected || gallery || viewer || dialog || assistant)}
       {...{ product, categories, settings }}
       locale={language}
       onOpen={open}
+      compact={compact}
+      onPhotos={openPhotos}
+      onQuickAdd={shopping ? quickAdd : undefined}
+      priority={compact && index < 2}
       onFavourite={(id) => updateProfile("favourites", id)}
       favourites={profile.favourites}
-      onView={setViewer}
       onSpeak={speakProduct}
     />
   );
@@ -498,6 +587,8 @@ export function Kiosk() {
   return (
     <div
       className="kiosk"
+      data-app-layout={compact ? "compact" : undefined}
+      data-app-view={compact ? view : undefined}
       data-motion={
         policy.animations && !reduced && policy.animationIntensity > 0
           ? "on"
@@ -524,26 +615,32 @@ export function Kiosk() {
           >
             <Brand name={settings.name} logo={settings.logo} />
           </Link>
-          <div className="search-wrap">
+          <div className="search-wrap" hidden={!searchView}>
             <form
               className="search"
               role="search"
               onSubmit={(event) => {
                 event.preventDefault();
+                rememberSearch(search);
                 setSuggestions(false);
+                if (compact) searchInput.current?.blur();
                 browse("all");
               }}
             >
               <Search size={20} />
               <input
+                ref={searchInput}
+                inputMode="search"
+                enterKeyHint="search"
+                maxLength={100}
                 aria-label={t("Search products", "उत्पाद खोजें")}
                 placeholder={t(
-                  "Search products, brands, and more…",
+                  "Search products…",
                   "उत्पाद, ब्रांड और अन्य चीज़ें खोजें…",
                 )}
                 value={search}
                 onChange={(event) => searchValue(event.target.value)}
-                onFocus={() => setSuggestions(!!search)}
+                onFocus={() => setSuggestions(true)}
                 onBlur={() => setTimeout(() => setSuggestions(false), 150)}
               />
               {search && (
@@ -575,12 +672,15 @@ export function Kiosk() {
             {canBrowse &&
               suggestions &&
               debounced &&
-              products.data?.items.length > 0 && (
+              !waitingForTyping && (products.data?.items.length||suggestedGroups.length)>0 && (
                 <div className="suggestions">
-                  {products.data.items.slice(0, 5).map((product) => (
-                    <button key={product._id} onClick={() => open(product)}>
-                      <Search size={15} />
-                      {localName(product, language)}
+                  {suggestedGroups.map(group=><button key={group._id} type="button" onClick={()=>{
+                    setCategory(group.parent||group._id);setSub(group.parent?group._id:"");searchValue("");setSuggestions(false);
+                  }}><Search size={16}/><span>{localName(group,language)} <small>{t("Category","श्रेणी")}</small></span><ArrowDownRight size={14}/></button>)}
+                  {(products.data?.items.slice(0,5)||[]).map((product) => (
+                      <button key={product._id} onClick={() => { rememberSearch(search); open(product); }}>
+                      <img src={imageFor(product,categories)} alt="" width="36" height="36" loading="lazy"/>
+                      <span>{localName(product, language)}</span>
                       <ArrowDownRight size={14} />
                     </button>
                   ))}
@@ -591,6 +691,10 @@ export function Kiosk() {
             className="header-actions"
             aria-label={t("Store controls", "दुकान नियंत्रण")}
           >
+            <BackgroundMusicButton/>
+            <button type="button" className="icon-button header-icon" aria-label={t("Voice assistance","आवाज़ सहायक")}
+              title={t("Voice assistance","आवाज़ सहायक")} disabled={!policy.voiceAssistant||!canBrowse} onClick={speakPage}><Headset size={19}/></button>
+            {compact&&<button type="button" className="icon-button header-icon" aria-label={t("Open account","खाता खोलें")} onClick={()=>setDialog("app-account")}><UserRound size={19}/></button>}
             <button
               className="top-button language"
               onClick={() => setLocale(language === "hi" ? "en" : "hi")}
@@ -600,17 +704,13 @@ export function Kiosk() {
               <span>{language === "hi" ? "हिन्दी" : "EN"}</span>
             </button>
             <button
-              className="icon-button header-icon"
+              className="icon-button header-icon header-theme"
               aria-label={t("Change theme", "थीम बदलें")}
               onClick={() => setDialog("theme")}
             >
               <Sun size={19} className="sun-icon" />
               <Moon size={19} className="moon-icon" />
             </button>
-            <CustomerFeedback
-              defaults={settings.notificationDefaults}
-              locale={language}
-            />
             {policy.favourites && canBrowse && (
               <button
                 className="icon-button header-icon header-favourites"
@@ -653,10 +753,14 @@ export function Kiosk() {
           </nav>
         </div>
       </header>
+      <StoreConnection locale={language}/>
       {/* <div className="shell kiosk-session"><button className="text-button" onClick={()=>void reset(true)}><UserRoundPlus size={16}/>{t('New customer','नया ग्राहक')}</button></div> */}
       {canBrowse ? (
-        <main className="shell space-y-8 pt-4 sm:space-y-10 sm:pt-6">
-          <ShowroomHero
+        <main className="shell store-main space-y-8 pt-4 sm:space-y-10 sm:pt-6">
+          {compact && home && <button type="button" className="store-search-launch" onClick={() => selectTab("search")}>
+            <Search size={19}/>{t("Search products", "उत्पाद खोजें")}
+          </button>}
+          {home && <ShowroomHero
             {...{ policy, language, slide, setSlide, reduced, browse }}
             paused={heroPaused}
             setPaused={setHeroPaused}
@@ -664,8 +768,8 @@ export function Kiosk() {
             setPlaying={setHeroAutoplay}
             photo={heroPhoto.data}
             onOpen={open}
-          />
-          <section
+          />}
+          {(home || view === "categories") && <section
             id="categories"
             className="min-w-0 scroll-mt-36"
             aria-labelledby="categories-heading"
@@ -673,7 +777,7 @@ export function Kiosk() {
             <div className="section-head">
               <div>
                 <h2 id="categories-heading">
-                  {t("Browse by category", "श्रेणी से देखें")}
+                  {view === "categories" ? t("Categories", "श्रेणियाँ") : t("Browse by category", "श्रेणी से देखें")}
                 </h2>
                 <p>
                   {t(
@@ -682,16 +786,14 @@ export function Kiosk() {
                   )}
                 </p>
               </div>
-              <button
+              {view==="categories"?<button className="text-button section-link" onClick={()=>{selectView("home");window.scrollTo(0,0);}}>
+                <ArrowLeft size={17}/> {t("Back to shopping","खरीदारी पर लौटें")}
+              </button>:<button
                 className="text-button section-link"
-                onClick={() => {
-                  setCategory("");
-                  setSub("");
-                  browse("all");
-                }}
+                onClick={() => selectView("categories")}
               >
-                {t("View all", "सब देखें")} <ArrowRight size={17} />
-              </button>
+                {t("View all categories", "सभी श्रेणियाँ देखें")} <ArrowRight size={17} />
+              </button>}
             </div>
             {categoriesQuery.isPending ? (
               <Skeleton count={8} />
@@ -699,8 +801,7 @@ export function Kiosk() {
               <Failure query={categoriesQuery} />
             ) : categories.length ? (
               <div className="category-grid">
-                {categories
-                  .filter((category) => !category.parent)
+                {(view==="categories"?categories:categories.filter(row=>!row.parent).slice(0,8))
                   .map((row) => (
                     <motion.button
                       initial={
@@ -716,21 +817,18 @@ export function Kiosk() {
                       className={
                         "category-card color-" +
                         row.icon +
-                        (category === row._id ? " active" : "")
+                        ((row.parent?sub:category) === row._id ? " active" : "")
                       }
-                      aria-pressed={category === row._id}
-                      onClick={() => {
-                        setCategory(category === row._id ? "" : row._id);
-                        setSub("");
-                        browse("all");
-                      }}
+                      aria-pressed={(row.parent?sub:category) === row._id}
+                      onClick={() => chooseCategory(row._id)}
                     >
                       <img
-                        src={row.image || "/media/" + row.icon + ".svg"}
+                        src={row.image || "/media/" + (row.icon||categories.find(parent=>parent._id===row.parent)?.icon||"misc") + ".svg"}
                         alt=""
                         loading="lazy"
                       />
                       <strong>{localName(row, language)}</strong>
+                      {row.parent&&<small>{localName(categories.find(parent=>parent._id===row.parent),language)}</small>}
                     </motion.button>
                   ))}
               </div>
@@ -742,8 +840,11 @@ export function Kiosk() {
                 )}
               />
             )}
-          </section>
-          {showOffers && !!offers.data?.items.length && (
+          </section>}
+          {searchView && !search && (compact?view==="search":suggestions) && <SearchHistory terms={pastSearches} locale={language}
+            onSearch={(term) => { searchValue(term); rememberSearch(term); setSuggestions(false); browse("all"); }}
+            onClear={() => updateHistory([])}/>}
+          {/* {showOffers && !!offers.data?.items.length && (
             <section
               className="deals-section"
               id="offers"
@@ -782,8 +883,8 @@ export function Kiosk() {
                 {offers.data.items.map((product) => card(product, "offers"))}
               </div>
             </section>
-          )}
-          <section
+          )} */}
+          {view !== "categories" && <section
             id="products"
             ref={results}
             className="scroll-mt-36 lg:scroll-mt-24"
@@ -809,7 +910,7 @@ export function Kiosk() {
                     ? localName(activeCategory, language)
                     : t("Discover products", "उत्पाद खोजें")}
                 </h2>
-                <p>
+                <p aria-live={compact?"polite":undefined}>
                   {products.data
                     ? products.data.total +
                       " " +
@@ -825,7 +926,7 @@ export function Kiosk() {
                       )}
                 </p>
               </div>
-              {policy.prices && (
+              {(policy.prices || compact) && (
                 <button
                   className="secondary filter-button"
                   onClick={() => setDialog("filters")}
@@ -896,7 +997,7 @@ export function Kiosk() {
                 <ChevronDown size={15} />
               </label>
             </div>
-            <div className="mb-4 max-w-60">
+            <div className="desktop-availability mb-4 max-w-60">
               <Field label={t("Availability", "उपलब्धता")}>
                 <select
                   value={
@@ -963,6 +1064,7 @@ export function Kiosk() {
                   ))}
               </div>
             )}
+            {searching&&products.data?.suggestion&&<p className="text-sm text-muted">{t("Did you mean","क्या आपका मतलब है")} <button type="button" className="text-button" onClick={()=>searchValue(products.data.suggestion)}>{products.data.suggestion}</button>?</p>}
             {products.isPending ? (
               <Skeleton />
             ) : products.isError ? (
@@ -973,8 +1075,8 @@ export function Kiosk() {
                 data-columns={policy.columns}
                 data-size={policy.cardSize}
               >
-                {products.data.items.map((product) =>
-                  card(product, "catalogue"),
+                {products.data.items.map((product, index) =>
+                  card(product, "catalogue", index),
                 )}
               </div>
             ) : (
@@ -1010,7 +1112,10 @@ export function Kiosk() {
                 results.current?.scrollIntoView({ block: "start" });
               }}
             />
-          </section>
+          </section>}
+          {compact && home && policy.recentlyViewed && !!profile.recentlyViewed.length && <button type="button" className="store-recent-link" onClick={() => setDialog("recentlyViewed")}>
+            <History size={18}/>{t("Recently viewed", "हाल ही में देखे गए")} <ArrowRight size={16}/>
+          </button>}
         </main>
       ) : (
         <main className="shell py-12">
@@ -1034,7 +1139,7 @@ export function Kiosk() {
           )}
         </main>
       )}
-      {settings.branding?.showFooter === false && (
+      {!compact && settings.branding?.showFooter === false && (
         <nav
           className="shell flex flex-wrap gap-2 py-4"
           aria-label={t("Additional controls", "अतिरिक्त नियंत्रण")}
@@ -1081,6 +1186,9 @@ export function Kiosk() {
         </nav>
       )}
       <StoreFooter
+        compact={compact}
+        info={footerInfo}
+        onInfo={setFooterInfo}
         {...{ settings, categories, canBrowse }}
         locale={language}
         hasOffers={showOffers && !!offers.data?.items.length}
@@ -1129,6 +1237,21 @@ export function Kiosk() {
         }
       />
 
+      {compact && <StoreAppNav
+        active={dialog === "cart" || dialog === "pass" ? "cart" : dialog === "app-account" || dialog === "profile" ? "account" : view}
+        canBrowse={canBrowse}
+        canShop={shopping}
+        count={cartCount}
+        locale={language}
+        onSelect={selectTab}
+      />}
+      {gallery && canBrowse && <Suspense fallback={<Dialog title={localName(gallery.product, language)} fixedHeader className="store-gallery" onClose={() => setGallery(null)}>
+        <Skeleton count={1}/>
+      </Dialog>}>
+        <ProductGallery key={gallery.product._id} product={gallery.product} index={gallery.index} {...{ categories, policy }}
+          locale={language} onClose={() => setGallery(null)}
+          onDetails={(product) => { setGallery(null); open(product); }} onView={setViewer}/>
+      </Suspense>}
       {selected && canBrowse && (
         <ProductDetail
           key={selected._id}
@@ -1136,6 +1259,7 @@ export function Kiosk() {
           {...{ categories, settings, profile }}
           locale={language}
           shopping={shopping}
+          compact={compact}
           onAdd={(product, variant, quantity) =>
             void addBag([{ product, variant, quantity }])
           }
@@ -1191,6 +1315,30 @@ export function Kiosk() {
           onLogout={() => reset(true)}
         />
       )}
+      {dialog === "app-account" && (
+        <Dialog fixedHeader title={t("Account", "खाता")} onClose={closeDialog}>
+          <div className="store-account-actions">
+            {customer
+              ? <button type="button" className="primary" onClick={() => setDialog("profile")}><UserRound size={18}/>{customer.name}</button>
+              : <Link className="primary" to="/login" state={{ language }}><UserRound size={18}/>{t("Sign in", "साइन इन")}</Link>}
+            {policy.favourites && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("favourites")}>
+              <Heart size={17}/>{t("Favourites", "पसंदीदा")}</button>}
+            {policy.recentlyViewed && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("recentlyViewed")}>
+              <History size={17}/>{t("Recently viewed", "हाल ही में देखे गए")}</button>}
+            {shopping && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("shoppingList")}>
+              <ShoppingBag size={17}/>{t("Shopping list", "खरीदारी सूची")}</button>}
+            <button type="button" className="secondary" onClick={() => setDialog("theme")}><Sun size={17}/>{t("Change theme", "थीम बदलें")}</button>
+            <button type="button" className="secondary" onClick={() => { setLocale(language === "hi" ? "en" : "hi"); closeDialog(); }}>
+              <Languages size={17}/>{t("Switch to Hindi", "Switch to English")}</button>
+            {canBrowse && <button type="button" className="secondary" onClick={() => void reset(true)}>
+              <UserRound size={17}/>{t("New customer", "नया ग्राहक")}</button>}
+            {policy.fullscreen && document.fullscreenEnabled && <button type="button" className="secondary" onClick={() => {
+              closeDialog();
+              if (!document.fullscreenElement) void document.documentElement.requestFullscreen().catch(error => message(error.message, "error"));
+            }}>{t("Fullscreen", "पूर्ण स्क्रीन")}</button>}
+          </div>
+        </Dialog>
+      )}
       {dialog === "theme" && (
         <Dialog title={t("Appearance", "दिखावट")} onClose={() => setDialog("")}>
           <div className="grid gap-4">
@@ -1213,9 +1361,10 @@ export function Kiosk() {
           </div>
         </Dialog>
       )}
-      {policy.prices && dialog === "filters" && (
+      {(policy.prices || compact) && dialog === "filters" && (
         <Dialog
-          title={t("Filter by price", "कीमत से फ़िल्टर करें")}
+          title={compact ? t("Filters and sorting", "फ़िल्टर और क्रम") : t("Filter by price", "कीमत से फ़िल्टर करें")}
+          fixedHeader={compact}
           onClose={() => setDialog("")}
         >
           <form
@@ -1223,8 +1372,8 @@ export function Kiosk() {
             onSubmit={(event) => {
               event.preventDefault();
               const values = new FormData(event.currentTarget);
-              const low = values.get("min");
-              const high = values.get("max");
+              const low = values.get("min") ?? "";
+              const high = values.get("max") ?? "";
               if (low !== "" && high !== "" && Number(low) > Number(high))
                 return message(
                   t(
@@ -1235,12 +1384,36 @@ export function Kiosk() {
                 );
               setMin(low);
               setMax(high);
+              if (compact) {
+                setSort(values.get("sort"));
+                setAvailability(values.get("availability"));
+              }
               setPage(1);
               setDialog("");
               results.current?.scrollIntoView();
             }}
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            {compact && <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t("Sort products", "उत्पाद क्रमबद्ध करें")}>
+                <select name="sort" defaultValue={sort}>
+                  <option value="featured">{t("Recommended", "सुझाए गए")}</option>
+                  <option value="new">{t("Newest", "सबसे नए")}</option>
+                  <option value="trending">{t("Most popular", "सबसे लोकप्रिय")}</option>
+                  <option value="name">{t("Name", "नाम")}</option>
+                  {policy.prices && <><option value="price-asc">{t("Price: low to high", "कम से अधिक कीमत")}</option>
+                    <option value="price-desc">{t("Price: high to low", "अधिक से कम कीमत")}</option></>}
+                  {mode === "offers" && <option value="discount-desc">{t("Highest discount", "सबसे अधिक छूट")}</option>}
+                </select>
+              </Field>
+              <Field label={t("Availability", "उपलब्धता")}>
+                <select name="availability" defaultValue={policy.stockDisplay === "hide" && availability === "out" ? "all" : availability}>
+                  <option value="all">{t("All products", "सभी उत्पाद")}</option>
+                  <option value="in">{t("In stock", "स्टॉक में")}</option>
+                  {policy.stockDisplay !== "hide" && <option value="out">{t("Out of stock", "स्टॉक में नहीं")}</option>}
+                </select>
+              </Field>
+            </div>}
+            {policy.prices && <div className="grid gap-3 sm:grid-cols-2">
               <Field
                 label={t("Minimum", "न्यूनतम")}
                 name="min"
@@ -1257,7 +1430,7 @@ export function Kiosk() {
                 step=".01"
                 defaultValue={max}
               />
-            </div>
+            </div>}
             <button className="primary">
               {t("Apply filters", "फ़िल्टर लगाएं")}
             </button>
@@ -1276,16 +1449,6 @@ export function Kiosk() {
           onClose={() => setDialog("")}
         />
       )}
-      {policy.voiceAssistant && canBrowse && (
-        <button
-          className="primary fixed bottom-4 left-4 z-30 size-12 rounded-full p-0 shadow-lg sm:right-4 sm:left-auto"
-          title={t("Voice guide", "आवाज़ गाइड")}
-          aria-label={t("Voice assistant", "आवाज़ सहायक")}
-          onClick={speakPage}
-        >
-          <Volume2 size={21} />
-        </button>
-      )}
       {canBrowse && policy.viewer3D && viewer && (
         <Suspense fallback={null}>
           <ProductViewer
@@ -1297,13 +1460,13 @@ export function Kiosk() {
           />
         </Suspense>
       )}
-      {canBrowse && policy.voiceAssistant && assistant && (
+      {canBrowse && policy.voiceAssistant && assistant && <Suspense fallback={null}>
         <VoiceAssistant
           context={{ ...assistant, store: settings }}
           initialLocale={language}
           onClose={() => setAssistant(null)}
         />
-      )}
+      </Suspense>}
     </div>
   );
 }

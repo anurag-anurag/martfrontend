@@ -1,7 +1,7 @@
 import { motion,useReducedMotion } from 'framer-motion';
 import { useEffect,useState } from 'react';
-import { ScanLine,Search } from 'lucide-react';
-import { requestLabels } from '../../../Shared/shopping.mjs';
+import { Receipt,ScanLine,Search } from 'lucide-react';
+import { maskedMobile,requestLabels } from '../../../Shared/shopping.mjs';
 import { parameters,send,price,qty } from '../../services/api.js';
 import { Dialog,Field,useAdmin,useAction } from '../ui/index.jsx';
 import { Data,Table,status } from './shared.jsx';
@@ -42,7 +42,7 @@ export function ShoppingRequests({cartBusy,store,accept,onClose,initialCode,open
     catch(error){setError(error.message);}
     finally{setWorking(false);}
   };
-  return <Dialog wide fixedHeader title="Shopping requests" onClose={onClose}>
+  return <Dialog wide fixedHeader className="admin-sheet" title="Shopping requests" onClose={onClose}>
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <form className="request-search" onSubmit={event=>{event.preventDefault();void retrieve(code);}}>
@@ -74,10 +74,10 @@ export function ShoppingRequests({cartBusy,store,accept,onClose,initialCode,open
           <button className="secondary">Search pending requests</button>
           {search&&<button type="button" className="text-button" onClick={()=>{setQuery('');setSearch('');}}>Clear search</button>}
         </form>
-        <Data query={requests}>{rows=><Table rows={rows} columns={[
-          ['Reference','code'],['Customer',row=>row.contact.name||'Guest'],['Mobile',row=>row.contact.mobile||'—'],
+        <Data query={requests}>{rows=><Table rows={rows} empty="No pending requests" stackOnPhone columns={[
+          ['Customer',row=>row.contact.name||'Guest'],['Mobile',row=>maskedMobile(row.contact.mobile)||'—'],
           ['Products',row=>row.items.length],['Status',row=>status(requestLabels[row.status])],
-          ['',row=><div className="flex flex-wrap gap-2"><button className="secondary" disabled={working} onClick={()=>void retrieve(row.code)}>Open in POS</button>
+          ['',row=><div className="flex flex-wrap gap-2"><button className="secondary" disabled={working} onClick={()=>void retrieve(row.code)}><Receipt size={16}/>Open in POS</button>
             <button className="text-button danger" onClick={()=>action(()=>send('/admin/requests/'+row._id+'/cancel'),'Request cancelled').catch(()=>{})}>Cancel</button></div>],
         ]}/>}</Data>
       </>}
