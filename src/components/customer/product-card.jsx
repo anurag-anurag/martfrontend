@@ -21,6 +21,9 @@ export function ProductCard({product,categories,locale,settings,collection,pause
     try { await onQuickAdd(product); }
     finally { setAdding(false); }
   };
+  const addButton=onQuickAdd&&<button type="button" className={compact?'store-quick-add':'card-action card-add'} disabled={!inStock||adding} aria-busy={adding} onClick={add}
+    aria-label={t('Add to bag','बैग में जोड़ें')+' · '+name}><Plus size={17}/>{adding?t('Adding…','जोड़ रहे हैं…'):t('Add','जोड़ें')}</button>;
+  const narration=policy.voiceAssistant&&policy.productNarration;
   return <motion.article initial={motionEnabled?{opacity:0,y:policy.animationIntensity*.12}:false} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.12}} transition={{duration:.25}} className="product-card showroom-card">
     <div className="product-image showroom-image">
       <ImageCarousel identity={product._id+collection} swipeOnly={compact} priority={priority} autoplay={policy.slideshow&&!paused}
@@ -34,9 +37,10 @@ export function ProductCard({product,categories,locale,settings,collection,pause
       <h3 className="showroom-card-title" title={name}><button className="store-card-title" type="button"
         aria-label={(compact?t('Product details','उत्पाद विवरण'):t('View details','विवरण देखें'))+' · '+name} onClick={()=>onOpen(product)}>{name}</button></h3>
       <div className="card-price"><RetailPrice quote={quote} currency={settings.currency} locale={locale} animated={motionEnabled} showSavings={!compact}/></div>
-      {compact ? onQuickAdd&&<button type="button" className="store-quick-add" disabled={!inStock||adding} aria-busy={adding} onClick={add}
-        aria-label={t('Add to bag','बैग में जोड़ें')+' · '+name}><Plus size={17}/>{adding?t('Adding…','जोड़ रहे हैं…'):t('Add','जोड़ें')}</button>
-      :policy.voiceAssistant&&policy.productNarration&&<div className="card-actions"><button className="card-action" title={t('Read product information','उत्पाद की जानकारी सुनें')} aria-label={t('Read product information','उत्पाद की जानकारी सुनें')+' · '+name} onClick={()=>onSpeak(product)}><Volume2 size={17}/></button></div>}
+      {compact?addButton:(addButton||narration)&&<div className="card-actions">
+        {addButton}
+        {narration&&<button type="button" className="card-action" title={t('Read product information','उत्पाद की जानकारी सुनें')} aria-label={t('Read product information','उत्पाद की जानकारी सुनें')+' · '+name} onClick={()=>onSpeak(product)}><Volume2 size={17}/></button>}
+      </div>}
     </div>
   </motion.article>;
 }

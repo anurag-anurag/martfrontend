@@ -569,7 +569,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
               </section>}
               {canCollapse&&<button type="button" className="secondary receipt-preview-toggle mb-2" aria-expanded={viewBill===true} onClick={()=>setViewBill(viewBill!==true)}><Eye size={17}/>{viewBill?'Hide bill':'View bill'}</button>}
               <article className={'print-area receipt '+(canCollapse&&viewBill!==true?'receipt-preview-hidden':'')}>
-                <h2><BrandLogo name={sale.invoice.name} variant="small" print/></h2>
+                <h2 className="receipt-brand"><BrandLogo name={sale.invoice.name} variant="small"/></h2>
                 {(sale.invoice.address||sale.invoice.phone)&&<p>{[sale.invoice.address,sale.invoice.phone].filter(Boolean).join(' · ')}</p>}
                 {sale.invoice.taxEnabled && sale.invoice.taxId && (
                   <p>GSTIN {sale.invoice.taxId}</p>
