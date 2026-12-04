@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link,useLocation,useNavigate } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -19,6 +19,7 @@ import {
   History,
   Languages,
   Moon,
+  Receipt,
   Search,
   ShoppingBag,
   SlidersHorizontal,
@@ -61,6 +62,7 @@ import {
   savedKeys,
 } from "../../components/customer/saved-drawer.jsx";
 import { CustomerAccount } from "../../components/customer/customer-account.jsx";
+import { MyBills,readRequestBills } from "../../components/customer/bills.jsx";
 import {
   classifySpokenTerms,
   VoiceSearch,
@@ -90,13 +92,13 @@ export function Kiosk() {
   const profile = useKiosk((state) => state.profile);
   const cartCount = useKiosk((state) => state.cart.length);
   const ticket = useKiosk((state) => state.ticket),
-    passCodes = useKiosk((state) => state.passCodes);
+    passes = useKiosk((state) => state.passes);
   const statuses = useQueries({
-    queries: passCodes.map((code) => ({
-      queryKey: ["catalog", "ticket", code],
-      queryFn: () => api("/catalog/requests/" + code),
+    queries: passes.map((pass) => ({
+      queryKey: ["catalog", "ticket", pass.code],
+      queryFn: ({signal}) => readRequestBills(pass,signal),
       refetchInterval: (query) =>
-        ["completed", "expired", "cancelled"].includes(query.state.data?.status)
+        query.state.error?.status===404||["completed", "expired", "cancelled"].includes(query.state.data?.status)
           ? false
           : 5000,
       refetchOnWindowFocus: true,
@@ -105,9 +107,8 @@ export function Kiosk() {
   const ticketStatus = statuses.find(
     (status) => status.data?.code === ticket?.code,
   )?.data;
-  const completed = statuses.some(
-    (status) => status.data?.status === "completed",
-  );
+  const completed = ticketStatus?.invoice;
+  const announced=useRef('');
   const [intent, setIntent] = useState(null);
   const guestAllowed =
     policy.guestBrowsing && (!shopping || policy.guestShopping);
@@ -121,6 +122,8 @@ export function Kiosk() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [suggestions, setSuggestions] = useState(false);
+  const {state}=useLocation();
+  const navigate=useNavigate();
   const [dialog, setDialog] = useState("");
   const [selected, setSelected] = useState(null);
   const [gallery, setGallery] = useState(null);
@@ -153,6 +156,11 @@ export function Kiosk() {
   });
   const home = view === "home";
   const searchView = view!=="categories"&&(!compact||view==="search");
+  useEffect(() => {
+    if (state?.customerDialog!=="sign-in"&&state?.customerDialog!=="register") return;
+    navigate("/", { replace:true });
+    setDialog(state.customerDialog);
+  }, [navigate,state]);
   const [focusSearch, setFocusSearch] = useState(false);
   const profileQueue = useRef(Promise.resolve());
   const profileVersion = useRef(0);
@@ -308,12 +316,12 @@ export function Kiosk() {
     return () => window.removeEventListener("smartmart-kiosk-reset", clear);
   }, []);
   useEffect(() => {
-    if (completed && useKiosk.getState().passCodes.length) {
-      void reset(true);
+    if (completed&&announced.current!==completed._id) {
+      announced.current=completed._id;
       message(
         t(
-          "Sale completed. A new shopping session is ready.",
-          "बिक्री पूरी हुई। नया खरीदारी सत्र तैयार है।",
+          "Invoice ready.",
+          "बिल तैयार है।",
         ),
         "billing",
       );
@@ -729,16 +737,20 @@ export function Kiosk() {
                 <UserRound size={19} />
                 <span>{customer.name.split(" ")[0]}</span>
               </button>
+            ) : passes.length ? (
+              <button type="button" className="top-button account-button" aria-label="Open account" onClick={() => setDialog("app-account")}>
+                <UserRound size={19}/><span>{t("Account", "खाता")}</span>
+              </button>
             ) : (
-              <Link
+              <button
+                type="button"
                 className="top-button account-button"
-                to="/login"
-                state={{ language }}
+                onClick={() => setDialog("sign-in")}
                 aria-label={t("Sign in", "साइन इन")}
               >
                 <UserRound size={19} />
                 <span>{t("Sign in", "साइन इन")}</span>
-              </Link>
+              </button>
             )}
             {shopping && canBrowse && (
               <button
@@ -1131,9 +1143,9 @@ export function Kiosk() {
                 "कैटलॉग देखने के लिए साइन इन करें।",
               )}
               action={
-                <Link className="primary" to="/login" state={{ language }}>
+                <button type="button" className="primary" onClick={() => setDialog("sign-in")}>
                   {t("Sign in", "साइन इन")}
-                </Link>
+                </button>
               }
             />
           )}
@@ -1292,10 +1304,11 @@ export function Kiosk() {
           }
         />
       )}
-      {dialog === "login" && (
+      {["login", "sign-in", "register"].includes(dialog) && (
         <Suspense fallback={null}>
           <ShoppingLogin
-            {...{ intent, settings }}
+            settings={settings}
+            initialView={dialog === "register" ? "register" : intent || dialog === "sign-in" ? "login" : "welcome"}
             allowGuest={guestAllowed && policy.allowContinueGuest}
             locale={language}
             onClose={closeDialog}
@@ -1309,18 +1322,25 @@ export function Kiosk() {
       )}
       {dialog === "profile" && customer && (
         <CustomerAccount
-          shopping={shopping}
+          settings={settings}
           customer={customer}
           onClose={() => setDialog("")}
           onLogout={() => reset(true)}
+          onBills={()=>setDialog("bills")}
+          onVerify={()=>setDialog("sign-in")}
         />
+      )}
+      {dialog === "bills" && (
+        <MyBills customer={customer} tickets={passes} statuses={statuses.map(query=>query.data)} settings={settings}
+          onClose={closeDialog} onTicket={pass=>{useKiosk.getState().openTicket(pass);setDialog("pass");}}/>
       )}
       {dialog === "app-account" && (
         <Dialog fixedHeader title={t("Account", "खाता")} onClose={closeDialog}>
           <div className="store-account-actions">
             {customer
               ? <button type="button" className="primary" onClick={() => setDialog("profile")}><UserRound size={18}/>{customer.name}</button>
-              : <Link className="primary" to="/login" state={{ language }}><UserRound size={18}/>{t("Sign in", "साइन इन")}</Link>}
+              : <button type="button" className="primary" onClick={() => setDialog("sign-in")}><UserRound size={18}/>{t("Sign in", "साइन इन")}</button>}
+            <button type="button" className="secondary" onClick={()=>setDialog("bills")}><Receipt size={17}/>My Bills</button>
             {policy.favourites && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("favourites")}>
               <Heart size={17}/>{t("Favourites", "पसंदीदा")}</button>}
             {policy.recentlyViewed && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("recentlyViewed")}>

@@ -4,7 +4,7 @@ import { message, useKiosk } from '../store/kiosk.js';
 
 import { defaultExperience } from '../constants/experience.js';
 
-export const defaultSettings = { name:'SmartMart 360',currency:'INR',theme:'system',locale:'en',kioskMinutes:5,experience:defaultExperience };
+export const defaultSettings = { name:document.documentElement.dataset.defaultStoreName||'Surya General Store',currency:'INR',theme:'system',locale:'en',kioskMinutes:5,experience:defaultExperience };
 
 export const useSettings = () => useQuery({ queryKey:['settings'],
   queryFn:({signal}) => window.smartmartStartup?.takeSettings() ?? api('/settings',{signal}),retry:false });

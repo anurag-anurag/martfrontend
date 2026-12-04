@@ -90,6 +90,11 @@
   .brand-accent { @apply ml-0.5 text-accent; }
   .brand-small { @apply text-base; }
   .brand-small .brand-mark { @apply size-8; }
+  .brand-full .brand-mark { @apply size-14; }
+  .brand .brand-mark:has(.golden-sun) { @apply rounded-none; }
+  .golden-sun { @apply relative block w-full overflow-hidden; aspect-ratio: 4 / 3; }
+  .golden-sun img { position:absolute; width:199.5%; max-width:none; height:auto; left:-49.6%; top:-8.5%; }
+  .golden-brand-name { @apply text-ink; }
   .search { @apply flex min-h-12 min-w-0 items-center gap-2.5 rounded-xl border border-line bg-soft px-3 text-muted focus-within:border-accent sm:px-4; }
   .search input { @apply flex-1 border-0 bg-transparent px-0 py-2 outline-none focus-visible:outline-none; }
   .search > button { @apply flex min-h-10 shrink-0 items-center justify-center rounded-lg px-1.5 hover:text-ink; }

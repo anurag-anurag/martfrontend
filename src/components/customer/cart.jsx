@@ -39,7 +39,7 @@ export function Cart({onClose,settings,locale,customer,onIssued}) {
     try {
       const result=await send('/catalog/requests',{contact:{name:name.trim(),mobile:number},items:cart.map(({product,variant,quantity})=>({product:product._id,variant,quantity}))});
       if(version!==useKiosk.getState().sessionVersion)return;
-      clearCart();setTicket({...result,displayContact:{name:name.trim(),mobile:number}});
+      clearCart();setTicket({...result,owner:customer?.mobileVerified?'verified':customer?'current':'guest',displayContact:{name:name.trim(),mobile:number}});
       message(t('Shopping request created','खरीदारी अनुरोध बन गया'),result.qr?'qr-created':'success');
       onIssued();
     }catch(error){if(version===useKiosk.getState().sessionVersion)setError(error.message);}

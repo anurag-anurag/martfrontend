@@ -1,13 +1,13 @@
 export const portalScope=()=>window.location.pathname.startsWith("/admin")?"staff":"customer";
 export const sessionKey=(scope=portalScope())=>["session",scope];
 
-export async function api(url, { method = "GET", body, signal } = {}) {
+export async function api(url, { method = "GET", body, signal, headers = {} } = {}) {
   const isFile = body instanceof FormData;
   const response = await fetch("/api/v1" + url, {
     method,
     signal,
     credentials: "same-origin",
-    headers:{'X-Store-Portal':portalScope(),...(body!==undefined&&!isFile&&{'Content-Type':'application/json'})},
+    headers:{'X-Store-Portal':portalScope(),...(body!==undefined&&!isFile&&{'Content-Type':'application/json'}),...headers},
     body: isFile || body === undefined ? body : JSON.stringify(body),
   });
   if (response.status === 204) return null;

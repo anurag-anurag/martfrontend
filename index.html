@@ -1,12 +1,15 @@
 <!doctype html>
-<html lang="en" data-default-store-name="Surya General Store" data-default-store-logo="/media/surya-store-badge.png">
+<html lang="en" data-default-store-name="Surya General Store" data-default-store-logo="/media/surya-sun.svg">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
     <meta name="theme-color" content="#F8F5EF" />
     <meta name="description" content="Browse the store and share your shopping request at the counter." />
-    <link rel="icon" href="/media/surya-store-badge.png" />
-    <title>Storefront</title>
+    <link rel="icon" href="/media/surya-sun.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/media/surya-icon-192.png" />
+    <link rel="manifest" href="/surya.webmanifest" />
+    <meta property="og:image" content="/media/surya-icon-512.png" />
+    <title>Surya General Store</title>
     <script src="/startup/theme.js"></script>
     <style>
       :root { color-scheme: light; background: #f8f5ef; }
@@ -24,9 +27,9 @@
       <div class="startup-panel">
         <div class="startup-orbits" aria-hidden="true">
           <i></i><i></i><i></i>
-          <div class="startup-logo"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 16h22l3 23H10l3-23Z"/><path d="M18 18v-5a6 6 0 0 1 12 0v5M20 28l3 3 5-6"/></svg><img alt="" hidden /></div>
+          <div class="startup-logo"><span class="startup-logo-fallback"><img class="startup-logo-light" src="/media/surya-sun.svg" alt=""/><img class="startup-logo-dark" src="/media/surya-sun-dark.svg" alt=""/></span><img alt="" hidden /></div>
         </div>
-        <div class="startup-copy"><h1 data-store-name>Welcome</h1><p data-store-tagline hidden></p></div>
+        <div class="startup-copy"><h1 data-store-name>Surya General Store</h1><p data-store-tagline hidden></p></div>
         <div class="startup-track" role="progressbar" aria-label="Opening the store"><i></i></div>
         <p class="startup-status" data-startup-status role="status">Loading the store…</p>
         <div class="startup-actions" hidden><button type="button" data-startup-retry>Retry Connection</button><a href="" data-startup-reload>Reload</a><button type="button" data-startup-continue hidden>Continue to store</button></div>

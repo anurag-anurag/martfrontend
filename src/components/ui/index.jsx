@@ -2,23 +2,25 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence,motion } from 'framer-motion';
 import { Link,useLocation } from 'react-router-dom';
-import { AlertCircle,Check,CircleAlert,Info, ChevronLeft, ChevronRight, PackageOpen, ShoppingBasket, X } from 'lucide-react';
+import { AlertCircle,Check,CircleAlert,Info, ChevronLeft, ChevronRight, PackageOpen, X } from 'lucide-react';
 import { useMessages } from '../../store/kiosk.js';
 import { defaultSettings } from '../../hooks/retail.js';
 
-export function Brand({ name = defaultSettings.name,logo,small = false }) {
-  const original = name === defaultSettings.name;
-  const { defaultStoreName, defaultStoreLogo } = document.documentElement.dataset;
-  const badge = name.trim().toLowerCase() === defaultStoreName?.toLowerCase() ? defaultStoreLogo : '';
-  const mark = logo || badge;
-  return <span className={'brand ' + (small ? 'brand-small' : '')}>
-    <span className="brand-mark" data-store-badge={badge && mark === badge ? '' : undefined}>
-      {mark ? <img src={mark} alt="" /> : <ShoppingBasket size={23} strokeWidth={2} />}
-    </span>
-    <span>{original ? <>SmartMart<span className="brand-accent">360</span></> : name}</span>
+export function BrandLogo({ name = defaultSettings.name,logo,variant='navbar',print=false }) {
+  const sun='/media/surya-sun.svg';
+  const custom=logo&&logo!==sun&&logo!=='/media/surya-store-badge.png'&&logo!=='/startup/store.svg';
+  const compact=variant==='symbol';
+  return <span className={'brand '+(variant==='small'||compact?'brand-small':'')+(variant==='full'?' brand-full':'')}>
+    <span className="brand-mark" data-store-badge="">
+      {print||custom?<img src={print?'/media/surya-sun-print.svg':logo} alt={compact?name:''}/>
+        :<span className="golden-sun"><img src="/media/golden-surya.webp" alt={compact?name:''} width="1536" height="1024"/></span>}
+    </span>{!compact&&<span className={custom||print?undefined:'golden-brand-name'}>{name}</span>}
   </span>;
 }
 
+export function Brand({small,...props}) {
+  return <BrandLogo variant={small?'small':'navbar'} {...props}/>;
+}
 export function Toasts() {
   const { items,remove } = useMessages();
   const staff=useLocation().pathname.startsWith('/admin');

@@ -51,7 +51,7 @@ export function StoreFooter({settings,categories=[],locale='en',canBrowse=true,h
             {settings.experience.recentlyViewed&&<button type="button" onClick={()=>onDialog('recentlyViewed')}>{t('Recently viewed','हाल ही में देखे गए')}</button>}
             {shopping&&<><button type="button" onClick={()=>onDialog('cart')}>{t('Shopping bag','खरीदारी बैग')}</button><button type="button" onClick={()=>onDialog('shoppingList')}>{t('Shopping list','खरीदारी सूची')}</button></>}
             {settings.experience.fullscreen&&document.fullscreenEnabled&&<button type="button" onClick={()=>onDialog('fullscreen')}>{t('Fullscreen','पूर्ण स्क्रीन')}</button>}</>}
-          <Link to="/login">{t('Customer login','ग्राहक लॉगिन')}</Link><Link to="/admin/login">{t('Staff portal','स्टाफ़ पोर्टल')}</Link></div>
+          {!preview&&<button type="button" onClick={()=>onDialog('sign-in')}>{t('Customer login','ग्राहक लॉगिन')}</button>}<Link to="/admin/login">{t('Staff portal','स्टाफ़ पोर्टल')}</Link></div>
         </motion.nav>}
         {!compact&&canBrowse&&categoriesShown.length>0&&<motion.nav {...sectionProps(2)} className="footer-list footer-navigation" aria-label={t('Product categories','उत्पाद श्रेणियाँ')}>
           <h2>{t('Categories','श्रेणियाँ')}</h2><div className="footer-link-grid">

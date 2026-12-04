@@ -84,7 +84,9 @@
   box-shadow: 0 10px 27px color-mix(in srgb, var(--start-purple) 21%, transparent);
   animation: startup-float 3.3s ease-in-out infinite alternate;
 }
-.startup-logo svg { width: 63%; }
+.startup-logo-fallback { display:grid; width:100%; height:100%; place-items:center; }
+.startup-logo-dark, :root[data-theme="dark"] .startup-logo-light { display:none; }
+:root[data-theme="dark"] .startup-logo-dark { display:block; }
 .startup-logo img { width: 82%; height: 82%; object-fit: contain; }
 .startup-copy { max-width: 100%; animation: startup-reveal 360ms ease-out both; overflow-wrap: anywhere; }
 .startup-copy h1 { margin: 0; font: 400 clamp(1.85rem, 7vw, 3rem)/1.03 Georgia, "Noto Serif Devanagari", serif; letter-spacing: -.045em; }

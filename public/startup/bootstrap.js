@@ -21,13 +21,13 @@
   function branding(settings = {}) {
     const values = settings.branding || settings;
     const name = label(values.storeName ?? settings.name, 100);
-    const badge = !name || name.toLowerCase() === defaultStoreName?.toLowerCase() ? image(defaultStoreLogo) : '';
-    const logo = image(values.storeLogo ?? settings.logo) || badge;
+    const brandImage = value => value==='/media/surya-store-badge.png'||value==='/startup/store.svg' ? defaultStoreLogo : image(value);
+    const logo = brandImage(values.storeLogo ?? settings.logo) || defaultStoreLogo;
     return {
       storeName: name,
       storeLogo: logo,
       tagline: values.taglineConfigured === false ? '' : label(values.tagline, 120),
-      favicon: image(values.favicon) || logo,
+      favicon: brandImage(values.favicon) || logo,
       brandColor: hex(values.brandColor),
       accentColor: hex(values.accentColor),
       theme: themes.includes(settings.theme) ? settings.theme : 'system',
@@ -48,18 +48,19 @@
 
   function paint(element, identity) {
     if (!element) return;
-    element.querySelector('[data-store-name]').textContent = identity.storeName || 'Welcome';
+    element.querySelector('[data-store-name]').textContent = identity.storeName || defaultStoreName;
     const tagline = element.querySelector('[data-store-tagline]');
     tagline.textContent = identity.tagline;
     tagline.hidden = !identity.tagline;
-    const logo = element.querySelector('.startup-logo img');
-    const fallback = element.querySelector('.startup-logo svg');
-    if (logo.getAttribute('src') !== (identity.storeLogo || null)) {
+    const logo = element.querySelector('.startup-logo > img');
+    const fallback = element.querySelector('.startup-logo-fallback');
+    const src=identity.storeLogo===defaultStoreLogo?null:identity.storeLogo;
+    if (logo.getAttribute('src') !== src) {
       logo.hidden = true;
       fallback.style.display = '';
       logo.onload = () => { logo.hidden = false; fallback.style.display = 'none'; };
       logo.onerror = () => { logo.hidden = true; fallback.style.display = ''; };
-      if (identity.storeLogo) logo.src = identity.storeLogo;
+      if (src) logo.src = src;
       else logo.removeAttribute('src');
     }
     element.style.setProperty('--start-brand', identity.brandColor || '');
@@ -71,10 +72,11 @@
     brand = branding(settings);
     if (persist) cache(brand);
     window.smartmartTheme?.apply(brand.theme);
-    document.title = brand.storeName || 'Storefront';
+    document.title = brand.storeName || defaultStoreName;
     const icon = document.querySelector('link[rel="icon"]');
-    const iconPath = brand.favicon || '/startup/store.svg';
+    const iconPath = brand.favicon || defaultStoreLogo;
     if (icon?.getAttribute('href') !== iconPath) icon?.setAttribute('href', iconPath);
+    icon?.removeAttribute('type');
     paint(splash, brand);
   }
 

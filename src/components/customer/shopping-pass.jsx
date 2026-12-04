@@ -4,13 +4,17 @@ import { price,qty } from '../../services/api.js';
 import { message } from '../../store/kiosk.js';
 import { Brand,Dialog } from '../ui/index.jsx';
 import { phrase } from '../../utils/kiosk.js';
+import { BillFile,requestBillsPath } from './bills.jsx';
 
-const hindi={pending:'लंबित',retrieved:'लंबित',processing:'बिल बन रहा है',completed:'पूरा',cancelled:'रद्द',expired:'समय समाप्त'};
+const stages={pending:'QR Ready · Payment Pending',retrieved:'Request Received · Payment Pending',processing:'Billing in Progress · Payment Pending'};
+
 export function ShoppingPass({ticket,status,settings,locale,onDone,onClose,onVoice}) {
   const t=(en,hi)=>phrase(locale,en,hi);
   const data={...ticket,...status};
   const live=['pending','retrieved','processing'].includes(data.status);
+  const sale=data.invoice;
   const showQr=live&&settings.experience.qrCheckout&&ticket.qr;
+  const payment=sale?.status==='Paid'?'Payment Successful':sale?.status==='Credit recorded'?'Sale recorded on credit':sale?'Invoice Ready':null;
   const time=value=>value?new Intl.DateTimeFormat(locale==='hi'?'hi-IN':'en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:settings.timezone}).format(new Date(value)):'—';
   const contact=ticket.displayContact;
   const copy=async()=>{
@@ -30,25 +34,29 @@ export function ShoppingPass({ticket,status,settings,locale,onDone,onClose,onVoi
       </section>
       <section className="pass-summary">
         <div className="flex flex-wrap items-center justify-between gap-2"><Brand name={settings.name} logo={settings.logo} small/>
-          <span className={'status '+(live?'active':'archived')}>{locale==='hi'?hindi[data.status]:requestLabels[data.status]}</span></div>
+          <span className={'status '+(live||sale?'active':'archived')}>{payment||stages[data.status]||requestLabels[data.status]}</span></div>
         <dl className="pass-facts">
           {contact?.name&&<div><dt>{t('Customer','ग्राहक')}</dt><dd>{contact.name}</dd></div>}
           {contact?.mobile&&<div><dt>{t('Mobile','मोबाइल')}</dt><dd>{maskedMobile(contact.mobile)}</dd></div>}
-          <div><dt>{t('Items','उत्पाद')}</dt><dd>{data.productCount} {t(data.productCount===1?'selection':'selections','चयन')} · {qty(data.quantity||0)} {t('total quantity','कुल मात्रा')}</dd></div>
           <div><dt>{t('Created','बनाया गया')}</dt><dd>{time(data.createdAt)}</dd></div>
-          <div><dt>{t('Valid until','मान्य समय')}</dt><dd>{time(data.expiresAt)}</dd></div>
-          {settings.experience.prices&&data.estimatedTotal!==undefined&&<>
-            {!!data.totalSavings&&<div><dt>{t('Savings','बचत')}</dt><dd>{price(data.totalSavings,data.currency,locale)}</dd></div>}
-            <div className="pass-total"><dt>{t('Estimated payable','अनुमानित देय')}</dt><dd>{price(data.estimatedTotal,data.currency,locale)}</dd></div>
-          </>}
+          {live&&<div><dt>{t('Valid until','मान्य समय')}</dt><dd>{time(ticket.expiresAt)}</dd></div>}
+          {!sale&&data.estimatedTotal!==undefined&&<div className="pass-total"><dt>{t('Estimated payable','अनुमानित देय')}</dt><dd>{price(data.estimatedTotal,data.currency,locale)}</dd></div>}
         </dl>
-        <p className="text-sm">{t('Show this pass at the billing counter. Pay the shopkeeper after they check your items.','यह पास बिलिंग काउंटर पर दिखाएँ। सामान जाँचने के बाद दुकानदार को भुगतान करें।')}</p>
+        <ul className="grid gap-2 text-sm">{(sale?.items||data.items||[]).map((item,index)=><li key={index} className="flex flex-wrap justify-between gap-2">
+          <span>{item.name} · {qty(item.quantity)}{Number.isInteger(item.unitPrice)?' × '+price(item.unitPrice,data.currency,locale):''}</span>
+          {Number.isInteger(item.total)&&<strong>{price(item.total,data.currency,locale)}</strong>}
+        </li>)}</ul>
+        {sale?<p className="text-sm"><strong>Invoice Ready</strong> · {sale.number} · {price(sale.total,sale.currency,locale)}</p>
+          :live&&<p className="text-sm">{t('Show this pass at the billing counter.','यह पास बिलिंग काउंटर पर दिखाएँ।')}</p>}
+        {ticket.owner!=='verified'&&<p className="text-sm text-muted">Download your bill before refreshing or closing this page.</p>}
       </section>
     </div>
     <div className="dialog-actions mt-4">
       {onVoice&&<button className="icon-button" type="button" aria-label={t('Read counter instructions','काउंटर निर्देश सुनें')} onClick={onVoice}><Volume2 size={17}/></button>}
       <button className="secondary" type="button" onClick={()=>window.print()}><Printer size={16}/>{t('Print shopping pass','पास प्रिंट करें')}</button>
-      <button className="primary" type="button" onClick={onDone}>{t('Done','हो गया')}</button>
+      {sale?<BillFile primary ticket={ticket} path={requestBillsPath(ticket)+'/invoice.pdf'} name={sale.number}>Download Invoice</BillFile>
+        :live&&<BillFile primary ticket={ticket} path={requestBillsPath(ticket)+'/summary.pdf'} name={'shopping-summary-'+ticket.code}>Download Shopping Summary</BillFile>}
+      <button className="secondary" type="button" onClick={onDone}>{t('Done','हो गया')}</button>
     </div>
   </Dialog>;
 }

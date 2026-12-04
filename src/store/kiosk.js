@@ -3,16 +3,17 @@ import { emitFeedback } from '../services/feedback.js';
 
 export const blankProfile = () => ({ favourites:[], shoppingList:[], recentlyViewed:[], shoppingItems:[] });
 export const useKiosk = create(set => ({
-  cart:[],ticket:null,passCodes:[],profile:blankProfile(),accountId:null,sessionVersion:0,reminderBlocked:false,
+  cart:[],ticket:null,passes:[],profile:blankProfile(),accountId:null,sessionVersion:0,reminderBlocked:false,
   authorize:(accountId,carryGuest=false)=>set(state=>{
     if(state.accountId===accountId)return state;
     const continuing=carryGuest&&!state.accountId;
-    return {accountId,profile:blankProfile(),ticket:null,passCodes:continuing?state.passCodes:[],
+    return {accountId,profile:blankProfile(),ticket:null,passes:continuing?state.passes:[],
       cart:continuing?state.cart:[],sessionVersion:state.sessionVersion+1};
   }),
-  setTicket:ticket=>set(state=>({ticket,passCodes:[...state.passCodes,ticket.code]})),
+  setTicket:ticket=>set(state=>({ticket,passes:[...state.passes.filter(row=>row.code!==ticket.code).slice(-11),ticket]})),
+  openTicket:ticket=>set({ticket}),
   setProfile:profile => set({ profile }),
-  reset:() => set(state=>({cart:[],ticket:null,passCodes:[],profile:blankProfile(),accountId:null,sessionVersion:state.sessionVersion+1})),
+  reset:() => set(state=>({cart:[],ticket:null,passes:[],profile:blankProfile(),accountId:null,sessionVersion:state.sessionVersion+1})),
   clearCart:() => set({ cart:[] }),
   add:(product,variant = '',quantity = 1000) => set(state => {
     const key = product._id + ':' + variant;
