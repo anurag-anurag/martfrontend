@@ -381,6 +381,7 @@
 
   .auth-visual::after { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(circle,#ddbB8565 1px,transparent 1.5px) 0 0 / 42px 42px; mask-image:linear-gradient(40deg,transparent,#000); }
   .auth-visual .brand-accent { color:#EFCE9D; }
+  .auth-layout:not(.staff-auth) .auth-visual .golden-brand-name { color:inherit; }
   .auth-visual .brand-mark { background:#DDBB85; }
   .auth-visual h1 { @apply font-display font-normal; }
   .auth-copy { color:#E6D9E6; }

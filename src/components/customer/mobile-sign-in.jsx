@@ -18,14 +18,16 @@ export function MobileSignIn({registration,locale,onSuccess,children}) {
     const version=useKiosk.getState().sessionVersion;
     setBusy(true);setError('');
     try {
-      const user=await send('/customer/sign-in',values);
+      const user=await send(registration?'/customer/register':'/customer/sign-in',values);
       if(version!==useKiosk.getState().sessionVersion){await send('/auth/logout').catch(()=>{});return;}
       useKiosk.getState().authorize(user._id,true);
       client.removeQueries({queryKey:['customer']});
       client.setQueryData(['session','customer'],user);
       message(t('You’re signed in.','आप साइन इन हो गए हैं।'));
       onSuccess?.();
-    } catch(failure){setError(failure.message);}
+    } catch(failure){
+      setError(!registration&&failure.status===404?t('Customer not found. Create a customer account to continue.','ग्राहक नहीं मिला। जारी रखने के लिए खाता बनाएं।'):failure.message);
+    }
     finally{setBusy(false);}
   }
   const mobileLabel=t('Mobile number','मोबाइल नंबर');
@@ -41,8 +43,8 @@ export function MobileSignIn({registration,locale,onSuccess,children}) {
     </Field>
     {error&&<p role="alert" className="form-error">{error}</p>}
     <button className="primary w-full" disabled={busy}>
-      {busy?<LoaderCircle size={17} className="motion-safe:animate-spin"/>:<ArrowRight size={17}/>}
-      {registration?t('Create account','खाता बनाएं'):t('Continue','जारी रखें')}
+      {busy&&<LoaderCircle size={17} className="motion-safe:animate-spin"/>}
+      {registration?t('Create account','खाता बनाएं'):t('Sign in','साइन इन')}<ArrowRight size={17}/>
     </button>
     {children}
   </form>;

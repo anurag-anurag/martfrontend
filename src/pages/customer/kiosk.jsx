@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link,useLocation,useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -122,8 +122,6 @@ export function Kiosk() {
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [suggestions, setSuggestions] = useState(false);
-  const {state}=useLocation();
-  const navigate=useNavigate();
   const [dialog, setDialog] = useState("");
   const [selected, setSelected] = useState(null);
   const [gallery, setGallery] = useState(null);
@@ -156,11 +154,6 @@ export function Kiosk() {
   });
   const home = view === "home";
   const searchView = view!=="categories"&&(!compact||view==="search");
-  useEffect(() => {
-    if (state?.customerDialog!=="sign-in"&&state?.customerDialog!=="register") return;
-    navigate("/", { replace:true });
-    setDialog(state.customerDialog);
-  }, [navigate,state]);
   const [focusSearch, setFocusSearch] = useState(false);
   const profileQueue = useRef(Promise.resolve());
   const profileVersion = useRef(0);
@@ -742,15 +735,15 @@ export function Kiosk() {
                 <UserRound size={19}/><span>{t("Account", "खाता")}</span>
               </button>
             ) : (
-              <button
-                type="button"
+              <Link
                 className="top-button account-button"
-                onClick={() => setDialog("sign-in")}
+                to="/login"
+                state={{ language }}
                 aria-label={t("Sign in", "साइन इन")}
               >
                 <UserRound size={19} />
                 <span>{t("Sign in", "साइन इन")}</span>
-              </button>
+              </Link>
             )}
             {shopping && canBrowse && (
               <button
@@ -1143,9 +1136,9 @@ export function Kiosk() {
                 "कैटलॉग देखने के लिए साइन इन करें।",
               )}
               action={
-                <button type="button" className="primary" onClick={() => setDialog("sign-in")}>
+                <Link className="primary" to="/login" state={{ language }}>
                   {t("Sign in", "साइन इन")}
-                </button>
+                </Link>
               }
             />
           )}
@@ -1304,11 +1297,11 @@ export function Kiosk() {
           }
         />
       )}
-      {["login", "sign-in", "register"].includes(dialog) && (
+      {dialog === "login" && (
         <Suspense fallback={null}>
           <ShoppingLogin
             settings={settings}
-            initialView={dialog === "register" ? "register" : intent || dialog === "sign-in" ? "login" : "welcome"}
+            initialView={intent ? "login" : "welcome"}
             allowGuest={guestAllowed && policy.allowContinueGuest}
             locale={language}
             onClose={closeDialog}
@@ -1338,7 +1331,7 @@ export function Kiosk() {
           <div className="store-account-actions">
             {customer
               ? <button type="button" className="primary" onClick={() => setDialog("profile")}><UserRound size={18}/>{customer.name}</button>
-              : <button type="button" className="primary" onClick={() => setDialog("sign-in")}><UserRound size={18}/>{t("Sign in", "साइन इन")}</button>}
+              : <Link className="primary" to="/login" state={{ language }}><UserRound size={18}/>{t("Sign in", "साइन इन")}</Link>}
             <button type="button" className="secondary" onClick={()=>setDialog("bills")}><Receipt size={17}/>My Bills</button>
             {policy.favourites && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("favourites")}>
               <Heart size={17}/>{t("Favourites", "पसंदीदा")}</button>}

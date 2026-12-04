@@ -1,6 +1,6 @@
 import { Component,lazy,Suspense,useEffect,useLayoutEffect,useState } from 'react';
 import { useAnimate } from 'framer-motion/mini';
-import { BrowserRouter,Link,Navigate,Route,Routes,useLocation } from 'react-router-dom';
+import { BrowserRouter,Link,Route,Routes,useLocation } from 'react-router-dom';
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
 import { LoginReminderController } from './hooks/login-reminder.js';
 import { useAppViewport } from './hooks/store-app.js';
@@ -11,6 +11,7 @@ import './styles/store-app.css';
 import './styles/admin-app.css';
 
 const Kiosk=lazy(()=>import('./pages/customer/kiosk.jsx').then(module=>({default:module.Kiosk})));
+const AccountPage=lazy(()=>import('./pages/auth/customer.jsx').then(module=>({default:module.AccountPage})));
 const Admin = lazy(() => import('./routes/staff.jsx'));
 const ShowroomUpdates = lazy(() => import('./hooks/showroom.js').then(module=>({default:module.ShowroomUpdates})));
 const client = new QueryClient({ defaultOptions:{ queries:{ retry:(count,error) => count < 1 && !error.status,refetchOnWindowFocus:false,staleTime:15000 } } });
@@ -62,8 +63,8 @@ function ApplicationRoutes() {
   useLayoutEffect(() => { window.smartmartTheme?.apply(); }, [pathname]);
   const routes=<Routes>
     <Route path="/" element={<Kiosk/>}/>
-    <Route path="/login" element={<Navigate to="/" replace state={{customerDialog:'sign-in'}}/>}/>
-    <Route path="/register" element={<Navigate to="/" replace state={{customerDialog:'register'}}/>}/>
+    <Route path="/login" element={<AccountPage key="customer-login"/>}/>
+    <Route path="/register" element={<AccountPage key="customer-register" registration/>}/>
     <Route path="/admin/*" element={<Admin/>}/>
     <Route path="*" element={<Empty title="Page not found" action={<Link className="primary" to="/">Back to store</Link>}/>}/>
   </Routes>;
