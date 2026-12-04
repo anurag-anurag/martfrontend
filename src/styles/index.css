@@ -309,6 +309,23 @@
   .receipt .receipt-brand { background:#fff4db; color:#292139; print-color-adjust:exact; }
   .receipt .golden-brand-name { color:#292139; }
 }
+.print-document { display:none; }
+@page single-document { size:A4; margin:12mm; }
+@media print {
+  html:has(.print-document), body:has(.print-document) { background:#fff!important; overflow:visible!important; height:auto!important; min-height:0!important; }
+  body:has(> .print-document) { position:static!important; inset:auto!important; }
+  body:has(> .print-document) > :not(.print-document) { display:none!important; }
+  body > .print-document { display:block; page:single-document; color:#292139; background:#fff; print-color-adjust:exact; }
+  body > .print-document * { visibility:visible; }
+  .print-document .receipt .data-table { color:#292139; }
+  .print-document .data-table th { color:#292139; background:#eee7f5; }
+  .print-document .data-table td { border-color:#e0d9e8; }
+  .print-document div:has(> .data-table) { overflow:visible; }
+  .print-document .bill-totals { break-inside:avoid; }
+  .print-document .shopping-pass { padding:0; }
+  .print-document .shopping-pass :is(.pass-code,.pass-summary) { border-color:#e0d9e8; background:#fff; }
+  .print-document .golden-brand-name { color:#292139; }
+}
 
 @layer components {
   .dialog[open] { animation:dialog-in .18s ease-out both; }

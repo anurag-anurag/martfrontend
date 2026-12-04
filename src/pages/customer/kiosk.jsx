@@ -100,7 +100,7 @@ export function Kiosk() {
       refetchInterval: (query) =>
         query.state.error?.status===404||["completed", "expired", "cancelled"].includes(query.state.data?.status)
           ? false
-          : 5000,
+          : Math.max(5000,Math.ceil(passes.length/8)*5000),
       refetchOnWindowFocus: true,
     })),
   });
@@ -275,7 +275,7 @@ export function Kiosk() {
   useEffect(() => {
     if (customer) useKiosk.getState().authorize(customer._id);
   }, [customer?._id]);
-  const reset = async (signOut = false) => {
+  const reset = async (signOut = false,keepGuestBills=false) => {
     setIntent(null);
     profileVersion.current++;
     setDialog("");
@@ -298,7 +298,7 @@ export function Kiosk() {
     setPage(1);
     setLocale(null);
     setSlide(0);
-    useKiosk.getState().reset();
+    useKiosk.getState().reset(keepGuestBills);
     useMessages.setState({ items: [] });
     requestAnimationFrame(() => window.scrollTo(0, 0));
     if (signOut) await logout().catch(() => {});
@@ -352,7 +352,8 @@ export function Kiosk() {
     const timer = setInterval(() => {
       if (Date.now() - last >= settings.kioskMinutes * 60000) {
         last = Date.now();
-        void reset(!!customer || !!useKiosk.getState().accountId);
+        const signedIn=!!customer||!!useKiosk.getState().accountId;
+        void reset(signedIn,!signedIn);
       }
     }, 1000);
     events.forEach((event) =>
@@ -693,6 +694,8 @@ export function Kiosk() {
             aria-label={t("Store controls", "दुकान नियंत्रण")}
           >
             <BackgroundMusicButton/>
+            {!compact&&<button type="button" className="icon-button header-icon" aria-label={t('My Bills','मेरे बिल')} title={t('My Bills','मेरे बिल')}
+              onClick={()=>setDialog("bills")}><Receipt size={19}/></button>}
             <button type="button" className="icon-button header-icon" aria-label={t("Voice assistance","आवाज़ सहायक")}
               title={t("Voice assistance","आवाज़ सहायक")} disabled={!policy.voiceAssistant||!canBrowse} onClick={speakPage}><Headset size={19}/></button>
             {compact&&<button type="button" className="icon-button header-icon" aria-label={t("Open account","खाता खोलें")} onClick={()=>setDialog("app-account")}><UserRound size={19}/></button>}
@@ -729,10 +732,6 @@ export function Kiosk() {
               >
                 <UserRound size={19} />
                 <span>{customer.name.split(" ")[0]}</span>
-              </button>
-            ) : passes.length ? (
-              <button type="button" className="top-button account-button" aria-label="Open account" onClick={() => setDialog("app-account")}>
-                <UserRound size={19}/><span>{t("Account", "खाता")}</span>
               </button>
             ) : (
               <Link
@@ -1290,6 +1289,7 @@ export function Kiosk() {
           locale={language}
           onDone={closeDialog}
           onClose={closeDialog}
+          onBills={()=>setDialog("bills")}
           onVoice={
             policy.voiceAssistant
               ? () => setAssistant({ ticket: true })

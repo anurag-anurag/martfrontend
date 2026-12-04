@@ -1,14 +1,17 @@
-import { Copy,Printer,Volume2 } from 'lucide-react';
+import { useRef } from 'react';
+import { Copy,Printer,Receipt,Volume2 } from 'lucide-react';
 import { maskedMobile,requestLabels } from '../../../Shared/shopping.mjs';
 import { price,qty } from '../../services/api.js';
 import { message } from '../../store/kiosk.js';
 import { Brand,Dialog } from '../ui/index.jsx';
 import { phrase } from '../../utils/kiosk.js';
 import { BillFile,requestBillsPath } from './bills.jsx';
+import { printDocument } from '../../services/print-document.js';
 
 const stages={pending:'QR Ready · Payment Pending',retrieved:'Request Received · Payment Pending',processing:'Billing in Progress · Payment Pending'};
 
-export function ShoppingPass({ticket,status,settings,locale,onDone,onClose,onVoice}) {
+export function ShoppingPass({ticket,status,settings,locale,onDone,onClose,onVoice,onBills}) {
+  const paper=useRef(null);
   const t=(en,hi)=>phrase(locale,en,hi);
   const data={...ticket,...status};
   const live=['pending','retrieved','processing'].includes(data.status);
@@ -22,7 +25,7 @@ export function ShoppingPass({ticket,status,settings,locale,onDone,onClose,onVoi
     catch{message(t('Select the reference to copy it manually.','संदर्भ चुनकर कॉपी करें।'),'error');}
   };
   return <Dialog wide fixedHeader className="pass-dialog" title={t('Your shopping pass','आपका खरीदारी पास')} onClose={onClose}>
-    <div className="print-area shopping-pass">
+    <div ref={paper} className="shopping-pass">
       <section className="pass-code">
         {showQr&&<>
           <p className="text-xs font-semibold text-muted">{t('Shopping request QR','खरीदारी अनुरोध क्यूआर')}</p>
@@ -48,14 +51,15 @@ export function ShoppingPass({ticket,status,settings,locale,onDone,onClose,onVoi
         </li>)}</ul>
         {sale?<p className="text-sm"><strong>Invoice Ready</strong> · {sale.number} · {price(sale.total,sale.currency,locale)}</p>
           :live&&<p className="text-sm">{t('Show this pass at the billing counter.','यह पास बिलिंग काउंटर पर दिखाएँ।')}</p>}
-        {ticket.owner!=='verified'&&<p className="text-sm text-muted">Download your bill before refreshing or closing this page.</p>}
+        {ticket.owner==='guest'&&<p className="text-sm text-muted">Download your bill before refreshing or closing this page.</p>}
       </section>
     </div>
     <div className="dialog-actions mt-4">
       {onVoice&&<button className="icon-button" type="button" aria-label={t('Read counter instructions','काउंटर निर्देश सुनें')} onClick={onVoice}><Volume2 size={17}/></button>}
-      <button className="secondary" type="button" onClick={()=>window.print()}><Printer size={16}/>{t('Print shopping pass','पास प्रिंट करें')}</button>
+      <button className="secondary" type="button" onClick={()=>printDocument(paper.current)}><Printer size={16}/>{t('Print shopping pass','पास प्रिंट करें')}</button>
       {sale?<BillFile primary ticket={ticket} path={requestBillsPath(ticket)+'/invoice.pdf'} name={sale.number}>Download Invoice</BillFile>
         :live&&<BillFile primary ticket={ticket} path={requestBillsPath(ticket)+'/summary.pdf'} name={'shopping-summary-'+ticket.code}>Download Shopping Summary</BillFile>}
+      {sale&&<button className="secondary" type="button" onClick={onBills}><Receipt size={16}/>{t('My Bills','मेरे बिल')}</button>}
       <button className="secondary" type="button" onClick={onDone}>{t('Done','हो गया')}</button>
     </div>
   </Dialog>;

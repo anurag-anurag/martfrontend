@@ -10,10 +10,11 @@ export const useKiosk = create(set => ({
     return {accountId,profile:blankProfile(),ticket:null,passes:continuing?state.passes:[],
       cart:continuing?state.cart:[],sessionVersion:state.sessionVersion+1};
   }),
-  setTicket:ticket=>set(state=>({ticket,passes:[...state.passes.filter(row=>row.code!==ticket.code).slice(-11),ticket]})),
+  setTicket:ticket=>set(state=>({ticket,passes:[...state.passes.filter(row=>row.code!==ticket.code),ticket]})),
   openTicket:ticket=>set({ticket}),
   setProfile:profile => set({ profile }),
-  reset:() => set(state=>({cart:[],ticket:null,passes:[],profile:blankProfile(),accountId:null,sessionVersion:state.sessionVersion+1})),
+  reset:(keepGuestBills=false) => set(state=>({cart:[],ticket:null,passes:keepGuestBills?state.passes.filter(row=>row.owner==='guest'):[],
+    profile:blankProfile(),accountId:null,sessionVersion:state.sessionVersion+1})),
   clearCart:() => set({ cart:[] }),
   add:(product,variant = '',quantity = 1000) => set(state => {
     const key = product._id + ':' + variant;

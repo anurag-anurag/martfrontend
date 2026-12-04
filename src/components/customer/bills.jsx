@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Eye, Receipt, Share2 } from 'lucide-react';
-import { api, price, qty } from '../../services/api.js';
+import { api,price,qty } from '../../services/api.js';
 import { message } from '../../store/kiosk.js';
 import { BrandLogo, Dialog, Empty, Failure, Pager, Skeleton } from '../ui/index.jsx';
 
@@ -59,10 +59,12 @@ export function MyBills({customer,tickets,statuses,settings,onClose,onTicket}) {
   const [page,setPage]=useState(1);
   const [selected,setSelected]=useState(null);
   const verified=!!customer?.mobileVerified;
+  const showHistory=!!customer&&(verified||settings.billHistory==='browser');
   const history=useQuery({queryKey:['customer','bills',customer?._id,page],
-    queryFn:({signal})=>api('/customer/invoices?page='+page,{signal}),enabled:verified});
+    queryFn:({signal})=>api('/customer/invoices?page='+page,{signal}),enabled:showHistory});
   const detail=useQuery({queryKey:['customer','bill',customer?._id,selected?.id],
-    queryFn:({signal})=>api(billPath(selected.id),{signal}),enabled:verified&&!!selected?.id&&!selected?.ticket});
+    queryFn:({signal})=>api(billPath(selected.id),{signal}),enabled:showHistory&&!!selected?.id&&!selected?.ticket});
+  const saved=new Set(history.data?.items.map(row=>row._id));
   const sale=selected?.invoice||detail.data;
   return <Dialog fixedHeader wide title={selected?'Bill details':'My Bills'} onClose={selected?()=>setSelected(null):onClose}>
     {selected ? (detail.isError&&!selected.ticket?<Failure query={detail}/>:!sale?<Skeleton count={1}/>:
@@ -79,21 +81,22 @@ export function MyBills({customer,tickets,statuses,settings,onClose,onTicket}) {
         <div className="dialog-actions"><BillFile primary path={(selected.ticket?requestBillsPath(selected.ticket):billPath(sale._id))+'/invoice.pdf'} name={sale.number} ticket={selected.ticket}/>
           <BillFile share path={(selected.ticket?requestBillsPath(selected.ticket):billPath(sale._id))+'/invoice.pdf'} name={sale.number} ticket={selected.ticket}/></div>
       </div>) : <>
-      {verified&&(history.isPending?<Skeleton count={1}/>:history.isError?<Failure query={history}/>:<>
+      {showHistory&&!verified&&<p className="text-sm text-muted">Bills from orders you place while signed in are saved on this browser.</p>}
+      {showHistory&&(history.isPending?<Skeleton count={1}/>:history.isError?<Failure query={history}/>:<>
         {history.data.items.length>0&&<ul className="grid gap-2">{history.data.items.map(row=><BillSummary key={row._id} sale={row} onView={()=>setSelected({id:row._id})}/>)}</ul>}
         <Pager page={page} pages={Math.ceil(history.data.total/15)} onPage={setPage}/>
       </>)}
-      {(!verified||tickets.some(row=>['guest','current'].includes(row.owner)))&&<p className="text-sm text-muted">Download your bill before refreshing or closing this page.</p>}
+      {(!customer||tickets.some(row=>row.owner==='guest'))&&<p className="text-sm text-muted">Guest bills stay in this tab until you refresh or close it.</p>}
       {tickets.length>0&&<ul className="grid gap-2">{[...tickets].reverse().map(ticket=>{
         const row=statuses.find(status=>status?.code===ticket.code);
-        if(verified&&ticket.owner==='verified'&&row?.invoice)return null;
+        if(row?.invoice&&saved.has(row.invoice._id))return null;
         return row?.invoice?<BillSummary key={ticket.code} sale={row.invoice} ticket={ticket}
           onView={()=>setSelected({ticket,invoice:row.invoice})}/>:<li key={ticket.code} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line p-3">
           <div><strong>Shopping summary</strong><p className="break-all text-sm text-muted">{ticket.code}{row?' · '+row.status:''}</p></div>
           <button type="button" className="secondary" onClick={()=>onTicket(ticket)}>Open pass</button>
         </li>;
       })}</ul>}
-      {tickets.length===0&&(!verified||history.data?.total===0)&&<Empty title="No bills yet." description="Your completed purchases will appear here."/>}
+      {tickets.length===0&&(!showHistory||history.data?.total===0)&&<Empty title="No bills yet." description="Your completed purchases will appear here."/>}
     </>}
   </Dialog>;
 }

@@ -32,6 +32,7 @@ import {
   uuid,
 } from "../../services/api.js";
 import { message } from "../../store/kiosk.js";
+import { printDocument } from '../../services/print-document.js';
 import { BrandLogo, Dialog, Empty, Field, Pager, useAction, useAdmin } from "../../components/ui/index.jsx";
 import {
   Data,
@@ -547,10 +548,11 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
   const query = useAdmin("receipt", "/admin/sales/" + id);
   const canCollapse=paymentSuccess||sharing;
   const [viewBill,setViewBill]=useState(null);
+  const paper=useRef(null);
   const ready=query.isSuccess;
   useEffect(()=>{
     if(!printOnOpen||!ready)return;
-    const frame=requestAnimationFrame(()=>window.print());
+    const frame=requestAnimationFrame(()=>printDocument(paper.current));
     return ()=>cancelAnimationFrame(frame);
   },[printOnOpen,ready]);
   return (
@@ -564,7 +566,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
             :recorded>=sale.total?'Paid':'Payment recorded';
           const manual=sale.delivery?.mode==='free';
           const actions=<><a className="secondary" href={invoicePdfPath(id)}><Download size={17}/> Download PDF</a>
-            <button type="button" className="secondary" onClick={()=>window.print()}><Printer size={17}/> Print Invoice</button></>;
+            <button type="button" className="secondary" onClick={()=>printDocument(paper.current)}><Printer size={17}/> Print Invoice</button></>;
           const controls=<>{actions}{paymentSuccess&&<button className="secondary" type="button" onClick={onClose}><Plus size={17}/>New bill</button>}</>;
           return (
             <>
@@ -573,7 +575,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
                 <div className="admin-record-actions">{controls}</div>
               </section>}
               {canCollapse&&<button type="button" className="secondary receipt-preview-toggle mb-2" aria-expanded={viewBill===true} onClick={()=>setViewBill(viewBill!==true)}><Eye size={17}/>{viewBill?'Hide bill':'View bill'}</button>}
-              <article className={'print-area receipt '+(canCollapse&&viewBill!==true?'receipt-preview-hidden':'')}>
+              <article ref={paper} className={'receipt '+(canCollapse&&viewBill!==true?'receipt-preview-hidden':'')}>
                 <h2 className="receipt-brand"><BrandLogo name={sale.invoice.name} variant="small"/></h2>
                 {(sale.invoice.address||sale.invoice.phone)&&<p>{[sale.invoice.address,sale.invoice.phone].filter(Boolean).join(' · ')}</p>}
                 {sale.invoice.taxEnabled && sale.invoice.taxId && (
