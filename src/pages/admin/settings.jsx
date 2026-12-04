@@ -8,6 +8,11 @@ import { StartupPreviewButton } from '../../components/common/startup-preview.js
 import { SettingSwitch } from './customer-shopping.jsx';
 import { message } from '../../store/kiosk.js';
 
+const portalLinks=[
+  {key:'customer',label:'Customer website',Icon:ShoppingBag,url:'https://surya-store.pages.dev/'},
+  {key:'admin',label:'Admin portal',Icon:ShieldCheck,url:'https://surya-store.pages.dev/admin/'},
+];
+
 export function SettingsPage() {
   const query = useAdmin('settings','/admin/settings');
   return <Page title="Store settings" actions={<Link className="secondary" to="/admin/settings/customer-experience"><Settings size={17}/>Customer Experience</Link>}>
@@ -21,26 +26,26 @@ function AccessCodes() {
   async function generate() {
     setBusy(true);
     try {
-      setCodes(await send('/admin/settings/access-qr',{origin:window.location.origin}));
+      const {default:QRCode}=await import('qrcode');
+      const style={width:400,margin:4,errorCorrectionLevel:'Q',color:{dark:'#292139',light:'#FFFFFF'}};
+      setCodes(await Promise.all(portalLinks.map(async portal=>({...portal,image:await QRCode.toDataURL(portal.url,style)}))));
       message('Website QR codes generated.');
     } catch(error) {message(error.message,'error');}
     finally {setBusy(false);}
   }
-  const portals=[['customer','Customer website',ShoppingBag],['admin','Admin sign-in',ShieldCheck]];
   return <Panel title="Website QR codes" aside={<button className="primary" type="button" disabled={busy} onClick={generate}>
     {busy?<LoaderCircle size={17} className="motion-safe:animate-spin"/>:<QrCode size={17}/>}{busy?'Generating…':'Generate QR codes'}
   </button>}>
-    {codes?<div className="grid gap-3 sm:grid-cols-2">{portals.map(([key,label,Icon])=>{
-      const code=codes[key];
+    {codes?<div className="grid gap-3 sm:grid-cols-2">{codes.map(({key,label,Icon,url,image})=>{
       return <section key={key} aria-label={label} className={'grid min-w-0 justify-items-center gap-3 rounded-2xl border border-line p-4 '+(key==='admin'?'bg-tint':'bg-soft')}>
         <h3 className="flex items-center gap-2 font-semibold"><Icon size={18}/>{label}</h3>
         <div className="rounded-xl bg-white p-1.5 shadow-sm">
-          <img className="aspect-square w-40 sm:w-44" src={code.image} alt={label+' QR code'} width="176" height="176"/>
+          <img className="aspect-square w-40 sm:w-44" src={image} alt={label+' QR code'} width="176" height="176"/>
         </div>
-        <a className="break-all text-center text-sm text-[var(--accent-text)] hover:underline" href={code.url} target="_blank" rel="noopener noreferrer">{code.url}</a>
-        <a className="secondary px-3" href={code.image} download={'surya-'+key+'-qr.png'}><Download size={16}/>Download {key==='admin'?'admin':'customer'} QR</a>
+        <a className="break-all text-center text-sm text-[var(--accent-text)] hover:underline" href={url} target="_blank" rel="noopener noreferrer">{url}</a>
+        <a className="secondary px-3" href={image} download={'surya-'+key+'-qr.png'}><Download size={16}/>Download {key==='admin'?'admin':'customer'} QR</a>
       </section>;
-    })}</div>:<p className="text-sm text-muted">Generate separate scannable links for the customer website and admin sign-in.</p>}
+    })}</div>:<p className="text-sm text-muted">Generate separate scannable links for the customer website and admin portal.</p>}
   </Panel>;
 }
 function StoreForm({ row }) {

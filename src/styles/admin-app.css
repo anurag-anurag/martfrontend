@@ -170,6 +170,21 @@ html[data-portal="staff"] .toast-stack-staff .toast-rich:is(.warning,.low-stock)
 .admin-record-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
 .admin-record-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .45rem; align-items: center; }
 .admin-record-actions :is(a,button,summary) { padding-inline: .6rem; font-size: .8rem; }
+.invoice-actions { display:flex; align-items:center; gap:.3rem; }
+.data-table .invoice-actions { justify-content:flex-end; }
+.invoice-icon {
+  display:inline-grid; flex:none; width:2.125rem; height:2.125rem; place-items:center;
+  padding:0; border:1px solid var(--border); border-radius:.55rem;
+  background:var(--card); color:var(--ink); transition:background-color .15s,border-color .15s;
+}
+.invoice-icon:is(:hover,:focus-visible) { background:var(--tint); border-color:var(--accent); }
+.invoice-icon:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.invoice-icon.invoice-share { color:var(--accent-text); }
+.invoice-icon.danger { color:var(--danger); }
+.admin-responsive-cards .invoice-actions { margin-top:.45rem; flex-wrap:wrap; }
+@media (pointer:coarse) {
+  .invoice-icon { width:2.75rem; height:2.75rem; }
+}
 .admin-record-details { margin-top: .35rem; }
 .admin-record-details summary { display: flex; align-items: center; gap: .4rem; list-style: none; width: fit-content; padding: .15rem .4rem; font-size: .84rem; min-height: 44px; cursor: pointer; color: var(--accent-text); font-weight: 650; }
 .admin-record-details summary::-webkit-details-marker { display: none; }

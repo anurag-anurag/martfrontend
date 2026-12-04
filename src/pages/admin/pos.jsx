@@ -14,6 +14,7 @@ import {
   Printer,
   QrCode,
   Receipt as ReceiptIcon,
+  RotateCcw,
   Search,
   Smartphone,
   Trash2,
@@ -557,6 +558,10 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
       <Data query={query}>
         {(sale) => {
           const format = (value) => price(value, sale.invoice.currency);
+          const payments=sale.payments.filter(payment=>payment.type==='sale');
+          const recorded=payments.reduce((sum,payment)=>sum+payment.amount,0);
+          const paymentStatus=sale.total===0?'No payment due':payments.some(payment=>payment.method==='credit')?'Customer credit recorded'
+            :recorded>=sale.total?'Paid':'Payment recorded';
           const manual=sale.delivery?.mode==='free';
           const actions=<><a className="secondary" href={invoicePdfPath(id)}><Download size={17}/> Download PDF</a>
             <button type="button" className="secondary" onClick={()=>window.print()}><Printer size={17}/> Print Invoice</button></>;
@@ -577,6 +582,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
                 <p>
                   {sale.number} · {timestamp(sale.createdAt)}
                 </p>
+                <p><span className="status">{paymentStatus}</span></p>
                 <Table
                   rows={sale.items}
                   columns={[
@@ -614,9 +620,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
                     </span>
                   ))}
                 </div>
-                {sale.payments
-                  .filter((payment) => payment.type === "sale")
-                  .map((payment) => (
+                {payments.map((payment) => (
                     <p key={payment._id}>
                       Recorded {payment.method.toUpperCase()}{" "}
                       {format(payment.amount)} {payment.reference}
@@ -650,12 +654,21 @@ export function Sales({ store, user }) {
   const refunded=row=>row.refunds.reduce((sum,item)=>sum+item.net+item.tax,0);
   const currency=row=>row.invoice?.currency||store.currency;
   const canReturn=row=>canRefund&&row.items.some(item=>item.quantity>item.returned);
-  const viewInvoice=row=><button className="secondary" aria-label="Receipt" onClick={()=>setReceipt({id:row._id})}><Eye size={16}/>View invoice</button>;
-  const share=row=><DeliveryActions sale={row} onShare={()=>setReceipt({id:row._id,sharing:true})}/>;
-  const returnButton=row=>canReturn(row)&&<button className="text-button danger" onClick={()=>setRefund(row)}>Return</button>;
-  const more=row=><SaleMore id={row._id} mobile={compact} onPrint={()=>setReceipt({id:row._id,printOnOpen:true})}>
-    {compact&&returnButton(row)}
-  </SaleMore>;
+  const invoiceActions=row=><div className="invoice-actions" role="group" aria-label="Invoice actions">
+    <button type="button" className="invoice-icon" title="View invoice" aria-label="View invoice" onClick={()=>setReceipt({id:row._id})}>
+      <Eye size={17} aria-hidden="true"/>
+    </button>
+    <a className="invoice-icon" title="Download PDF" aria-label="Download PDF" href={invoicePdfPath(row._id)}>
+      <Download size={17} aria-hidden="true"/>
+    </a>
+    <button type="button" className="invoice-icon" title="Print bill" aria-label="Print bill" onClick={()=>setReceipt({id:row._id,printOnOpen:true})}>
+      <Printer size={17} aria-hidden="true"/>
+    </button>
+    <DeliveryActions sale={row} onShare={()=>setReceipt({id:row._id,sharing:true})}/>
+    {canReturn(row)&&<button type="button" className="invoice-icon danger" title="Return" aria-label="Return" onClick={()=>setRefund(row)}>
+      <RotateCcw size={17} aria-hidden="true"/>
+    </button>}
+  </div>;
   return (
     <Page
       title="Sales & returns"
@@ -695,12 +708,7 @@ export function Sales({ store, user }) {
                   ['WhatsApp',row=><DeliveryStatus sale={row}/>],
                   ["Total", (row) => price(row.total, currency(row))],
                   ["Refunded", (row) => price(refunded(row),currency(row))],
-                  [
-                    "",
-                    (row) => (
-                      <div className="admin-record-actions">{viewInvoice(row)}{share(row)}{returnButton(row)}{more(row)}</div>
-                    ),
-                  ],
+                  ['',invoiceActions],
                 ]}
               />:<div className="admin-responsive-cards" role="table" aria-label="Sales history">
                 <div className="admin-card-list md:grid-cols-2" role="rowgroup">{data.items.map(row=><div className="admin-record" key={row._id} role="row">
@@ -713,7 +721,7 @@ export function Sales({ store, user }) {
                     </div>
                     <DeliveryStatus sale={row}/>
                   </div>
-                  <div role="cell"><div className="admin-record-actions">{viewInvoice(row)}{share(row)}</div>{more(row)}</div>
+                  <div role="cell">{invoiceActions(row)}</div>
                 </div>)}</div>
               </div>}
               <Pager
@@ -729,25 +737,6 @@ export function Sales({ store, user }) {
       {refund && <Refund sale={refund} onClose={() => setRefund(null)} />}
     </Page>
   );
-}
-function SaleMore({id,mobile,onPrint,children}) {
-  const [open,setOpen]=useState(false);
-  const query=useAdmin('receipt','/admin/sales/'+id,open&&mobile);
-  return <details className="admin-record-details" onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary>More<ChevronDown size={15}/></summary>
-    {mobile&&open&&<Data query={query}>{sale=>{
-      const payments=sale.payments.filter(row=>row.type==='sale');
-      const recorded=payments.reduce((sum,row)=>sum+row.amount,0);
-      const credit=payments.some(row=>row.method==='credit');
-      const status=sale.total===0?'No payment due':credit?'Customer credit recorded':recorded>=sale.total?'Paid':'Payment recorded';
-      return <p className="flex items-center gap-2 text-sm"><Wallet size={15}/>{status}</p>;
-    }}</Data>}
-    <div className="admin-record-actions">
-      <a className="secondary" href={invoicePdfPath(id)}><Download size={16}/>Download PDF</a>
-      <button className="secondary" onClick={onPrint}><Printer size={16}/>Print bill</button>
-      {children}
-    </div>
-  </details>;
 }
 function Refund({ sale, onClose }) {
   const last = useRef(null);

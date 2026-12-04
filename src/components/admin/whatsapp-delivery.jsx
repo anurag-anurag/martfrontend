@@ -19,11 +19,14 @@ export function DeliveryStatus({sale}) {
 export function DeliveryActions({sale,onShare}) {
   const {status,mode,configured}=sale.delivery||{};
   const [open,setOpen]=useState(false);
-  if(mode==='free')return <button type="button" className="text-button" onClick={onShare}><MessageCircle size={15}/>Share on WhatsApp</button>;
-  if(mode!=='cloud'||!configured||['pending','sending'].includes(status))return null;
+  const manual=mode==='free';
+  if(!manual&&(mode!=='cloud'||!configured||['pending','sending'].includes(status)))return null;
   const resend=['failed','sent','delivered','read'].includes(status);
+  const label=manual?'Share on WhatsApp':status==='failed'?'Retry delivery':resend?'Resend on WhatsApp':'Send on WhatsApp';
   return <>
-    <button type="button" className="text-button" onClick={()=>setOpen(true)}><MessageCircle size={15}/>{status==='failed'?'Retry delivery':resend?'Resend on WhatsApp':'Send on WhatsApp'}</button>
+    <button type="button" className="invoice-icon invoice-share" title={label} aria-label={label} onClick={manual?onShare:()=>setOpen(true)}>
+      <MessageCircle size={17} aria-hidden="true"/>
+    </button>
     {open&&<SendInvoice sale={sale} resend={resend} close={()=>setOpen(false)}/>}
   </>;
 }
