@@ -47,8 +47,8 @@ export function Cart({onClose,settings,locale,customer,onIssued}) {
   };
   return <Dialog fixedHeader title={contactOpen?t('Customer details','ग्राहक की जानकारी'):t('Your shopping bag','आपका खरीदारी बैग')} onClose={onClose}>
     {contactOpen?<form className="grid gap-3" onSubmit={submit}>
-      <Field label={t('Customer full name','ग्राहक का पूरा नाम')} autoComplete="name" required={policy.requireCustomerName} minLength={2} maxLength={120} value={name} onChange={e=>setContact(row=>({...row,name:e.target.value}))}/>
-      <Field label={mobileRequired?t('Mobile number','मोबाइल नंबर'):t('Mobile number (optional)','मोबाइल नंबर (वैकल्पिक)')} type="tel" inputMode="tel" autoComplete="tel-national" required={mobileRequired} maxLength={25} value={mobile} onChange={e=>setContact(row=>({...row,mobile:e.target.value}))}/>
+      <Field label={t('Customer full name','ग्राहक का पूरा नाम')} autoComplete="name" readOnly={customer?.shoppingOnly} required={policy.requireCustomerName} minLength={2} maxLength={120} value={name} onChange={e=>setContact(row=>({...row,name:e.target.value}))}/>
+      <Field label={mobileRequired||customer?.shoppingOnly?t('Mobile number','मोबाइल नंबर'):t('Mobile number (optional)','मोबाइल नंबर (वैकल्पिक)')} type="tel" inputMode="tel" autoComplete="tel-national" readOnly={customer?.shoppingOnly} required={mobileRequired} maxLength={25} value={mobile} onChange={e=>setContact(row=>({...row,mobile:e.target.value}))}/>
       {error&&<p role="alert" className="form-error">{error}</p>}
       <div className="dialog-actions"><button className="secondary" type="button" disabled={busy} onClick={()=>{setContactOpen(false);setError('');}}>{t('Back to bag','बैग पर लौटें')}</button>
         <button className="primary" disabled={busy}>{busy?t('Creating…','बन रहा है…'):t('Create shopping pass','खरीदारी पास बनाएं')}</button></div>

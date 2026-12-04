@@ -7,7 +7,6 @@ import { Dialog,Field,Pager,useAction,useAdmin } from '../../components/ui/index
 import { Data,FormSection,ModalForm,Page,Panel,Table,timestamp,useCompactAdmin } from '../../components/admin/shared.jsx';
 import { Receipt,allowedMethods } from './pos.jsx';
 import { invoicePdfPath } from '../../components/admin/invoice-sharing.jsx';
-import { ApproveMobile } from '../../components/admin/customer-verification.jsx';
 
 const sources={website:'Website','in-store':'In store',guest:'Guest',legacy:'Legacy / unknown'};
 const directorySize=24;
@@ -20,7 +19,6 @@ export function Customers({store,user}) {
   const [status,setStatus]=useState('active');
   const [source,setSource]=useState('');
   const [page,setPage]=useState(1);
-  const [verification,setVerification]=useState(false);
   const adding=params.get('action')==='add';
   const compact=useCompactAdmin();
   const manages=['Owner','Admin'].includes(user.role);
@@ -37,7 +35,6 @@ export function Customers({store,user}) {
   },[directory.data,page]);
 
   return <Page title="Customers" actions={<>
-    {manages&&<button type="button" className="secondary" onClick={()=>setVerification(true)}>Verify mobile</button>}
     <button type="button" className="primary" onClick={()=>setParams({action:'add'})}><Plus size={18}/>Add customer</button>
   </>}>
     <Panel title="Customer directory" aside={directory.data&&<span className="text-sm text-muted" role="status">{directory.data.total} {directory.data.total===1?'customer':'customers'}</span>}>
@@ -67,7 +64,6 @@ export function Customers({store,user}) {
       </>}</Data>
     </Panel>
     {adding&&<CustomerForm manages={manages} onClose={()=>open('')} onSaved={row=>open(row._id)} onPick={row=>open(row._id)}/>}
-    {verification&&<ApproveMobile onClose={()=>setVerification(false)}/>}
     {id&&!adding&&<Dialog title={detail.data?.name||'Customer details'} wide fixedHeader className="admin-sheet" onClose={()=>open('')}>
       <Data query={detail}>{customer=><CustomerWorkspace key={id} {...{customer,store,manages}} onPick={row=>open(row._id)}/>}</Data>
     </Dialog>}
@@ -103,10 +99,9 @@ function CustomerForm({customer,manages,onClose,onSaved,onPick}) {
   }
   return <ModalForm compact title={customer?'Edit customer':'Add customer'} button="Save customer" onClose={onClose} onSubmit={save}>
     <Field name="name" label="Customer name" required autoComplete="name" maxLength={120} defaultValue={customer?.name}/>
-    <Field name="phone" label="Mobile number" required={!customer} readOnly={customer?.mobileVerified} type="tel" autoComplete="tel" maxLength={45} defaultValue={customer?.phone}/>
+    <Field name="phone" label="Mobile number" required={!customer} type="tel" autoComplete="tel" maxLength={45} defaultValue={customer?.phone}/>
     <FormSection title="Additional details" expanded={!!customer}>
       <Field name="email" label="Email (optional)" type="email" maxLength={254} autoComplete="email" defaultValue={customer?.email}/>
-      {customer?.registered&&<p className="muted">This is the contact email. The website sign-in email is managed separately.</p>}
       {manages&&<>
         <Field label="Address (optional)"><textarea name="address" maxLength={500} defaultValue={customer?.address}/></Field>
         <Field label="Internal notes (optional)"><textarea name="notes" maxLength={2000} defaultValue={customer?.notes}/></Field>
@@ -126,7 +121,6 @@ function CustomerWorkspace({customer,store,manages,onPick}) {
   const [receipt,setReceipt]=useState('');
   const [editor,setEditor]=useState(false);
   const [confirm,setConfirm]=useState(false);
-  const [verification,setVerification]=useState(false);
   const ledger=useAdmin('ledger','/admin/customers/'+customer._id+'/ledger?'+parameters({page,limit:historySize}));
   const action=useAction();
   const archived=customer.status==='archived';
@@ -147,17 +141,15 @@ function CustomerWorkspace({customer,store,manages,onPick}) {
         <div className="flex flex-wrap gap-2"><span className="status">{sources[customer.source]}</span>
           {customer.registered&&<span className="status">Registered account</span>}
           {archived&&<span className="status archived">Archived</span>}</div>
-        {customer.phone&&<span>{customer.phone}{customer.mobileVerified?' · verified':''}</span>}{customer.email&&<span>{customer.email}</span>}
+        {customer.phone&&<span>{customer.phone}</span>}{customer.email&&<span>{customer.email}</span>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {manages&&!archived&&!customer.mobileVerified&&<button type="button" className="secondary" onClick={()=>setVerification(true)}>Link verified mobile</button>}
         {!archived&&<Link className="primary" to={'/admin/pos?customer='+encodeURIComponent(customer._id)}><ReceiptIcon size={17}/>Add purchase</Link>}
         {manages&&!archived&&<button type="button" className="secondary" onClick={()=>setEditor(true)}><Pencil size={16}/>Edit</button>}
         {manages&&<button type="button" className="secondary" onClick={()=>setConfirm(true)}>{archived?<ArchiveRestore size={16}/>:<Archive size={16}/>}
           {archived?'Restore':'Archive'}</button>}
       </div>
     </div>
-    {verification&&<ApproveMobile customer={customer} onClose={()=>setVerification(false)}/>}
     {manages&&(customer.address||customer.notes)&&<FormSection title="Address and internal notes">
       {customer.address&&<div><h3 className="text-sm">Address</h3><p className="whitespace-pre-wrap text-sm">{customer.address}</p></div>}
       {customer.notes&&<div><h3 className="text-sm">Internal notes</h3><p className="whitespace-pre-wrap text-sm">{customer.notes}</p></div>}

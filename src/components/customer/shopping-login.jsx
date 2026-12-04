@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight,ShoppingBag } from 'lucide-react';
 import { motion,useReducedMotion } from 'framer-motion';
-import { MobileVerification } from './mobile-verification.jsx';
+import { MobileSignIn } from './mobile-sign-in.jsx';
 import { BrandLogo,Dialog } from '../ui/index.jsx';
 import { phrase } from '../../utils/kiosk.js';
 
@@ -19,7 +19,7 @@ export function ShoppingLogin({locale,settings,allowGuest,initialView,onClose,on
     <BrandLogo name={settings.name} logo={settings.logo} variant="small"/>
     {view==='welcome'?<div className="grid gap-4">
       <motion.div initial={animated?{opacity:0,y:6}:false} animate={{opacity:1,y:0}} className="welcome-art">
-        <div><ShoppingBag size={24} aria-hidden="true"/><p>{t('Sign in to keep your favourites and review past purchases.','पसंदीदा उत्पाद सहेजने और पिछली खरीदारी देखने के लिए साइन इन करें।')}</p></div>
+        <div><ShoppingBag size={24} aria-hidden="true"/><p>{t('Use your name and mobile number to start shopping.','खरीदारी शुरू करने के लिए अपना नाम और मोबाइल नंबर डालें।')}</p></div>
         <img className={animated?'floating-object':undefined} src="/media/hero.svg" alt=""/>
       </motion.div>
       <div className="flex flex-wrap gap-2">
@@ -27,9 +27,9 @@ export function ShoppingLogin({locale,settings,allowGuest,initialView,onClose,on
         {settings.experience.registration&&<button className="secondary" onClick={()=>setView('register')}>{t('Create Account','खाता बनाएं')}</button>}
         {allowGuest&&<button className="text-button" onClick={onClose}>{t('Continue as Guest','अतिथि के रूप में जारी रखें')}</button>}
       </div>
-    </div>:<MobileVerification key={view} purpose={view==='register'?'register':'login'} onSuccess={onSuccess}>
+    </div>:<MobileSignIn key={view} registration={view==='register'} locale={locale} onSuccess={onSuccess}>
       {allowGuest&&<button className="text-button" type="button" onClick={onClose}>{t('Continue as Guest','अतिथि के रूप में जारी रखें')}</button>}
       {settings.experience.registration&&<button className="text-button" type="button" onClick={()=>setView(view==='login'?'register':'login')}>{view==='login'?t('Create Account','खाता बनाएं'):t('Sign In','साइन इन')}</button>}
-    </MobileVerification>}
+    </MobileSignIn>}
   </Dialog>;
 }

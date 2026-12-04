@@ -236,7 +236,7 @@ export function Kiosk() {
   const profileQuery = useQuery({
     queryKey: ["customer", customer?._id],
     queryFn: () => api("/customer/profile"),
-    enabled: !!customer,
+    enabled: !!customer&&!customer.shoppingOnly,
   });
   const saved = useQuery({
     queryKey: ["catalog", "saved", dialog, profile[dialog]],
@@ -372,7 +372,7 @@ export function Kiosk() {
   }, [customer?._id, settings.kioskMinutes]);
   function saveProfile(next) {
     useKiosk.getState().setProfile(next);
-    if (!customer || profileQuery.isPending) return;
+    if (!customer || customer.shoppingOnly || profileQuery.isPending) return;
     const version = profileVersion.current;
     profileQueue.current = profileQueue.current.then(async () => {
       if (version !== profileVersion.current) return;
@@ -1327,7 +1327,6 @@ export function Kiosk() {
           onClose={() => setDialog("")}
           onLogout={() => reset(true)}
           onBills={()=>setDialog("bills")}
-          onVerify={()=>setDialog("sign-in")}
         />
       )}
       {dialog === "bills" && (
