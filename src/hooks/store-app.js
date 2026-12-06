@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 
-const compactQuery = '(max-width: 1024px), (max-width: 1180px) and (pointer: coarse)';
+const compactQuery = '(max-width: 1024px), (max-width: 1600px) and (pointer: coarse), (max-width: 1600px) and (hover: none) and (any-pointer: coarse)';
 const compact = () => window.matchMedia(compactQuery).matches;
 function subscribe(callback) {
   const media = window.matchMedia(compactQuery);

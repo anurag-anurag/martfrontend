@@ -2,7 +2,7 @@ import { AnimatePresence,motion } from 'framer-motion';
 import { ArrowUpRight,ChevronLeft,ChevronRight,Pause,Play } from 'lucide-react';
 import { RevealWords } from '../../animations/reveal.jsx';
 import { slides } from '../../constants/catalogue.js';
-import { localName,phrase } from '../../utils/kiosk.js';
+import { localName,phrase,retryDisplayPhoto,smallPhoto } from '../../utils/kiosk.js';
 
 export function ShowroomHero({policy,language,slide,setSlide,paused,setPaused,playing,setPlaying,browse,photo,reduced,onOpen}) {
   const t=(a,b)=>phrase(language,a,b);
@@ -12,6 +12,7 @@ export function ShowroomHero({policy,language,slide,setSlide,paused,setPaused,pl
   const hi=language==='hi'?1:0;
   const motionOn=policy.animations&&!reduced&&policy.animationIntensity>0;
   const photoSrc=photo?.images.find(src=>src.startsWith('/uploads/'));
+  const small=smallPhoto(photoSrc);
   const title=item.title[hi],accent=item.accent[hi];
   return <section className="showroom-hero" aria-label={t('Store highlights','दुकान की खास बातें')} onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}
     onFocusCapture={()=>setPaused(true)} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))setPaused(false);}}>
@@ -24,7 +25,12 @@ export function ShowroomHero({policy,language,slide,setSlide,paused,setPaused,pl
       </motion.div></AnimatePresence>
     </div>
     {photoSrc?<button onClick={()=>onOpen(photo)} className="showroom-hero-photo" aria-label={t('View details','विवरण देखें')+' · '+localName(photo,language)}>
-      <img src={photoSrc} srcSet={photoSrc.endsWith('-display.webp')?photoSrc.replace('-display.webp','-small.webp')+' 640w, '+photoSrc+' 1600w':undefined} sizes="(min-width:640px) 44vw, 90vw" alt={localName(photo,language)} width={640} height={330}/><span>{localName(photo,language)} <ArrowUpRight size={14}/></span>
+      <img key={photoSrc} src={photoSrc} srcSet={small?small+' 640w, '+photoSrc+' 1600w':undefined} sizes="(min-width:640px) 44vw, 90vw" alt={localName(photo,language)} width={640} height={330}
+        onError={({currentTarget})=>{
+          if (currentTarget.getAttribute('src') === '/media/hero.svg' || small && retryDisplayPhoto(currentTarget,photoSrc)) return;
+          currentTarget.removeAttribute('srcset');
+          currentTarget.src='/media/hero.svg';
+        }}/><span>{localName(photo,language)} <ArrowUpRight size={14}/></span>
     </button>:<div className="showroom-vignette" aria-hidden="true">
       <img src="/media/hero.svg" alt=""/><img className="floating-object showroom-object one" src="/media/jewellery.svg" alt=""/><img className="floating-object showroom-object two" src="/media/plastic.svg" alt=""/>
     </div>}

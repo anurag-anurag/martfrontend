@@ -1,7 +1,7 @@
 import { useEffect,useRef,useState,useSyncExternalStore } from 'react';
 import { AnimatePresence,motion,useInView,useReducedMotion } from 'framer-motion';
 import { ChevronLeft,ChevronRight,Expand,Pause,Play,ZoomIn,ZoomOut } from 'lucide-react';
-import { phrase } from '../../utils/kiosk.js';
+import { phrase,retryDisplayPhoto,smallPhoto } from '../../utils/kiosk.js';
 import { message } from '../../store/kiosk.js';
 
 const subscribe=callback=>{document.addEventListener('visibilitychange',callback);return()=>document.removeEventListener('visibilitychange',callback);};
@@ -11,9 +11,6 @@ export function timing(identity,interval) {
   for(const char of String(identity))hash=Math.imul(hash^char.codePointAt(0),16777619);
   const seed=hash>>>0;
   return {first:Math.min(6000,interval+450)-seed%451,next:Math.min(6000,Math.max(1500,interval+(seed%301)-120))};
-}
-function smallImage(src) {
-  return /^\/uploads\/[a-f0-9-]{36}-display\.webp$/.test(src)?src.replace('-display.webp','-small.webp'):null;
 }
 export function ImageCarousel({images,name,locale='en',identity=name,interval=2500,autoplay=true,motionEnabled=true,detail=false,swipeOnly=false,initialIndex=0,priority=false,onOpen}) {
   const ref=useRef(null),points=useRef(new Map()),gesture=useRef(null),suppress=useRef(false),pinch=useRef(null);
@@ -30,7 +27,7 @@ export function ImageCarousel({images,name,locale='en',identity=name,interval=25
   const t=(a,b)=>phrase(locale,a,b);
   const total=images.length;
   const image=images[index%total];
-  const small=smallImage(image);
+  const small=smallPhoto(image);
   const animate=motionEnabled&&!reduced;
   const auto=autoplay&&animate&&!swipeOnly;
   useEffect(()=>{
@@ -94,7 +91,14 @@ export function ImageCarousel({images,name,locale='en',identity=name,interval=25
         <motion.img key={image} className="absolute inset-0 size-full object-contain" custom={direction} variants={{start:value=>({opacity:0,x:value*9}),end:{opacity:1,x:0},leave:value=>({opacity:0,x:value*-9})}}
           initial={animate?'start':false} animate="end" exit={animate?'leave':undefined} transition={{duration:animate ? .32 : 0}} style={{scale:zoom}} draggable={false} src={image}
           srcSet={small?small+' 640w, '+image+' 1600w':undefined} sizes={detail?'(max-width: 768px) 92vw, 680px':'(max-width: 767px) 48vw, (max-width: 1200px) 49vw, 34vw'} alt={name}
-          loading={detail||priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" onLoad={()=>setLoaded(image)} onError={event=>{setFailed(image);setLoaded(image);if(!event.currentTarget.src.endsWith('/media/daily.svg')){event.currentTarget.removeAttribute('srcset');event.currentTarget.src='/media/daily.svg';}}}/>
+          loading={detail||priority?'eager':'lazy'} fetchPriority={priority?'high':undefined} decoding="async" onLoad={()=>setLoaded(image)} onError={({currentTarget})=>{
+            if (currentTarget.getAttribute('src') === '/media/daily.svg') { setLoaded(image); return; }
+            if (small && retryDisplayPhoto(currentTarget,image)) return;
+            setFailed(image);
+            setLoaded(image);
+            currentTarget.removeAttribute('srcset');
+            currentTarget.src='/media/daily.svg';
+          }}/>
       </AnimatePresence>
       {detail&&(zoom>1?<ZoomOut className="absolute right-3 bottom-3 text-accent"/>:<ZoomIn className="absolute right-3 bottom-3 text-accent"/>)}
     </button>
@@ -109,7 +113,7 @@ export function ImageCarousel({images,name,locale='en',identity=name,interval=25
         {images.map((src,i)=><button key={src+i} className="grid size-6 place-items-center" aria-label={t('Image','चित्र')+' '+(i+1)} aria-pressed={i===index%total} onClick={()=>go(i-index)}><i className={'size-1.5 rounded-full ring-1 ring-black/15 '+(i===index%total?'bg-accent':'bg-white/95')}/></button>)}
       </div>}
       {auto&&!detail&&<button type="button" className="carousel-control absolute right-2 bottom-2" onClick={()=>setPaused(!paused)} aria-label={paused?t('Play slideshow','चित्र चलाएं'):t('Pause slideshow','चित्र रोकें')}>{paused?<Play size={14}/>:<Pause size={14}/>}</button>}
-      {detail&&<div className="photo-picker detail-thumbnails">{images.map((src,i)=><button key={src+i} onClick={()=>go(i-index)} aria-pressed={i===index%total}><img src={smallImage(src)||src} loading="lazy" alt={t('Photo','चित्र')+' '+(i+1)}/></button>)}</div>}
+      {detail&&<div className="photo-picker detail-thumbnails">{images.map((src,i)=><button key={src+i} onClick={()=>go(i-index)} aria-pressed={i===index%total}><img src={smallPhoto(src)||src} loading="lazy" onError={({currentTarget})=>retryDisplayPhoto(currentTarget,src)} alt={t('Photo','चित्र')+' '+(i+1)}/></button>)}</div>}
     </>}
     {detail&&!swipeOnly&&document.fullscreenEnabled&&<button className="secondary min-h-9 mt-2" type="button" onClick={()=>(document.fullscreenElement?document.exitFullscreen():ref.current.requestFullscreen()).catch(error=>message(error.message,'error'))}><Expand size={17}/>{t('Fullscreen gallery','पूर्ण स्क्रीन गैलरी')}</button>}
   </div>;

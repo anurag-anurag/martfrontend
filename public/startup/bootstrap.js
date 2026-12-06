@@ -40,7 +40,7 @@
   }
 
   let brand = readCache();
-  let splash, template, firstRequest, phaseTimer, bundleTimer;
+  let splash, template, firstRequest, phaseTimer, bundleTimer, releaseTimer;
   let routeReady = false;
   let routeErrored = false;
   let connection = 'connecting';
@@ -96,6 +96,7 @@
     dismissed = true;
     clearTimeout(bundleTimer);
     clearTimeout(phaseTimer);
+    clearTimeout(releaseTimer);
     document.getElementById('root').inert = false;
     window.dispatchEvent(new Event('smartmart-startup-ready'));
     splash.inert = true;
@@ -111,8 +112,10 @@
 
   async function fetchSettings() {
     for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 28000);
       try {
-        const response = await fetch('/api/v1/settings', { cache: 'no-store', signal: AbortSignal.timeout(28000) });
+        const response = await fetch('/api/v1/settings', { cache: 'no-store', signal: controller.signal });
         if (!response.ok) throw Object.assign(new Error('The store service is unavailable.'), { status: response.status });
         const data = await response.json();
         if (!data || typeof data.name !== 'string') throw new Error('The store response is unavailable.');
@@ -121,6 +124,8 @@
         if (attempt || navigator.onLine === false || (error.status && error.status < 500)) throw error;
         status('connecting', 'Waiting for the store server…');
         await new Promise(resolve => setTimeout(resolve, 800));
+      } finally {
+        clearTimeout(timeout);
       }
     }
   }
@@ -183,11 +188,17 @@
     publish,
     routeReady() {
       routeReady = true;
-      if (connection === 'ready') leave();
-      else if (connection === 'offline') status('offline', 'Could not connect to the store. Please try again.');
+      if (connection === 'ready') {
+        leave();
+        return;
+      }
+      if (connection === 'offline') status('offline', 'Could not connect to the store. Please try again.');
+      // The route can show progress and retry its own requests after the splash leaves.
+      releaseTimer ??= setTimeout(leave, 8000);
     },
     routeFailed() {
       routeErrored = true;
+      clearTimeout(releaseTimer);
       clearTimeout(bundleTimer);
       clearTimeout(phaseTimer);
       status('reload', 'The application could not open. Reload the page to try again.');

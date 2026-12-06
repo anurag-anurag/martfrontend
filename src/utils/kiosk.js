@@ -14,3 +14,15 @@ export function cataloguePhotos(images=[]) {
   const photos=images.filter(src=>src.startsWith('/uploads/'));
   return photos.length?photos:images;
 }
+
+export function smallPhoto(src) {
+  return /^\/uploads\/[a-f0-9-]{36}-display\.webp$/.test(src) ? src.replace('-display.webp', '-small.webp') : null;
+}
+
+export function retryDisplayPhoto(img, src) {
+  const responsive = img.hasAttribute('srcset');
+  if (responsive ? img.currentSrc === img.src : img.getAttribute('src') === src) return false;
+  img.removeAttribute('srcset');
+  img.src = src;
+  return true;
+}
