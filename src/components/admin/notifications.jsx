@@ -3,22 +3,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion,useReducedMotion } from 'framer-motion';
 import { io } from 'socket.io-client';
-import { Bell,CheckCheck,ClipboardList,CreditCard,Eye,MessageCircle,Package,Receipt,Settings } from 'lucide-react';
+import { Bell,BellDot,CheckCheck,ClipboardList,CreditCard,Eye,IndianRupee,MessageCircle,Package,Receipt,Settings,SlidersHorizontal } from 'lucide-react';
 import { feedbackOf,noticeKinds } from '../../../Shared/feedback.mjs';
 import { configureFeedback } from '../../services/feedback.js';
 import { price,send } from '../../services/api.js';
 import { message } from '../../store/kiosk.js';
-import { Dialog,Empty,useAction,useAdmin } from '../ui/index.jsx';
-import { Data,timestamp } from './shared.jsx';
+import { Dialog,Empty,useAction,useAdmin,Select } from '../ui/index.jsx';
+import { Data,timestamp,useCompactAdmin } from './shared.jsx';
 
-const signals={'new-sale':'billing','shopping-request':'shopping-request','low-stock':'low-stock','out-of-stock':'out-of-stock',
+const signals={'new-sale':'billing','shopping-request':'shopping-request','low-stock':'low-stock','out-of-stock':'out-of-stock','mrp-updated':'information',
   'whatsapp-delivery':'information','generation-ready':'success','generation-failed':'warning','offer-expiring':'warning',expiring:'warning',expired:'critical',system:'critical'};
 const destination=item=>item.requestCode?{label:'View Request',to:'/admin/requests?reference='+item.requestCode}:
   item.invoiceNumber?{label:'View invoice',to:'/admin/sales?invoice='+encodeURIComponent(item.invoiceNumber)}:
-  item.productId?{label:item.kind.startsWith('generation')?'Review generation':item.kind.endsWith('stock')?'View inventory':'View product',
-    to:item.kind.startsWith('generation')?'/admin/generation?product='+item.productId:item.kind.endsWith('stock')?'/admin/inventory?product='+item.productId:'/admin/products?product='+item.productId}:null;
+  item.productId?{label:item.kind.startsWith('generation')?'Review generation':(item.kind.endsWith('stock')||item.kind==='mrp-updated')?'View inventory':'View product',
+    to:item.kind.startsWith('generation')?'/admin/generation?product='+item.productId:(item.kind.endsWith('stock')||item.kind==='mrp-updated')?'/admin/inventory?product='+item.productId:'/admin/products?product='+item.productId}:null;
 const openPOS=item=>item.requestCode?{label:'Open in POS',to:'/admin/pos?reference='+item.requestCode}:null;
-const icons={'new-sale':CreditCard,'shopping-request':ClipboardList,'low-stock':Package,'out-of-stock':Package,'whatsapp-delivery':MessageCircle};
+const icons={'new-sale':CreditCard,'shopping-request':ClipboardList,'low-stock':Package,'out-of-stock':Package,'mrp-updated':IndianRupee,'whatsapp-delivery':MessageCircle};
 function relative(value) {
   const minutes=Math.floor((Date.now()-Date.parse(value))/60000);
   if(minutes<1)return 'Just now';
@@ -26,6 +26,40 @@ function relative(value) {
   if(!Number.isFinite(minutes))return '';
   return new Intl.RelativeTimeFormat('en',{style:'short',numeric:'auto'}).format(-n,unit);
 }
+const noticeModule = {
+  'new-sale': 'pos',
+  'shopping-request': 'requests',
+  'low-stock': 'inventory',
+  'out-of-stock': 'inventory',
+  'mrp-updated': 'inventory',
+  'whatsapp-delivery': 'revenue',
+  'generation-ready': 'products',
+  'generation-failed': 'products',
+  'offer-expiring': 'products',
+  expiring: 'inventory',
+  expired: 'inventory',
+  system: 'settings',
+};
+const dayBucket = (value) => {
+  if (!value) return 'Earlier';
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return 'Earlier';
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const itemDay = fmt.format(dt);
+  const now = new Date();
+  const todayStr = fmt.format(now);
+  if (itemDay === todayStr) return 'Today';
+  const yestStr = fmt.format(new Date(now.getTime() - 86400000));
+  if (itemDay === yestStr) return 'Yesterday';
+  return 'Earlier';
+};
+const groupNotices = (items) => {
+  const buckets = new Map([['Today', []], ['Yesterday', []], ['Earlier', []]]);
+  for (const item of items) {
+    buckets.get(dayBucket(item.createdAt)).push(item);
+  }
+  return [...buckets.entries()].filter(([, list]) => list.length > 0);
+};
 function compactNotice(item,currency) {
   if(item.kind==='shopping-request') {
     const count=item.productCount;
@@ -88,22 +122,87 @@ export function Notifications({user,store,pages}) {
     return ()=>socket.disconnect();
   },[client,user._id]);
   const mark=id=>action(()=>send('/admin/notifications/read',id?{id}:{}),null).catch(()=>{});
+  const compactAdmin = useCompactAdmin();
   return <div className="notice-wrap">
     <button className="icon-button notice-button" aria-expanded={open} aria-label={'Notifications'+(query.data?.unread?' '+query.data.unread+' unread':'')} onClick={()=>setOpen(!open)}>
       <motion.span key={query.data?.unread||0} animate={!reduced&&query.data?.unread?{rotate:[0,-8,8,0]}:{rotate:0}} transition={{duration:.3}}><Bell size={20}/></motion.span>
       {query.data?.unread>0&&<b>{Math.min(99,query.data.unread)}</b>}
     </button>
-    {open&&<Dialog drawer fixedHeader className="admin-sheet notice-sheet" title="Notification center" onClose={()=>setOpen(false)}>
-      <div className="notice-filters">
-        <select aria-label="Alert category" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All alerts</option>
-          {noticeKinds.map(key=><option value={key} key={key}>{key.replaceAll('-',' ')}</option>)}</select>
-        <label className="notice-unread"><input type="checkbox" checked={unreadOnly} onChange={e=>setUnreadOnly(e.target.checked)}/> Unread only</label>
-        <div className="notice-tools"><Link className="secondary" to="/admin/settings/customer-experience?section=notifications" onClick={()=>setOpen(false)}><Settings size={15}/>Preferences</Link>
-          {query.data?.unread>0&&<button className="text-button" onClick={()=>mark()}><CheckCheck size={17}/>Mark All as Read</button>}</div>
-      </div>
+    {open&&<Dialog drawer={!compactAdmin} fullscreenMobile={compactAdmin} backLabel="Back" fixedHeader className={compactAdmin?'admin-sheet notice-sheet adm-android-notices':'notice-panel'} title="Notifications" subtitle={compactAdmin?(query.data?.unread>0?`${query.data.unread} unread`:'All caught up'):undefined}
+      actions={<div className="notice-header-icons">
+        <button type="button" className={'icon-button notice-icon-toggle'+(unreadOnly?' active':'')} aria-pressed={unreadOnly} aria-label="Unread only" title="Unread only" onClick={()=>setUnreadOnly(!unreadOnly)}><BellDot size={17}/></button>
+        {query.data?.unread>0&&<button type="button" className="icon-button notice-icon-read" aria-label="Mark All as Read" title="Mark All as Read" onClick={()=>mark()}><CheckCheck size={17}/></button>}
+        <Link className="icon-button" aria-label="Preferences" title="Preferences" to="/admin/settings/customer-experience?section=notifications" onClick={()=>setOpen(false)}><Settings size={17}/></Link>
+      </div>}
+      onClose={()=>setOpen(false)}>
+      {compactAdmin ? (
+        <div className="adm-notice-chips" role="group" aria-label="Filter notifications">
+          <button type="button" className="adm-chip" aria-pressed={!kind && !unreadOnly} onClick={()=>{setKind('');setUnreadOnly(false);}}>All</button>
+          <button type="button" className="adm-chip" aria-pressed={unreadOnly && !kind} onClick={()=>{setKind('');setUnreadOnly(v=>!v);}}>Unread{query.data?.unread>0?` (${query.data.unread})`:''}</button>
+          {noticeKinds.map(key=>(
+            <button key={key} type="button" className="adm-chip capitalize" aria-pressed={kind===key} onClick={()=>{setKind(prev=>prev===key?'':key);}}>
+              {key.replaceAll('-',' ')}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="notice-filters">
+          <div className="notice-select-wrap">
+            <SlidersHorizontal size={15} className="shrink-0 text-muted" aria-hidden="true"/>
+            <Select aria-label="Alert category" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All alerts</option>
+              {noticeKinds.map(key=><option value={key} key={key}>{key.replaceAll('-',' ')}</option>)}</Select>
+          </div>
+        </div>
+      )}
       <Data query={query}>{data=>{
         const items=data.items.filter(item=>(!kind||item.kind===kind)&&(!unreadOnly||!item.read));
-        return items.length?<ul className="grid gap-2">{items.map(item=>{
+        if(!items.length) return <Empty title={kind||unreadOnly?'No matching notifications':"You're all caught up"}/>;
+        if (compactAdmin) {
+          const groups = groupNotices(items);
+          return <div className="adm-notice-groups">{groups.map(([bucket, list]) => (
+            <section key={bucket} className="adm-notice-group">
+              <h3 className="adm-notice-day">{bucket}</h3>
+              <ul className="adm-notice-stack">{list.map(item => {
+                const related = permitted(destination(item), pages), pos = permitted(openPOS(item), pages), Icon = icons[item.kind] || Bell;
+                const copy = compactNotice(item, store.currency);
+                const follow = () => { if (!item.read) void mark(item._id); setOpen(false); };
+                const mod = noticeModule[item.kind] || 'settings';
+                return <li key={item._id} className="adm-notice-item" data-unread={!item.read || undefined} data-module={mod}>
+                  <span className="adm-notice-badge" data-module={mod} aria-hidden="true"><Icon size={18} strokeWidth={2.05} /></span>
+                  <div className="adm-notice-content">
+                    <div className="adm-notice-top">
+                      <strong>{copy.title}</strong>
+                      <span className="adm-notice-meta">
+                        <time dateTime={item.createdAt} title={timestamp(item.createdAt)}>{relative(item.createdAt)}</time>
+                        {!item.read && <span className="adm-notice-unread-dot" aria-label="Unread" />}
+                      </span>
+                    </div>
+                    {(copy.subject || copy.amount) && (
+                      <div className="adm-notice-subject-row">
+                        {copy.subject && <span>{copy.subject}</span>}
+                        {copy.amount && <strong className="adm-notice-amount">{copy.amount}</strong>}
+                      </div>
+                    )}
+                    {copy.detail && <p className="adm-notice-detail">{copy.detail}</p>}
+                    {item.maskedMobile && <small className="adm-notice-sub">{item.maskedMobile}{item.resolvedAt ? ' · Resolved' : ''}</small>}
+                    {(related || pos || !item.read) && (
+                      <div className="adm-notice-actions">
+                        {related && <Link className="adm-notice-pill" to={related.to} onClick={follow}><Eye size={14} />{related.label}</Link>}
+                        {pos && <Link className="adm-notice-pill adm-notice-pill-primary" to={pos.to} onClick={follow}><Receipt size={14} />{pos.label}</Link>}
+                        {!item.read && (
+                          <button type="button" className="adm-notice-mark" aria-label="Mark as Read" onClick={() => mark(item._id)}>
+                            <CheckCheck size={15} /><span>Read</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </li>;
+              })}</ul>
+            </section>
+          ))}</div>;
+        }
+        return <ul className="grid gap-2">{items.map(item=>{
           const related=permitted(destination(item),pages),pos=permitted(openPOS(item),pages),Icon=icons[item.kind]||Bell;
           const copy=compactNotice(item,store.currency);
           const follow=()=>{if(!item.read)void mark(item._id);setOpen(false);};
@@ -122,8 +221,9 @@ export function Notifications({user,store,pages}) {
               {check}
             </div>}
           </motion.li>;
-        })}</ul>:<Empty title={kind||unreadOnly?'No matching notifications':"You're all caught up"}/>;
+        })}</ul>;
       }}</Data>
     </Dialog>}
   </div>;
 }
+

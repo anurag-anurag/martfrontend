@@ -1,9 +1,9 @@
-﻿import { useEffect,useState } from 'react';
+import { useEffect,useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
 import { Archive,ArchiveRestore,ChevronDown,ChevronRight,Download,Eye,Pencil,Plus,Receipt as ReceiptIcon,Search,UserRound,Wallet } from 'lucide-react';
 import { internationalMobile } from '../../../Shared/whatsapp.mjs';
 import { api,paise,parameters,price,qty,send } from '../../services/api.js';
-import { Dialog,Field,Pager,useAction,useAdmin } from '../../components/ui/index.jsx';
+import { Dialog,Field,Pager,useAction,useAdmin,Select } from '../../components/ui/index.jsx';
 import { Data,FormSection,ModalForm,Page,Panel,Table,timestamp,useCompactAdmin } from '../../components/admin/shared.jsx';
 import { Receipt,allowedMethods } from './pos.jsx';
 import { invoicePdfPath } from '../../components/admin/invoice-sharing.jsx';
@@ -42,12 +42,12 @@ export function Customers({store,user}) {
         <label className="search small-search"><Search size={17}/><input aria-label="Search customers" value={search} maxLength={120}
           onChange={event=>setSearch(event.target.value)} placeholder="Name, mobile or email"/></label>
         <div className="admin-filter-fields customer-filters">
-          <select aria-label="Customer status" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}}>
+          <Select aria-label="Customer status" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}}>
             <option value="active">Active customers</option><option value="archived">Archived customers</option><option value="all">All statuses</option>
-          </select>
-          <select aria-label="Customer source" value={source} onChange={event=>{setSource(event.target.value);setPage(1);}}>
+          </Select>
+          <Select aria-label="Customer source" value={source} onChange={event=>{setSource(event.target.value);setPage(1);}}>
             <option value="">All sources</option>{Object.entries(sources).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-          </select>
+          </Select>
         </div>
       </div>
       <Data query={directory}>{data=><>
@@ -64,7 +64,7 @@ export function Customers({store,user}) {
       </>}</Data>
     </Panel>
     {adding&&<CustomerForm manages={manages} onClose={()=>open('')} onSaved={row=>open(row._id)} onPick={row=>open(row._id)}/>}
-    {id&&!adding&&<Dialog title={detail.data?.name||'Customer details'} wide fixedHeader className="admin-sheet" onClose={()=>open('')}>
+    {id&&!adding&&<Dialog title={detail.data?.name||'Customer details'} wide fixedHeader fullscreenMobile={compact} className={compact?'admin-sheet':''} onClose={()=>open('')}>
       <Data query={detail}>{customer=><CustomerWorkspace key={id} {...{customer,store,manages}} onPick={row=>open(row._id)}/>}</Data>
     </Dialog>}
   </Page>;
@@ -98,13 +98,13 @@ function CustomerForm({customer,manages,onClose,onSaved,onPick}) {
     }
   }
   return <ModalForm compact title={customer?'Edit customer':'Add customer'} button="Save customer" onClose={onClose} onSubmit={save}>
-    <Field name="name" label="Customer name" required autoComplete="name" maxLength={120} defaultValue={customer?.name}/>
-    <Field name="phone" label="Mobile number" required={!customer} type="tel" autoComplete="tel" maxLength={45} defaultValue={customer?.phone}/>
+    <Field placeholder="Priya Sharma" name="name" label="Customer name" required autoComplete="name" maxLength={120} defaultValue={customer?.name}/>
+    <Field placeholder="9876543210" name="phone" label="Mobile number" required={!customer} type="tel" autoComplete="tel" maxLength={45} defaultValue={customer?.phone}/>
     <FormSection title="Additional details" expanded={!!customer}>
-      <Field name="email" label="Email (optional)" type="email" maxLength={254} autoComplete="email" defaultValue={customer?.email}/>
+      <Field placeholder="name@example.com" name="email" label="Email (optional)" type="email" maxLength={254} autoComplete="email" defaultValue={customer?.email}/>
       {manages&&<>
-        <Field label="Address (optional)"><textarea name="address" maxLength={500} defaultValue={customer?.address}/></Field>
-        <Field label="Internal notes (optional)"><textarea name="notes" maxLength={2000} defaultValue={customer?.notes}/></Field>
+        <Field label="Address (optional)"><textarea placeholder="12 Market Road, Lucknow, 226001" name="address" maxLength={500} defaultValue={customer?.address}/></Field>
+        <Field label="Internal notes (optional)"><textarea placeholder="Prefers a call before pickup" name="notes" maxLength={2000} defaultValue={customer?.notes}/></Field>
       </>}
     </FormSection>
     {matches.length>0&&<section className="admin-record grid gap-2" aria-label="Matching customer records">
@@ -168,9 +168,9 @@ function CustomerWorkspace({customer,store,manages,onPick}) {
         </dl>
         {!!data.balance&&<FormSection title="Collect credit">
           <form className="grid gap-3 sm:grid-cols-2" onSubmit={collect}>
-            <Field label="Amount collected" name="amount" type="number" min=".01" max={data.balance/100} step=".01" required/>
-            <Field label="Payment method"><select name="method">{allowedMethods()}</select></Field>
-            <Field label="Reference" name="reference"/>
+            <Field placeholder="500.00" label="Amount collected" name="amount" type="number" min=".01" max={data.balance/100} step=".01" required/>
+            <Field label="Payment method"><Select name="method">{allowedMethods()}</Select></Field>
+            <Field placeholder="UPI transaction ID or receipt number" label="Reference" name="reference"/>
             <button className="primary form-end"><Wallet size={17}/>Record collection</button>
           </form>
         </FormSection>}
@@ -179,6 +179,7 @@ function CustomerWorkspace({customer,store,manages,onPick}) {
           {data.sales.length?<ul className="admin-card-list">{data.sales.map(row=><li className="admin-record" key={row._id}>
             <div className="admin-record-summary"><strong>{row.number}</strong><strong>{price(row.total,row.invoice?.currency||store.currency)}</strong>
               <small>{timestamp(row.createdAt)}</small><small>{row.items.length} {row.items.length===1?'line item':'line items'}</small>
+              {row.revisions?.length>0&&<span className="status w-fit">Updated (Orig {price(row.originalBill?.total??row.total,row.invoice?.currency||store.currency)})</span>}
               {row.refunds.length>0&&<span className="status w-fit">Return recorded</span>}
               {creditSales.has(row._id)&&<span className="status w-fit">Customer credit recorded</span>}
             </div>
@@ -190,7 +191,7 @@ function CustomerWorkspace({customer,store,manages,onPick}) {
                 ['Total',item=>price(item.net+item.tax,row.invoice?.currency||store.currency)],
               ]}/>
               <div className="admin-record-actions"><button className="secondary" onClick={()=>setReceipt(row._id)}><Eye size={16}/>View invoice</button>
-                <a className="secondary" href={invoicePdfPath(row._id)}><Download size={16}/>Download PDF</a>
+                <a className="secondary" href={invoicePdfPath(row._id,row.lastEditedAt||'')}><Download size={16}/>Download PDF</a>
                 <Link className="text-button" to={'/admin/sales?invoice='+encodeURIComponent(row.number)}>Open sale</Link></div>
             </details>
           </li>)}</ul>:<p className="muted">No purchases yet</p>}

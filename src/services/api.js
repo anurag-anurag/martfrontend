@@ -1,34 +1,94 @@
-export const portalScope=()=>window.location.pathname.startsWith("/admin")?"staff":"customer";
+import { apiUrl, clearNativeToken, isCapacitorApp, nativeRequestHeaders, resolveBackendUrl, setNativeBillDevice, setNativeToken } from './runtime.js';
+
+export const portalScope=()=>{
+  if (isCapacitorApp()) return "customer";
+  return window.location.pathname.startsWith("/admin")?"staff":"customer";
+};
 export const sessionKey=(scope=portalScope())=>["session",scope];
 
-export async function api(url, { method = "GET", body, signal, headers = {} } = {}) {
+const TRANSIENT_STATUSES = new Set([502, 503, 504]);
+
+export async function api(url, { method = "GET", body, signal, headers = {}, timeoutMs = 24000 } = {}) {
   const isFile = body instanceof FormData;
-  const response = await fetch("/api/v1" + url, {
-    method,
-    signal,
-    credentials: "same-origin",
-    headers:{'X-Store-Portal':portalScope(),...(body!==undefined&&!isFile&&{'Content-Type':'application/json'}),...headers},
-    body: isFile || body === undefined ? body : JSON.stringify(body),
-  });
-  if (response.status === 204) return null;
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error("The store service is unavailable. Try again shortly.");
-  }
-  if (!response.ok) {
-    if (
-      response.status === 401 &&
-      (url.startsWith("/admin/") || url.startsWith("/customer/"))
-    ) {
-      window.dispatchEvent(new CustomEvent("smartmart-session-ended",{detail:url.startsWith("/admin/")?"staff":"customer"}));
+  const upperMethod = String(method || "GET").toUpperCase();
+  const canRetry = upperMethod === "GET" || upperMethod === "HEAD";
+  const maxAttempts = canRetry ? 2 : 1;
+  const scope = portalScope();
+
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new DOMException("Request timed out", "TimeoutError")), timeoutMs);
+    const onAbort = () => controller.abort(signal.reason);
+    signal?.addEventListener("abort", onAbort, { once: true });
+
+    try {
+      const response = await fetch(apiUrl(url), {
+        method: upperMethod,
+        signal: controller.signal,
+        credentials: isCapacitorApp() ? "omit" : "same-origin",
+        headers: {
+          'X-Store-Portal': scope,
+          ...nativeRequestHeaders(scope),
+          ...(body !== undefined && !isFile && { 'Content-Type': 'application/json' }),
+          ...headers,
+        },
+        body: isFile || body === undefined ? body : JSON.stringify(body),
+      });
+      const refreshed = response.headers.get("X-Session-Token");
+      if (refreshed && isCapacitorApp() && scope === "customer") {
+        setNativeToken(refreshed);
+      }
+      if (response.status === 204) {
+        if (url === "/auth/logout") clearNativeToken();
+        return null;
+      }
+      if (canRetry && attempt < maxAttempts && TRANSIENT_STATUSES.has(response.status)) {
+        await new Promise((r) => setTimeout(r, 900));
+        continue;
+      }
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("The store service is unavailable. Try again shortly.");
+      }
+      if (!response.ok) {
+        if (
+          response.status === 401 &&
+          (url.startsWith("/admin/") || url.startsWith("/customer/"))
+        ) {
+          if (url.startsWith("/customer/")) clearNativeToken();
+          window.dispatchEvent(new CustomEvent("smartmart-session-ended",{detail:url.startsWith("/admin/")?"staff":"customer"}));
+        }
+        const error = new Error(data.message || "This request failed.");
+        error.status = response.status;
+        throw error;
+      }
+      if (data && typeof data === "object" && isCapacitorApp() && scope === "customer") {
+        if (data.nativeToken) setNativeToken(data.nativeToken);
+        if (data.billDeviceToken) setNativeBillDevice(data.billDeviceToken);
+        if ("nativeToken" in data || "billDeviceToken" in data) {
+          const clean = { ...data };
+          delete clean.nativeToken;
+          delete clean.billDeviceToken;
+          return clean;
+        }
+      }
+      return data;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      lastError = error?.name === "TimeoutError"
+        ? new Error("The store server is taking longer to respond. Try again shortly.")
+        : error;
+      if (!canRetry || attempt >= maxAttempts) throw lastError;
+      await new Promise((r) => setTimeout(r, 700));
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
-    const error = new Error(data.message || "This request failed.");
-    error.status = response.status;
-    throw error;
   }
-  return data;
+  throw lastError || new Error("The store service is unavailable.");
 }
 export const send = (url, body = {}, method = "POST") =>
   api(url, { method, body });
@@ -78,11 +138,11 @@ export const uuid = () => {
   ].join("-");
 };
 export function imageFor(product, categories = []) {
-  return (
+  return resolveBackendUrl(
     product.images?.[0] ||
     "/media/" +
       (categories.find((category) => category._id === product.category)?.icon ||
         "daily") +
-      ".svg"
+      ".svg",
   );
 }

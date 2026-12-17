@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { send } from '../../services/api.js';
-import { Field,useAction,useAdmin } from '../../components/ui/index.jsx';
+import { Field,useAction,useAdmin,Select } from '../../components/ui/index.jsx';
 import { Data,Panel } from '../../components/admin/shared.jsx';
 import { SettingSwitch } from './customer-shopping.jsx';
 
@@ -31,11 +31,11 @@ function BillingConfiguration({data}) {
     }}>
       <Panel title="WhatsApp delivery">
         <Field label="WhatsApp Billing Mode">
-          <select value={settings.mode} onChange={event=>set('mode',event.target.value)} disabled={!!busy}>
+          <Select value={settings.mode} onChange={event=>set('mode',event.target.value)} disabled={!!busy}>
             <option value="free">Free WhatsApp Sharing</option>
             <option value="cloud">Official Automatic Cloud API</option>
             <option value="disabled">Disabled</option>
-          </select>
+          </Select>
         </Field>
         {settings.mode==='free'&&<p className="mt-2 text-sm text-muted">Staff open the customer’s WhatsApp chat and send the message. They can share the invoice PDF from a supported device or download and attach it. Cloud sends and retries are paused.</p>}
         {settings.mode==='disabled'&&<p className="mt-2 text-sm text-muted">WhatsApp actions are hidden. Invoices can still be downloaded and printed.</p>}
@@ -45,8 +45,8 @@ function BillingConfiguration({data}) {
             <SettingSwitch label="Enable Automatic Retry" description="Retry temporary failures when Meta has not accepted the message." checked={settings.retry} onChange={value=>set('retry',value)}/>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Field label="Approved English template name" required pattern="[a-z0-9_]+" value={settings.english} onChange={event=>set('english',event.target.value)}/>
-            <Field label="Approved Hindi template name (optional)" pattern="[a-z0-9_]+" value={settings.hindi} onChange={event=>set('hindi',event.target.value)}/>
+            <Field placeholder="sales_invoice_en" label="Approved English template name" required pattern="[a-z0-9_]+" value={settings.english} onChange={event=>set('english',event.target.value)}/>
+            <Field placeholder="sales_invoice_hi" label="Approved Hindi template name (optional)" pattern="[a-z0-9_]+" value={settings.hindi} onChange={event=>set('hindi',event.target.value)}/>
           </div>
           <p className="mt-2 text-xs text-muted">Use English (India) or Hindi. Template variables are customer, store, invoice number, total paid and payment method.</p>
           {!savedCloud&&<p className="mt-2 text-xs text-muted">Saving this mode enables automatic delivery for consented, fully paid invoices and resumes any paused Cloud jobs.</p>}
@@ -63,7 +63,7 @@ function BillingConfiguration({data}) {
       <form className="mt-4 grid items-end gap-2 sm:grid-cols-[1fr_auto]" onSubmit={async event=>{
         event.preventDefault();await run('test',()=>send(path+'/test-invoice',{number}),'Test invoice queued. Track delivery in Sales & returns.');
       }}>
-        <Field label="Consented test invoice number" maxLength={100} value={number} onChange={event=>setNumber(event.target.value)}/>
+        <Field placeholder="INV-000123" label="Consented test invoice number" maxLength={100} value={number} onChange={event=>setNumber(event.target.value)}/>
         <button className="secondary" disabled={!!busy||!savedCloud||!data.configured||!data.testRecipientConfigured||!number.trim()}>{busy==='test'?'Queuing…':'Send Test Invoice'}</button>
       </form>
       <p className="mt-2 text-xs text-muted">Use a paid test invoice for the configured Meta test recipient.</p>

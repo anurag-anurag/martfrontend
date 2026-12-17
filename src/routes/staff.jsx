@@ -16,7 +16,7 @@ export default function Admin() {
         path="*"
         element={
           session.isPending ? (
-            <div className="mx-auto max-w-4xl px-5 py-16 text-center text-sm font-semibold text-muted">
+            <div data-store-3d="" className="mx-auto max-w-4xl px-5 py-16 text-center text-sm font-semibold text-muted">
               <Skeleton count={3} />
             </div>
           ) : session.isError ? (

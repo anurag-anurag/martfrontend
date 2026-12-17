@@ -23,6 +23,7 @@
     return fallback;
   }
 
+  const mobileMedia = matchMedia('(max-width: 1024px), (max-width: 1180px) and (pointer: coarse)');
   function apply(storePreference) {
     if (values.includes(storePreference)) fallback = storePreference;
     const staff = staffRoute();
@@ -33,7 +34,13 @@
     root.dataset.theme = dark ? 'dark' : 'light';
     root.dataset.preference = preference;
     root.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#100E16' : '#F8F5EF');
+    if (staff && mobileMedia.matches) root.setAttribute('data-admin-mobile', 'true');
+    else root.removeAttribute('data-admin-mobile');
+    const fallbackSurface = staff && mobileMedia.matches
+      ? (dark ? '#19181F' : '#F1F0EC')
+      : (!staff && mobileMedia.matches ? (dark ? '#111315' : '#F5F6F8') : (dark ? '#211D2C' : '#FFF8E7'));
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',
+      getComputedStyle(root).getPropertyValue('--surface').trim() || fallbackSurface);
   }
 
   function set(preference) {
@@ -50,4 +57,5 @@
     if (event.key === customerKey || event.key === staffKey || event.key === null) apply();
   });
   media.addEventListener('change', () => apply());
+  mobileMedia.addEventListener('change', () => apply());
 })();

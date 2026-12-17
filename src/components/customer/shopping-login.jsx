@@ -15,7 +15,7 @@ export function ShoppingLogin({locale,settings,allowGuest,initialView,onClose,on
     welcome:t(`Welcome to ${settings.name}`,`${settings.name} में आपका स्वागत है`),
     login:t('Customer sign in','ग्राहक साइन इन'),register:t('Create an account','खाता बनाएं'),
   };
-  return <Dialog fixedHeader title={labels[view]} onClose={onClose} className="shopping-login">
+  return <Dialog fixedHeader dismissible={view==='welcome'} title={labels[view]} onClose={onClose} className="shopping-login">
     <BrandLogo name={settings.name} logo={settings.logo} variant="small"/>
     {view==='welcome'?<div className="grid gap-4">
       <motion.div initial={animated?{opacity:0,y:6}:false} animate={{opacity:1,y:0}} className="welcome-art">
@@ -33,3 +33,4 @@ export function ShoppingLogin({locale,settings,allowGuest,initialView,onClose,on
     </MobileSignIn>}
   </Dialog>;
 }
+

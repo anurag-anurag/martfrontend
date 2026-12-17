@@ -44,8 +44,8 @@ function SendInvoice({sale,resend,close}) {
     }}>
       <p className="text-sm">Invoice {sale.number}</p>
       {recorded?<p className="text-sm">{contact.name} · {contact.mobile}</p>:<>
-        <Field label="Customer name" value={contact.name} maxLength={120} onChange={e=>set('name',e.target.value)}/>
-        <Field label="WhatsApp mobile number" type="tel" required value={contact.mobile} maxLength={30} onChange={e=>set('mobile',e.target.value)}/>
+        <Field placeholder="Priya Sharma" label="Customer name" value={contact.name} maxLength={120} onChange={e=>set('name',e.target.value)}/>
+        <Field placeholder="9876543210" label="WhatsApp mobile number" type="tel" required value={contact.mobile} maxLength={30} onChange={e=>set('mobile',e.target.value)}/>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" required checked={contact.consent} onChange={e=>set('consent',e.target.checked)}/> Customer agreed to receive this invoice on WhatsApp.</label>
       </>}
       {resend&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" required/> I checked the previous delivery status and want to send another copy.</label>}

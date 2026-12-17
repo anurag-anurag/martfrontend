@@ -5,12 +5,22 @@ import { Link,useLocation } from 'react-router-dom';
 import { AlertCircle,Check,CircleAlert,Info, ChevronLeft, ChevronRight, PackageOpen, X } from 'lucide-react';
 import { useMessages } from '../../store/kiosk.js';
 import { defaultSettings } from '../../hooks/retail.js';
+import { useCompactStore } from '../../hooks/store-app.js';
+import { MobileScreenHeader } from '../customer/mobile-screen.jsx';
+
+let brandShinePlayed = false;
 
 export function BrandLogo({ name = defaultSettings.name,logo,variant='navbar',print=false }) {
   const sun='/media/surya-sun.svg';
   const custom=logo&&logo!==sun&&logo!=='/media/surya-store-badge.png'&&logo!=='/startup/store.svg';
   const compact=variant==='symbol';
-  return <span className={'brand '+(variant==='small'||compact?'brand-small':'')+(variant==='full'?' brand-full':'')}>
+  const [shine,setShine]=useState(() => variant==='navbar' && !brandShinePlayed);
+  useEffect(()=>{
+    if(!shine)return undefined;
+    const timer=setTimeout(()=>{brandShinePlayed=true;setShine(false);},1900);
+    return ()=>clearTimeout(timer);
+  },[shine]);
+  return <span data-brand-shine={shine?'on':undefined} className={'brand '+(variant==='small'||compact?'brand-small':'')+(variant==='full'?' brand-full':'')}>
     <span className="brand-mark" data-store-badge="">
       {print||custom?<img src={print?'/media/surya-sun-print.svg':logo} alt={compact?name:''}/>
         :<span className="golden-sun"><img src="/media/golden-surya.webp" alt={compact?name:''} width="1536" height="1024"/></span>}
@@ -38,7 +48,10 @@ export function Toasts() {
     <AnimatePresence initial={false}>{items.map(item=>{
       const warning=['warning','low-stock','out-of-stock','critical'].includes(item.type);
       const Icon=item.type==='error'?AlertCircle:warning?CircleAlert:item.type==='information'?Info:Check;
-      return <motion.div initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-6}} layout key={item.id}
+      return <motion.div initial={{opacity:0,y:-8,scale:.97}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,x:32,scale:.96}}
+        transition={{duration:.19,ease:[.22,1,.36,1]}} layout key={item.id}
+        drag="x" dragConstraints={{left:-120,right:140}} dragElastic={0.18}
+        onDragEnd={(_,info)=>{if(Math.abs(info.offset.x)>72||Math.abs(info.velocity.x)>360)remove(item.id);}}
         className={'toast toast-rich '+item.type} style={{'--toast-duration':item.duration+'ms'}}>
         <Icon size={19} className="shrink-0" aria-hidden="true"/><div className="grid min-w-0 flex-1 gap-1"><span>{item.message}</span>
           {item.action&&<Link className="text-button min-h-8 w-fit" to={item.action.to} onClick={()=>remove(item.id)}>{item.action.label}</Link>}{item.extraAction&&<Link className="text-button min-h-8 w-fit" to={item.extraAction.to} onClick={()=>remove(item.id)}>{item.extraAction.label}</Link>}
@@ -74,14 +87,18 @@ function lockStoreScroll(store) {
   };
 }
 
-export function Dialog({title,children,onClose,wide=false,drawer=false,fixedHeader=false,className=''}) {
+export function Dialog({title,subtitle='',actions=null,footer=null,children,onClose,wide=false,drawer=false,fixedHeader=false,scrollLayout=false,dismissible=true,fullscreenMobile=false,backLabel='Back',className=''}) {
+  const isCompact=useCompactStore();
+  const useMobileScreen=fullscreenMobile&&isCompact;
+  const useSheet=!useMobileScreen&&isCompact&&!drawer;
   const ref=useRef(null);
   const leaving=useRef(false);
   const backdropPressed=useRef(false);
+  const sheetDrag=useRef(null);
   const titleId=useId();
   useEffect(()=>{
     const dialog=ref.current,prior=document.activeElement;
-    const store=dialog.closest('.kiosk[data-app-layout]');
+    const store=dialog.closest('.kiosk[data-app-layout], .admin-app[data-admin-compact="true"]');
     const unlock=store?lockStoreScroll(store):null;
     dialog.showModal();
     return ()=>{
@@ -90,29 +107,76 @@ export function Dialog({title,children,onClose,wide=false,drawer=false,fixedHead
       unlock?.();
     };
   },[]);
-  const dismiss=()=>{
+  const dismiss=(force=false)=>{
+    if(!force&&!dismissible)return;
     const dialog=ref.current;
-    if(!dialog.closest('.kiosk[data-app-layout][data-motion="on"]')||matchMedia('(prefers-reduced-motion: reduce)').matches||!dialog.animate){
+    const reduced=dialog.closest('[data-motion="off"]')||document.documentElement.dataset.motionLevel==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduced||!dialog.animate){
       onClose();
       return;
     }
     if(leaving.current)return;
     leaving.current=true;
     const finish=()=>{if(dialog.isConnected)onClose();};
-    void dialog.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(14px)'}],
-      {duration:145,easing:'ease-in',fill:'forwards'}).finished.then(finish,finish);
+    const isCompactDialog=Boolean(dialog.closest('.kiosk[data-app-layout], .admin-app[data-admin-compact="true"]'));
+    const isDrawer=dialog.classList.contains('dialog-drawer');
+    const exitTo=isCompactDialog
+      ?(useMobileScreen?'translate3d(3.5rem, 0, 0) scale(0.982)':'translate3d(0, 3.75rem, 0) scale(0.99)')
+      :(isDrawer?'translate3d(2.5rem, 0, 0)':'translate3d(0, 10px, 0) scale(0.972)');
+    void dialog.animate(
+      [
+        {opacity:1,transform:dialog.style.transform||'translate3d(0, 0, 0) scale(1)'},
+        {opacity:0,transform:exitTo},
+      ],
+      {duration:isCompactDialog?205:175,easing:'cubic-bezier(0.32, 0, 0.67, 0)',fill:'forwards'},
+    ).finished.then(finish,finish);
   };
-  const header=<header className="dialog-heading"><h2 id={titleId}>{title}</h2><button type="button" className="icon-button" aria-label="Close" onClick={dismiss}><X size={20}/></button></header>;
-  return <dialog ref={ref} aria-labelledby={titleId} className={['dialog',drawer?'dialog-drawer':wide?'dialog-wide':'',fixedHeader?'dialog-fixed':'',className].filter(Boolean).join(' ')}
+  const startSheetDrag=event=>{
+    const dialog=ref.current;
+    if(!dismissible||!useSheet||!dialog||event.button>0)return;
+    if(!dialog.closest('.kiosk[data-app-layout], .admin-app[data-admin-compact="true"]'))return;
+    if(event.target.closest('button, a, input, select, textarea'))return;
+    sheetDrag.current={id:event.pointerId,y:event.clientY,dy:0,t:Date.now()};
+    dialog.classList.add('is-dragging');
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+  const moveSheetDrag=event=>{
+    const drag=sheetDrag.current,dialog=ref.current;
+    if(!drag||drag.id!==event.pointerId||!dialog)return;
+    const dy=Math.max(0,event.clientY-drag.y);
+    drag.dy=dy;
+    dialog.style.transform=dy>0?`translate3d(0, ${dy}px, 0)`:'';
+  };
+  const endSheetDrag=event=>{
+    const drag=sheetDrag.current,dialog=ref.current;
+    if(!drag||drag.id!==event.pointerId||!dialog)return;
+    sheetDrag.current=null;
+    dialog.classList.remove('is-dragging');
+    const elapsed=Math.max(1,Date.now()-drag.t);
+    const velocity=drag.dy/elapsed;
+    if(drag.dy>88||(drag.dy>32&&velocity>0.48)){
+      dismiss(true);
+      return;
+    }
+    dialog.style.transform='';
+  };
+  const ScrollArea=scrollLayout?motion.div:"div";
+  const dragBind=useSheet?{onPointerDown:startSheetDrag,onPointerMove:moveSheetDrag,onPointerUp:endSheetDrag,onPointerCancel:endSheetDrag}:{};
+  const header=useMobileScreen
+    ? <MobileScreenHeader title={title} subtitle={subtitle} backLabel={backLabel} onBack={()=>dismiss(true)} actions={actions}/>
+    : useSheet && dismissible
+      ? <div className="dialog-head-group"><div className="sheet-drag-handle" aria-hidden="true" {...dragBind}><span/></div><header className="dialog-heading" {...dragBind}><h2 id={titleId}>{title}</h2><div className="dialog-head-actions">{actions}<button type="button" className="icon-button" aria-label="Close" onClick={()=>dismiss(true)}><X size={20}/></button></div></header></div>
+      : <header className="dialog-heading"><h2 id={titleId}>{title}</h2><div className="dialog-head-actions">{actions}<button type="button" className="icon-button" aria-label="Close" onClick={()=>dismiss(true)}><X size={20}/></button></div></header>;
+  return <dialog ref={ref} aria-labelledby={useMobileScreen?undefined:titleId} aria-label={useMobileScreen?title:undefined} className={['dialog',useMobileScreen?'dialog-fullscreen-mobile admin-fullscreen-dialog':useSheet?'store-sheet':'',drawer?'dialog-drawer':wide?'dialog-wide':'',fixedHeader||useMobileScreen?'dialog-fixed':'',className].filter(Boolean).join(' ')}
     onCancel={event=>{event.preventDefault();dismiss();}}
     onPointerDown={event=>{backdropPressed.current=event.target===ref.current;}}
     onPointerCancel={()=>{backdropPressed.current=false;}}
     onClick={event=>{
       const startedOnBackdrop=backdropPressed.current;
       backdropPressed.current=false;
-      if(startedOnBackdrop&&event.target===ref.current)dismiss();
+      if(dismissible&&startedOnBackdrop&&event.target===ref.current)dismiss();
     }}>
-    {fixedHeader?<div className="dialog-frame">{header}<div className="dialog-scroll">{children}</div></div>:<div className="dialog-body">{header}{children}</div>}
+    {(fixedHeader||useMobileScreen)?<div className="dialog-frame">{header}<ScrollArea className="dialog-scroll" {...(scrollLayout?{layoutScroll:true}:{})}>{children}</ScrollArea>{footer}</div>:<div className="dialog-body">{header}{children}</div>}
   </dialog>;
 }
 
@@ -124,8 +188,46 @@ export function Failure({ query, title = 'Could not load this section' }) {
   return <div className="failure" role="alert"><AlertCircle size={21}/><div><strong>{title}</strong><p>{query.error?.message}</p></div><button className="secondary" onClick={() => query.refetch()}>Retry</button></div>;
 }
 
-export function Skeleton({ count = 4 }) {
-  return <div className="skeleton-grid" aria-busy="true">{Array.from({length:count},(_,i) => <div className="skeleton" key={i}/>)}</div>;
+export function Skeleton({ count = 4, variant = 'cards' }) {
+  if (variant === 'page') {
+    return (
+      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-6" aria-busy="true">
+        <div className="skeleton-card h-44 sm:h-56" />
+        <div className="skeleton-grid">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div className="skeleton skeleton-card" key={i}>
+              <span className="skeleton-media" />
+              <span className="skeleton-line w-4/5" />
+              <span className="skeleton-line w-1/2" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (variant === 'rows') {
+    return (
+      <div className="grid gap-2.5" aria-busy="true">
+        {Array.from({ length: count }, (_, i) => (
+          <div className="skeleton skeleton-row" key={i}>
+            <span className="skeleton-line w-2/5" />
+            <span className="skeleton-line w-1/4" />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="skeleton-grid" aria-busy="true">
+      {Array.from({ length: count }, (_, i) => (
+        <div className="skeleton skeleton-card" key={i}>
+          <span className="skeleton-media" />
+          <span className="skeleton-line w-4/5" />
+          <span className="skeleton-line w-1/2" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function Pager({ page,pages,onPage }) {
@@ -133,15 +235,21 @@ export function Pager({ page,pages,onPage }) {
   return <nav className="pager" aria-label="Pagination"><button className="icon-button" disabled={page === 1} onClick={() => onPage(page-1)} aria-label="Previous page"><ChevronLeft size={19}/></button><span>{page} / {pages}</span><button className="icon-button" disabled={page >= pages} onClick={() => onPage(page+1)} aria-label="Next page"><ChevronRight size={19}/></button></nav>;
 }
 
-export function Field({ label,children,...props }) {
+export function Field({ label,children,hint,...props }) {
   const generated = useId();
   const id = children?.props?.id || props.id || generated;
+  const hintId = hint ? id + '-hint' : undefined;
+  const inputProps = children?.props || props;
+  const description = [inputProps['aria-describedby'], hintId].filter(Boolean).join(' ') || undefined;
   return <div className="field">
     <label htmlFor={id}>{label}</label>
-    {children ? cloneElement(children,{id}) : <input {...props} id={id}/>}
+    {children ? cloneElement(children,{id,'aria-describedby':description}) : <input {...props} id={id} aria-describedby={description}/>}
+    {hint && <small id={hintId} className="text-xs font-normal text-muted">{hint}</small>}
   </div>;
 }
 
+export { Select } from './select.jsx';
+
 export { ThemeProvider,useTheme } from '../../context/theme.jsx';
 
-export { defaultSettings,useSettings,useSession,useLogout,useAdmin,useAction,upload } from '../../hooks/retail.js';
+export { defaultSettings,useSettings,useSession,useLogout,useAdmin,useAction,upload,reprocessPhoto } from '../../hooks/retail.js';

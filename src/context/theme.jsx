@@ -23,7 +23,7 @@ export function ThemeProvider({ children }) {
     return () => {stopWatching();window.removeEventListener('smartmart-session-ended',clear);};
   },[client]);
   const { data } = useSettings();
-  useEffect(() => { if (data) window.smartmartStartup?.publish(data); }, [data]);
+  useEffect(() => { if (data) window.smartmartStartup?.storeReady(data); }, [data]);
   const feedback=useCustomerFeedback(state=>state.personal);
   useEffect(()=>installFeedbackUnlock(),[]);
   useEffect(()=>{configureFeedback('customer',data?.notificationDefaults,feedback);},[data?.notificationDefaults,feedback]);

@@ -16,6 +16,7 @@ export function BackgroundMusic({children}) {
   const audio = useRef(null);
   const enabled = useRef(optedIn());
   const speech = useRef(false);
+  const backgroundPause = useRef(false);
   const operation = useRef(0);
   const [audible,setAudible] = useState(enabled.current);
 
@@ -24,7 +25,7 @@ export function BackgroundMusic({children}) {
     const player=audio.current;
     const revision=++operation.current;
     if(!player)return;
-    if(!enabled.current||speech.current||document.hidden){
+    if(!enabled.current||speech.current||document.hidden||backgroundPause.current){
       player.pause();
       return;
     }
@@ -40,12 +41,21 @@ export function BackgroundMusic({children}) {
 
   useEffect(()=>{
     const player=audio.current;
-    const visibility=()=>sync.current();
+    const visibility = () => {
+      sync.current();
+    };
+    const appState = (event) => {
+      backgroundPause.current = event.detail?.active === false;
+      if (backgroundPause.current) player.pause();
+      else sync.current();
+    };
     document.addEventListener('visibilitychange',visibility);
+    window.addEventListener('smartmart-app-state',appState);
     sync.current();
     return ()=>{
       operation.current++;
       document.removeEventListener('visibilitychange',visibility);
+      window.removeEventListener('smartmart-app-state',appState);
       player.pause();
       if(player.hasAttribute('src')){
         player.removeAttribute('src');
@@ -72,9 +82,11 @@ export function BackgroundMusic({children}) {
   </Music.Provider>;
 }
 
-export function BackgroundMusicButton() {
+export function BackgroundMusicButton({ showLabel = false, language = 'en' }) {
   const music=useBackgroundMusic();
   if(!music)return null;
-  const label=music.audible?'Mute Background Music':'Unmute Background Music';
-  return <button type="button" className="icon-button header-icon store-music-toggle" aria-label={label} title={label} data-playing={music.audible||undefined} onClick={music.toggle}><Music2 size={19} aria-hidden="true"/></button>;
+  const label = language === 'hi'
+    ? (music.audible ? 'बैकग्राउंड संगीत बंद करें' : 'बैकग्राउंड संगीत चालू करें')
+    : (music.audible ? 'Mute Background Music' : 'Unmute Background Music');
+  return <button type="button" className="icon-button header-icon store-music-toggle" aria-label={label} title={label} data-playing={music.audible||undefined} onClick={music.toggle}><Music2 size={19} aria-hidden="true"/>{showLabel && <span>{label}</span>}</button>;
 }

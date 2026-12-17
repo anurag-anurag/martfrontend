@@ -4,11 +4,14 @@ import { MobileSignIn } from '../../components/customer/mobile-sign-in.jsx';
 import { defaultSettings,useSettings } from '../../components/ui/index.jsx';
 import { useShowroomLive } from '../../hooks/showroom.js';
 import { phrase } from '../../utils/kiosk.js';
+import { useAnimationQuality } from '../../hooks/use-animation-quality.js';
 
 export function AccountPage({registration=false}) {
   useShowroomLive();
   const store=useSettings().data||defaultSettings;
   const available=store.experience.registration;
+  const animation=useAnimationQuality(store.experience);
+  const designStore=animation.resolved==='disabled'?{...store,experience:{...store.experience,animations:false}}:store;
   const navigate=useNavigate();
   const {state}=useLocation();
   const language=state?.language||store.locale;
@@ -16,7 +19,7 @@ export function AccountPage({registration=false}) {
   const switchPage=<Link className="text-button" state={{language}} to={registration?'/login':'/register'}>
     {registration?t('Already have an account? Sign in','पहले से खाता है? साइन इन करें'):t('Create a customer account','ग्राहक खाता बनाएं')}
   </Link>;
-  return <AuthShell store={store} tag={t('SMARTMART CUSTOMER','स्मार्टमार्ट ग्राहक')}
+  return <AuthShell store={designStore} tag={t('SMARTMART CUSTOMER','स्मार्टमार्ट ग्राहक')}
     title={t('Your next store visit starts here.','आपकी अगली खरीदारी यहाँ से शुरू होती है।')}
     description={t('Browse the showroom and find everything you need for your next visit.','शोरूम देखें और अगली खरीदारी के लिए अपनी ज़रूरत का सामान खोजें।')}
     back={t('Browse as a guest','बिना खाते के देखें')}>

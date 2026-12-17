@@ -26,8 +26,8 @@ export function FeedbackControls({value,onChange,onReset,device=false,storeWide=
       {!device&&!storeWide&&value.desktopAllowed&&<button type="button" className="secondary w-fit" onClick={()=>value.desktop?put('desktop',false):void permit()}><Bell size={16}/>{value.desktop?'Disable browser notifications':'Enable browser notifications'}</button>}
     </div>
     <div className="grid gap-3 sm:grid-cols-3"><Field label={'Master volume · '+value.volume+'%'} type="range" className="w-full accent-[var(--accent)]" min={0} max={100} value={value.volume} onChange={e=>put('volume',Number(e.target.value))}/>
-      <Field label="Quiet hours start" type="time" value={value.quietStart} onChange={e=>put('quietStart',e.target.value)}/>
-      <Field label="Quiet hours end" type="time" value={value.quietEnd} onChange={e=>put('quietEnd',e.target.value)}/></div>
+      <Field hint="22:00" label="Quiet hours start" type="time" value={value.quietStart} onChange={e=>put('quietStart',e.target.value)}/>
+      <Field hint="07:00" label="Quiet hours end" type="time" value={value.quietEnd} onChange={e=>put('quietEnd',e.target.value)}/></div>
     {!device&&<details className="rounded-xl border border-line bg-soft p-3"><summary className="cursor-pointer font-semibold">Sound and vibration by event</summary>
       <div className="check-grid mt-3">{profiles.map(key=><label key={key}><input type="checkbox" checked={value.profiles[key]!==false} onChange={e=>put('profiles',{...value.profiles,[key]:e.target.checked})}/> {names[key]}</label>)}</div></details>}
     <div className="flex flex-wrap gap-2">
@@ -40,3 +40,4 @@ export function FeedbackControls({value,onChange,onReset,device=false,storeWide=
   </section>;
 }
 export const defaultsForForm={...feedbackDefaults};
+

@@ -1,4 +1,7 @@
 import { isIPv4 } from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { cp, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { defineConfig,loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -23,9 +26,43 @@ function deviceAllowlist(host, clients) {
     },
   };
 }
+function developerShell() {
+  return { name: 'sgs-developer-shell', configureServer(server) {
+    server.middlewares.use(async (req, res, next) => {
+      if (!/^\/developer(?:\/|\?|$)/.test(req.url) || !['GET', 'HEAD'].includes(req.method)) return next();
+      try {
+        const raw = await readFile(new URL('./developer/index.html', import.meta.url), 'utf8');
+        const html = await server.transformIndexHtml('/developer/index.html', raw);
+        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.end(req.method === 'HEAD' ? undefined : html);
+      } catch (error) { next(error); }
+    });
+  } };
+}
+function androidAssets() {
+  const emptyStyle = '\0sgs-android-empty-style';
+  const staffStyles = new Set(['./styles/admin-app.css', './styles/admin-mobile-app.css', './styles/staff-depth.css']);
+  return {
+    name: 'sgs-android-assets',
+    resolveId(source, importer) {
+      if (staffStyles.has(source) && /[/\\]src[/\\]App\.jsx$/.test(importer || '')) return emptyStyle;
+    },
+    load(id) {
+      if (id === emptyStyle) return '';
+    },
+    async writeBundle({ dir }) {
+      await Promise.all(['fonts', 'licenses', 'media', 'startup', 'surya.webmanifest'].map(name =>
+        cp(fileURLToPath(new URL('./public/' + name, import.meta.url)), resolve(dir, name), { recursive: true })
+      ));
+    },
+  };
+}
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode,process.cwd(),''), ...process.env };
   const backend = env.API_PROXY_TARGET || 'http://127.0.0.1:4000';
+  const android = mode === 'android';
   const lan = env.VITE_LAN === 'true';
   const host = lan ? env.VITE_LAN_HOST : '127.0.0.1';
   const clients = (env.VITE_LAN_ALLOWED_CLIENTS || '').split(',').map(value => value.trim()).filter(Boolean);
@@ -33,13 +70,15 @@ export default defineConfig(({ mode }) => {
     throw new Error('LAN mode requires a private VITE_LAN_HOST and at least one separate private IPv4 address in VITE_LAN_ALLOWED_CLIENTS.');
   }
   return {
-    plugins:[...(lan ? [deviceAllowlist(host,clients)] : []),react(),tailwindcss()],
+    ...(android && { publicDir: false }),
+    plugins:[...(lan ? [deviceAllowlist(host,clients)] : []),android ? androidAssets() : developerShell(),react(),tailwindcss()],
     server:{
       host,port:5173,strictPort:true,allowedHosts:(env.VITE_ALLOWED_HOSTS || '').split(',').map(value => value.trim()).filter(Boolean),
       proxy:{ '/api':backend,'/uploads':backend,'/socket.io':{ target:backend,ws:true } },
     },
-    build:{ rollupOptions:{ output:{ manualChunks(id) {
+    build:{ target:["chrome101","edge101","firefox104","safari15"], rollupOptions:{ input:{ store:fileURLToPath(new URL('./index.html',import.meta.url)), ...(!android && { developer:fileURLToPath(new URL('./developer/index.html',import.meta.url)) }) }, output:{ onlyExplicitManualChunks:true, manualChunks(id) {
       if (/node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/.test(id)) return 'three-core';
+      if (id.includes('node_modules/gsap')) return 'gsap';
       if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor')) return 'charts';
       if (/node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'motion';
     } } } },

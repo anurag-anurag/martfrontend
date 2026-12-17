@@ -1,0 +1,37 @@
+{
+  "appId": "com.anuragcodes.suryastore",
+  "appName": "Surya General Store",
+  "webDir": "dist-android",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "martbackend-bg2z.onrender.com",
+      "www.youtube-nocookie.com",
+      "www.youtube.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#FFF8E7",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchShowDuration": 2500,
+      "backgroundColor": "#FFF8E7",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false
+    },
+    "Keyboard": {
+      "resize": "native",
+      "style": "DEFAULT",
+      "resizeOnFullScreen": true
+    },
+    "StatusBar": {
+      "overlaysWebView": false
+    }
+  }
+}

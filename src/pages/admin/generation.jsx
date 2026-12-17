@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Box,RefreshCw,Search,Sparkles } from 'lucide-react';
 import { api,parameters,send } from '../../services/api.js';
-import { Field,useAction,useAdmin } from '../../components/ui/index.jsx';
+import { Field,useAction,useAdmin,Select } from '../../components/ui/index.jsx';
 import { Data,Page,Panel,status,timestamp } from '../../components/admin/shared.jsx';
 
 const ProductViewer=lazy(()=>import('../../features/product-viewer.jsx'));
@@ -33,9 +33,9 @@ export function Generation({user,store}) {
       <Panel title="New generation" aside={<Sparkles size={18} className="text-accent"/>}>
         {!data.configured&&<p className="mb-4 rounded-xl border border-line bg-tint p-3 text-sm">No local engine is configured. The showroom can still display photo tilt and zoom. Original photos and approved models stay available.</p>}
         <div className="grid gap-3 md:grid-cols-2"><div className="search"><Search size={16}/><input aria-label="Search generation products" value={q} placeholder="Find a product by name or SKU" onChange={event=>setQ(event.target.value)}/></div>
-          <Field label="Product"><select value={chosen} onChange={event=>{setChosen(event.target.value);setPhotos([]);}}><option value="">Select a product</option>
+          <Field label="Product"><Select value={chosen} onChange={event=>{setChosen(event.target.value);setPhotos([]);}}><option value="">Select a product</option>
             {chosen&&product&&!products.data?.items.some(row=>row._id===chosen)&&<option value={chosen}>{product.name}</option>}
-            {products.data?.items.map(row=><option key={row._id} value={row._id}>{row.name} · {row.sku}</option>)}</select></Field></div>
+            {products.data?.items.map(row=><option key={row._id} value={row._id}>{row.name} · {row.sku}</option>)}</Select></Field></div>
         {product&&available.length===0&&<p className="mt-3 text-sm text-muted">This product has no uploaded photographs. Add photographs in the product editor.</p>}
         {available.length>0&&<>
           <p className="mt-3 text-sm text-muted">Select one to six views. The configured engine determines whether it can use multiple angles.</p>

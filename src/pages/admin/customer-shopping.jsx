@@ -31,7 +31,7 @@ function ShoppingForm({settings,login}) {
   }}>
     <div className="divide-y divide-line">
     {login?<>{field('loginReminder','Enable Login Reminder','Show a sign-in invitation on the storefront.')}
-      <div className="py-3"><Field label="Login reminder delay (seconds)" type="number" min={1} max={120} step={1} required disabled={!value.loginReminder} value={value.loginReminderSeconds} onChange={e=>set('loginReminderSeconds',e.target.value===''?'':Number(e.target.value))}/></div>
+      <div className="py-3"><Field placeholder="10" label="Login reminder delay (seconds)" type="number" min={1} max={120} step={1} required disabled={!value.loginReminder} value={value.loginReminderSeconds} onChange={e=>set('loginReminderSeconds',e.target.value===''?'':Number(e.target.value))}/></div>
       <SettingSwitch label="Show Once Per Page Load" description="Reloading the browser starts a new reminder window." checked disabled/>
       {field('allowContinueGuest','Allow Continue as Guest','Show the guest action when guest browsing and shopping rules allow it.',!value.guestBrowsing)}
       {field('loginAnimations','Enable Login Animations','Animate the welcome prompt while respecting reduced motion.')}
@@ -45,7 +45,7 @@ function ShoppingForm({settings,login}) {
       <fieldset className="grid gap-2 border-b border-line py-3 sm:grid-cols-2" aria-label="Shopping access">
         {[['Allow Guest Shopping',true],['Require Customer Login',false]].map(([label,mode])=><label key={label} className="flex items-center gap-2 rounded-xl border border-line bg-soft p-3"><input type="radio" name="guest-mode" disabled={!bag||!value.guestBrowsing} checked={(value.guestBrowsing&&value.guestShopping)===mode} onChange={()=>set('guestShopping',mode)}/>{label}</label>)}
       </fieldset>
-      {field('qrCheckout','Enable QR Shopping Requests','Include a scannable QR. Staff can still enter a reference by hand.',!bag)}
+      {field('qrCheckout','Enable Billing Pass Scanning','Show the CODE 128 billing pass and enable camera scanning. Staff can still enter a reference by hand.',!bag)}
       {field('requireCustomerName','Require Customer Name','Collect a name on each shopping request.',!bag)}
       {field('requireGuestMobile','Require Mobile Number','Require a valid Indian mobile number for guest requests.',!bag||!value.guestBrowsing||!value.guestShopping)}
     </>}
@@ -53,3 +53,4 @@ function ShoppingForm({settings,login}) {
     <button className="primary justify-self-end" disabled={busy||!Object.keys(changes).length}><Save size={17}/>{busy?'Saving…':login?'Save login settings':'Save shopping controls'}</button>
   </form>;
 }
+

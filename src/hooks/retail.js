@@ -1,13 +1,27 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, send,sessionKey } from '../services/api.js';
+import { readPublicCache, writePublicCache } from '../services/runtime.js';
 import { message, useKiosk } from '../store/kiosk.js';
 
 import { defaultExperience } from '../constants/experience.js';
 
-export const defaultSettings = { name:document.documentElement.dataset.defaultStoreName||'Surya General Store',currency:'INR',theme:'system',locale:'en',kioskMinutes:5,experience:defaultExperience };
+export const defaultSettings = {
+  name:document.documentElement.dataset.defaultStoreName||'Surya General Store',currency:'INR',theme:'system',locale:'en',kioskMinutes:0,experience:defaultExperience,
+  unitPricing:{multiUnitSelling:true,autoPackConversion:true,autoQuantityOffers:true,showPackSavings:true,showOfferSuggestions:true,customerUnitSelection:true},
+};
 
-export const useSettings = () => useQuery({ queryKey:['settings'],
-  queryFn:({signal}) => window.smartmartStartup?.takeSettings() ?? api('/settings',{signal}),retry:false });
+export const useSettings = () => useQuery({
+  queryKey:['settings'],
+  queryFn:async ({signal}) => {
+    const data = await (window.smartmartStartup?.takeSettings() ?? api('/settings',{signal}));
+    writePublicCache('settings', data);
+    return data;
+  },
+  initialData: () => readPublicCache('settings'),
+  initialDataUpdatedAt: 0,
+  select: settings => window.smartmartStartup?.normalizeSettings(settings) ?? settings,
+  retry:false,
+});
 
 const resetKey='smartmart-kiosk-end';
 const revokeKey='smartmart-kiosk-revoking';
@@ -53,15 +67,25 @@ export function useLogout() {
       queryClient.setQueryData(key,null);
     } catch (error) {
       message(error.message,'error');
+      if (error && typeof error === 'object') error._toasted = true;
       throw error;
     }
   };
 }
 
-export async function upload(file) {
+export async function upload(file, adjust = null, { detailed = false } = {}) {
   const body = new FormData();
-  body.set('image',file);
-  return (await send('/admin/uploads',body)).path;
+  if (adjust) body.set('adjust', JSON.stringify(adjust));
+  body.set('image', file);
+  const result = await send('/admin/uploads', body);
+  return detailed ? result : result.path;
+}
+
+export async function reprocessPhoto(path, adjust) {
+  return api('/admin/uploads/reprocess', {
+    method: 'POST',
+    body: { path, adjust },
+  });
 }
 
 export function useAdmin(key, path, enabled = true,refetchInterval) {
@@ -78,6 +102,7 @@ export function useAction() {
       return result;
     } catch (error) {
       message(error.message,'error');
+      if (error && typeof error === 'object') error._toasted = true;
       throw error;
     }
   };

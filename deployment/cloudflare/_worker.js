@@ -11,6 +11,13 @@ function unavailable(status) {
 export default {
   async fetch(request, env) {
     const incoming = new URL(request.url);
+    if (/^\/developer(?:\/|$)/.test(incoming.pathname)) {
+      const asset = await env.ASSETS.fetch(new Request(new URL('/developer/', incoming.origin), { method: request.method }));
+      const headers = new Headers(asset.headers);
+      headers.set('Cache-Control', 'private, no-store, max-age=0');
+      headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      return new Response(asset.body, { status: asset.status, headers });
+    }
     if (!backendPath.test(incoming.pathname)) return env.ASSETS.fetch(request);
 
     let upstream;

@@ -2,6 +2,9 @@ import { useEffect,useRef,useState } from 'react';
 import { AmbientLight,Box3,DirectionalLight,LoadingManager,Mesh,PerspectiveCamera,PlaneGeometry,Scene,ShadowMaterial,Vector3,WebGLRenderer } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { StoreShimmer } from '../components/customer/storefront-visuals.jsx';
+import { measurementActive, monitorDuration } from '../services/measurement.js';
+import { getBackendOrigin, resolveBackendUrl } from '../services/runtime.js';
 
 function release(object) {
   object.traverse(child => {
@@ -25,6 +28,9 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
   },[playing,controlsRef]);
   useEffect(() => {
     const node = host.current;
+    const measured = measurementActive();
+    const started = measured ? performance.now() : 0;
+    let sampledFrames = 0, samplingFrom;
     let renderer;
     try {
       renderer = new WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
@@ -33,6 +39,7 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
       return;
     }
     let disposed = false, active = false, frame;
+    const appActive = { value: true };
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,1.5));
     renderer.shadowMap.enabled = true;
     renderer.domElement.setAttribute('aria-hidden','true');
@@ -45,13 +52,17 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
       if (!disposed) renderer.render(scene,camera);
     };
     const move = () => {
-      if (disposed || !active || !enabled.current || document.hidden) {frame=undefined;return;}
+      if (disposed || !active || !enabled.current || document.hidden || !appActive.value) {frame=undefined;return;}
+      if (measured && sampledFrames < 45) {
+        samplingFrom ??= performance.now();
+        if (++sampledFrames === 45) monitorDuration('fps', 44_000 / Math.max(1, performance.now() - samplingFrom));
+      }
       orbit.update();
       frame = requestAnimationFrame(move);
     };
     const play = () => {
       orbit.autoRotate = enabled.current;
-      if (active && enabled.current && frame===undefined && !document.hidden) frame=requestAnimationFrame(move);
+      if (active && enabled.current && frame===undefined && !document.hidden && appActive.value) frame=requestAnimationFrame(move);
     };
     const resize = new ResizeObserver(() => {
       const {width,height} = node.getBoundingClientRect();
@@ -63,14 +74,21 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
     });
     resize.observe(node);
     orbit.addEventListener('change',draw);
+    const onAppState = event => {
+      appActive.value = event.detail?.active !== false;
+      if (appActive.value) play();
+      else if (frame !== undefined) { cancelAnimationFrame(frame); frame = undefined; }
+    };
     document.addEventListener('visibilitychange',play);
+    window.addEventListener('smartmart-app-state',onAppState);
     const lost = event => {event.preventDefault();if(!disposed) fallback.current();};
     renderer.domElement.addEventListener('webglcontextlost',lost);
     const manager = new LoadingManager();
     manager.setURLModifier(value => {
       if (/^(blob:|data:)/.test(value)) return value;
       const url = new URL(value,window.location.href);
-      if (url.origin === window.location.origin && (/^\/(uploads|media\/models)\//.test(url.pathname)||/^\/api\/v1\/admin\/3d-jobs\/[a-f0-9]{24}\/preview$/.test(url.pathname))) return url.href;
+      const allowedOrigin = url.origin === window.location.origin || (getBackendOrigin() && url.origin === getBackendOrigin());
+      if (allowedOrigin && (/^\/(uploads|media\/models)\//.test(url.pathname)||/^\/api\/v1\/admin\/3d-jobs\/[a-f0-9]{24}\/preview$/.test(url.pathname))) return url.href;
       throw new Error('The model refers to an unsupported external resource.');
     });
     const light = new DirectionalLight(0xfff0db,3);
@@ -81,7 +99,7 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
     const rim = new DirectionalLight(0xe8b9dd,2);
     rim.position.set(-3,2,-2);
     scene.add(light,rim,new AmbientLight(0xf6e0ee,1.55));
-    new GLTFLoader(manager).load(src,asset => {
+    new GLTFLoader(manager).load(resolveBackendUrl(src),asset => {
       if(disposed) {release(asset.scene);return;}
       const model = asset.scene;
       const bounds = new Box3().setFromObject(model);
@@ -116,6 +134,13 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
         play,
       };
       draw();
+      if (measured) {
+        monitorDuration('three', performance.now() - started);
+        monitorDuration('draw-calls', renderer.info.render.calls);
+        monitorDuration('triangles', renderer.info.render.triangles);
+        monitorDuration('geometries', renderer.info.memory.geometries);
+        monitorDuration('textures', renderer.info.memory.textures);
+      }
       play();
     },event => {if (!disposed && event.total) setProgress(event.loaded / event.total);},() => {if (!disposed) fallback.current();});
     return () => {
@@ -124,6 +149,7 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
       controlsRef.current = null;
       resize.disconnect();
       document.removeEventListener('visibilitychange',play);
+      window.removeEventListener('smartmart-app-state',onAppState);
       renderer.domElement.removeEventListener('webglcontextlost',lost);
       orbit.dispose();
       release(scene);
@@ -134,6 +160,14 @@ export default function ModelStage({src,label,playing,controlsRef,onFallback}) {
   },[src,controlsRef]);
   return <div className="relative overflow-hidden rounded-xl bg-card">
     <div role="img" aria-label={label} ref={host} className="h-[min(48vh,420px)] touch-none [&>canvas]:size-full"/>
-    {!ready && <div className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center gap-2 text-sm font-semibold text-muted" role="status">Loading 3D model…{progress!==null && <progress value={progress} max={1}/>}</div>}
+    {!ready && (
+      <div className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center gap-2 bg-card/75 backdrop-blur-xs">
+        <div role="status" className="grid w-40 gap-2 text-center text-sm text-muted">
+          <span>Loading 3D model…</span>
+          {progress === null ? <StoreShimmer className="h-1.5"/> :
+            <progress aria-label="Model download progress" className="h-2 w-full accent-accent" max={1} value={Math.min(progress,1)}/>}
+        </div>
+      </div>
+    )}
   </div>;
 }

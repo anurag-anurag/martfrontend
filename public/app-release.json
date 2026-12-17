@@ -1,0 +1,19 @@
+{
+  "appId": "com.anuragcodes.suryastore",
+  "appName": "Surya General Store",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "downloadUrl": "/downloads/surya-general-store-v1.0.0.apk",
+  "releasePage": "/download-app",
+  "releaseDate": "2026-12-17",
+  "fileSize": "10.39 MiB",
+  "fileSizeBytes": 10889581,
+  "minAndroid": "Android 5.1 (API 22)+",
+  "sha256": "219af569ef600640091355cad5cd046fd1d834d86095d7b408d5a676e83ec7ba",
+  "changelog": [
+    "Initial Android customer application release",
+    "Browse categories, search, variants, and live batch prices",
+    "Shopping cart, QR shopping pass, and native PDF invoice sharing",
+    "SIA AI shopping assistant in English and Hindi"
+  ]
+}

@@ -1,5 +1,5 @@
 import { useRef,useState } from 'react';
-import { Box,Upload } from 'lucide-react';
+import { Box,Trash2,Upload } from 'lucide-react';
 import { send } from '../../services/api.js';
 import { message } from '../../store/kiosk.js';
 
@@ -21,6 +21,6 @@ export function ModelInput({ path,onChange }) {
       finally {setBusy(false);}
     }}/>
     <div className="flex flex-wrap gap-2"><button type="button" className="secondary" disabled={busy} onClick={()=>chooser.current.click()}><Upload size={16}/>{busy?'Uploading…':path?'Replace model':'Upload model'}</button>
-    {path && <button type="button" className="text-button danger" disabled={busy} onClick={()=>onChange('')}>Remove model</button>}</div>
+    {path && <button type="button" className="text-button danger" aria-label="Remove model" title="Remove model" disabled={busy} onClick={()=>onChange('')}><Trash2 size={16}/></button>}</div>
   </div>;
 }

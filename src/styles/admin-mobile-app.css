@@ -1,0 +1,1847 @@
+/* ==========================================================================
+   SURYA GENERAL STORE — ADMIN MOBILE & TABLET NATIVE APPLICATION LAYER
+   Themes:
+     1) Dark Theme:  Aurora Glass — Modern Multicolour Dark Theme
+     2) Light Theme: Porcelain × Multicolour — Warm Soft Light Theme
+   Strictly scoped to `html[data-portal="staff"][data-admin-mobile="true"]`
+   so desktop admin, desktop customer, mobile customer, and developer UIs
+   remain completely untouched.
+   ========================================================================== */
+
+/* ---- PORCELAIN × MULTICOLOUR (LIGHT THEME) ---- */
+html[data-portal="staff"][data-admin-mobile="true"]:not(.dark),
+html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) body,
+html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-app,
+html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .staff-auth,
+html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) dialog {
+  --type-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Source Sans 3", "Noto Sans Devanagari", sans-serif;
+  --surface: #F1F0EC;
+  --soft: #F5F4F0;
+  --card: #FFFFFF;
+  --elevated: #EAE9E3;
+  --border: #DEDCD5;
+  --ink: #262824;
+  --secondary-ink: #555B53;
+  --muted: #73716D;
+  --disabled: #A2A39E;
+
+  --accent: #29362E;
+  --accent-hover: #38483D;
+  --accent-ink: #FFFFFF;
+  --accent-text: #29362E;
+  --secondary-accent: #D2E7BA;
+  --tint: #E2E9DE;
+  --focus: #29362E;
+
+  --adm-header-bg: #F8F7F3;
+  --adm-dock-bg: #FFFFFF;
+  --adm-modal-bg: #FFFFFF;
+  --adm-dropdown-bg: #FFFFFF;
+  --adm-input-bg: #F5F4F0;
+
+  --success: #356B49;
+  --adm-success-bg: #E0EFE3;
+  --warning: #94651F;
+  --adm-warning-bg: #FAECCD;
+  --danger: #A83E50;
+  --adm-danger-bg: #F8E0E5;
+  --information: #6D548F;
+  --adm-info-bg: #EBE2F6;
+
+  /* Dock tokens */
+  --adm-nav-bg: #FFFFFF;
+  --adm-nav-selected-bg: #E2E9DE;
+  --adm-nav-selected-ink: #29362E;
+  --adm-nav-inactive: #73716D;
+  --adm-pos-btn-bg: #29362E;
+  --adm-pos-btn-ink: #FFFFFF;
+
+  /* Porcelain Multicolour Module Palettes */
+  --mod-revenue-bg: #29362E;
+  --mod-revenue-ink: #FFFFFF;
+  --mod-revenue-sub: #C8D8CC;
+  --mod-revenue-chart: #D2E7BA;
+
+  --mod-products-bg: #E9DEF9;
+  --mod-products-ink: #624D83;
+  --mod-products-accent: #7959A5;
+
+  --mod-pos-bg: #DFEAD7;
+  --mod-pos-ink: #405A34;
+  --mod-pos-accent: #56784A;
+
+  --mod-inventory-bg: #FAE4D1;
+  --mod-inventory-ink: #8D5433;
+  --mod-inventory-accent: #B4764B;
+
+  --mod-requests-bg: #F4DCE7;
+  --mod-requests-ink: #8E4969;
+  --mod-requests-accent: #AD6487;
+
+  --mod-customers-bg: #F3E2D7;
+  --mod-customers-ink: #79533F;
+  --mod-customers-accent: #B4764B;
+
+  --mod-reports-bg: #EAE1F5;
+  --mod-reports-ink: #604C7C;
+  --mod-reports-accent: #7959A5;
+
+  --mod-settings-bg: #FFFFFF;
+  --mod-settings-ink: #262824;
+  --mod-settings-accent: #555B53;
+
+  --elevation: 0 2px 10px rgba(38, 40, 36, 0.05);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+/* ---- AURORA GLASS (MODERN MULTICOLOUR DARK THEME) ---- */
+html[data-portal="staff"][data-admin-mobile="true"].dark,
+html[data-portal="staff"][data-admin-mobile="true"].dark body,
+html[data-portal="staff"][data-admin-mobile="true"].dark .admin-app,
+html[data-portal="staff"][data-admin-mobile="true"].dark .staff-auth,
+html[data-portal="staff"][data-admin-mobile="true"].dark dialog {
+  --type-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Source Sans 3", "Noto Sans Devanagari", sans-serif;
+  --surface: #19181F;
+  --soft: #24222C;
+  --card: #282630;
+  --elevated: #302D39;
+  --border: #403C49;
+  --ink: #F8F7FB;
+  --secondary-ink: #D7D2DF;
+  --muted: #ADA9BA;
+  --disabled: #777380;
+
+  --accent: #DCCEF9;
+  --accent-hover: #E8DDFD;
+  --accent-ink: #30223F;
+  --accent-text: #DCCEF9;
+  --secondary-accent: #C6E9CE;
+  --tint: #40374E;
+  --focus: #DCCEF9;
+
+  --adm-header-bg: #1D1B24;
+  --adm-dock-bg: #282630;
+  --adm-modal-bg: #2B2933;
+  --adm-dropdown-bg: #322F3C;
+  --adm-input-bg: #24222C;
+
+  --success: #86D9B4;
+  --adm-success-bg: #243B31;
+  --warning: #F5E5A9;
+  --adm-warning-bg: #403824;
+  --danger: #FDA4AF;
+  --adm-danger-bg: #452B33;
+  --information: #C7B6E8;
+  --adm-info-bg: #342D44;
+
+  /* Dock tokens */
+  --adm-nav-bg: #282630;
+  --adm-nav-selected-bg: #40374E;
+  --adm-nav-selected-ink: #DCCEF9;
+  --adm-nav-inactive: #ADA9BA;
+  --adm-pos-btn-bg: #C6E9CE;
+  --adm-pos-btn-ink: #254D31;
+
+  /* Aurora Glass Multicolour Module Palettes */
+  --mod-revenue-bg: #DCCEF9;
+  --mod-revenue-ink: #30223F;
+  --mod-revenue-sub: #514064;
+  --mod-revenue-chart: #7955AE;
+
+  --mod-products-bg: #F6D2B8;
+  --mod-products-ink: #513622;
+  --mod-products-accent: #A66A40;
+
+  --mod-pos-bg: #C6E9CE;
+  --mod-pos-ink: #254D31;
+  --mod-pos-accent: #39805A;
+
+  --mod-inventory-bg: #F5E5A9;
+  --mod-inventory-ink: #594A19;
+  --mod-inventory-accent: #A88B30;
+
+  --mod-requests-bg: #F0C5DB;
+  --mod-requests-ink: #63354E;
+  --mod-requests-accent: #AA628B;
+
+  --mod-customers-bg: #EAC7D5;
+  --mod-customers-ink: #603447;
+  --mod-customers-accent: #AA628B;
+
+  --mod-reports-bg: #D9CDEB;
+  --mod-reports-ink: #493C65;
+  --mod-reports-accent: #7955AE;
+
+  --mod-settings-bg: #302D39;
+  --mod-settings-ink: #F8F7FB;
+  --mod-settings-accent: #DCCEF9;
+
+  --elevation: 0 8px 24px rgba(10, 9, 15, 0.34);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+
+/* Override any customer/depth purple or lime token leaks inside staff mobile/tablet */
+html[data-portal="staff"][data-admin-mobile="true"] {
+  --admin-dock: calc(4.2rem + env(safe-area-inset-bottom));
+  --admin-header: calc(3.6rem + env(safe-area-inset-top));
+  font-family: var(--type-ui);
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] :is(.admin-panel, .metric, .admin-overview-metric, .admin-record, .experience-card, .admin-form-section, .admin-product-menu) {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--elevation);
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] :is(.admin-page-head h1, .panel-heading h2, .metric strong) {
+  text-shadow: none;
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app :is(input:not([type=checkbox]), select, textarea) {
+  background-color: var(--adm-input-bg);
+  border-color: var(--border);
+  color: var(--ink);
+  font-size: 1rem;
+  border-radius: 0.85rem;
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .select-trigger {
+  background: var(--adm-input-bg);
+  border-color: var(--border);
+  color: var(--ink);
+  border-radius: 0.85rem;
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .select-menu {
+  background: var(--adm-dropdown-bg);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app dialog::backdrop {
+  background: rgba(16, 15, 22, 0.54);
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog:not(.startup-preview) {
+  background: var(--adm-modal-bg);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .status:is(.active, .received, .completed) {
+  background: var(--adm-success-bg);
+  color: var(--success);
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .status:is(.ordered, .open, .pending, .partial) {
+  background: var(--adm-warning-bg);
+  color: var(--warning);
+}
+
+/* ---- Module Pastel Tiles & Icons ---- */
+.adm-module-tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 0.8rem;
+  background: var(--mod-settings-bg);
+  color: var(--mod-settings-accent);
+  border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.adm-module-tile[data-module="revenue"] { background: var(--mod-revenue-bg); color: var(--mod-revenue-ink); border-color: transparent; }
+.adm-module-tile[data-module="products"] { background: var(--mod-products-bg); color: var(--mod-products-ink); border-color: transparent; }
+.adm-module-tile[data-module="pos"] { background: var(--mod-pos-bg); color: var(--mod-pos-ink); border-color: transparent; }
+.adm-module-tile[data-module="inventory"] { background: var(--mod-inventory-bg); color: var(--mod-inventory-ink); border-color: transparent; }
+.adm-module-tile[data-module="requests"] { background: var(--mod-requests-bg); color: var(--mod-requests-ink); border-color: transparent; }
+.adm-module-tile[data-module="customers"] { background: var(--mod-customers-bg); color: var(--mod-customers-ink); border-color: transparent; }
+.adm-module-tile[data-module="reports"] { background: var(--mod-reports-bg); color: var(--mod-reports-ink); border-color: transparent; }
+
+.adm-duotone-emblem {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--mod-settings-accent);
+}
+.adm-duotone-emblem .adm-duotone-fg { position: absolute; }
+.adm-duotone-emblem[data-module="revenue"] { color: var(--mod-revenue-ink); }
+.adm-duotone-emblem[data-module="products"] { color: var(--mod-products-ink); }
+.adm-duotone-emblem[data-module="pos"] { color: var(--mod-pos-ink); }
+.adm-duotone-emblem[data-module="inventory"] { color: var(--mod-inventory-ink); }
+.adm-duotone-emblem[data-module="requests"] { color: var(--mod-requests-ink); }
+.adm-duotone-emblem[data-module="customers"] { color: var(--mod-customers-ink); }
+.adm-duotone-emblem[data-module="reports"] { color: var(--mod-reports-ink); }
+
+/* ---- Admin Mobile App Header ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 28;
+  min-height: var(--admin-header);
+  gap: 0.45rem;
+  padding: max(0.32rem, env(safe-area-inset-top)) max(0.7rem, env(safe-area-inset-right)) 0.38rem max(0.7rem, env(safe-area-inset-left));
+  background: var(--adm-header-bg);
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-header-brand {
+  min-width: 0;
+  flex: 1 1 auto;
+  gap: 0.45rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-header-brand .brand {
+  gap: 0.42rem;
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-header-tools {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 0.36rem;
+}
+
+.adm-mobile-back {
+  display: inline-grid;
+  place-items: center;
+  width: 2.38rem;
+  height: 2.38rem;
+  flex: none;
+  border-radius: 0.78rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.adm-mobile-back:active { transform: scale(0.95); background: var(--tint); }
+
+.adm-header-title-stack {
+  min-width: 0;
+  display: grid;
+}
+.adm-header-title-stack strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adm-header-title-stack small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-header-tools .icon-button {
+  width: 2.38rem;
+  min-width: 2.38rem;
+  height: 2.38rem;
+  min-height: 2.38rem;
+  border-radius: 0.78rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  padding: 0;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-header-tools .admin-profile-button {
+  min-height: 2.38rem;
+  border-radius: 0.78rem;
+  color: var(--ink);
+}
+@media (max-width: 1023px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-header-tools .admin-profile-button {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    width: 2.38rem;
+    min-width: 2.38rem;
+    justify-content: center;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-header-tools .admin-profile-button > span {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-header-tools .admin-profile-button {
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    padding: 0.25rem 0.65rem 0.25rem 0.35rem;
+  }
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-header-tools .admin-profile-button b {
+  display: grid;
+  place-items: center;
+  background: var(--mod-revenue-bg);
+  color: var(--mod-revenue-ink);
+  border: 1px solid color-mix(in srgb, var(--mod-revenue-ink) 12%, var(--border));
+  border-radius: 0.78rem;
+  width: 2.38rem;
+  height: 2.38rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-theme-button {
+  display: inline-grid;
+}
+
+/* ---- Redesigned Bottom Navigation Dock (Mobile < 768px) ---- */
+@media (max-width: 767px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .sidebar {
+    display: none;
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-content {
+    padding-bottom: calc(var(--admin-dock) + 0.5rem);
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-dock {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 0.15rem;
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    min-height: var(--admin-dock);
+    padding: 0.35rem max(0.5rem, env(safe-area-inset-right)) max(0.35rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+    background: var(--adm-nav-bg);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.12);
+    border-radius: 1.15rem 1.15rem 0 0;
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > a,
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    min-width: 0;
+    min-height: 3.15rem;
+    border: 0;
+    border-radius: 0.85rem;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--adm-nav-inactive);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > :is(a, button):active {
+    transform: scale(0.94);
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > :is(a, button) .adm-dock-icon {
+    display: grid;
+    place-items: center;
+    width: 2.65rem;
+    height: 1.85rem;
+    border-radius: 999px;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > :is(a, button):is(.active, [aria-current="page"], [aria-expanded="true"]) {
+    font-weight: 700;
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock :is(.active, [aria-expanded="true"]) svg {
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > :is(a, button):is(.active, [aria-current="page"], [aria-expanded="true"]) .adm-dock-icon {
+    transform: translateY(-1px);
+  }
+
+  /* Porcelain Multicolour Light — Module-specific active states */
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="home"].active {
+    color: #29362E;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="home"].active .adm-dock-icon {
+    background: #E2E9DE;
+    color: #29362E;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="products"].active {
+    color: #624D83;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="products"].active .adm-dock-icon {
+    background: #E9DEF9;
+    color: #624D83;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="sales"].active {
+    color: #604C7C;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="sales"].active .adm-dock-icon {
+    background: #EAE1F5;
+    color: #604C7C;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="more"].active {
+    color: #262824;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a[data-dock-item="more"].active .adm-dock-icon {
+    background: #EAE9E3;
+    color: #262824;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a.adm-dock-pos .adm-dock-icon {
+    background: #DFEAD7;
+    color: #405A34;
+    box-shadow: 0 2px 10px rgba(41, 54, 46, 0.14);
+  }
+  html[data-portal="staff"][data-admin-mobile="true"]:not(.dark) .admin-dock > a.adm-dock-pos.active .adm-dock-icon {
+    background: #29362E;
+    color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(41, 54, 46, 0.28);
+  }
+
+  /* Aurora Glass Dark — Module-specific active states */
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="home"].active {
+    color: #DCCEF9;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="home"].active .adm-dock-icon {
+    background: rgba(220, 206, 249, 0.2);
+    color: #DCCEF9;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="products"].active {
+    color: #F6D2B8;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="products"].active .adm-dock-icon {
+    background: rgba(246, 210, 184, 0.2);
+    color: #F6D2B8;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="sales"].active {
+    color: #D9CDEB;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="sales"].active .adm-dock-icon {
+    background: rgba(217, 205, 235, 0.2);
+    color: #D9CDEB;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="more"].active {
+    color: #DCCEF9;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a[data-dock-item="more"].active .adm-dock-icon {
+    background: rgba(220, 206, 249, 0.18);
+    color: #DCCEF9;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a.adm-dock-pos .adm-dock-icon {
+    background: #C6E9CE;
+    color: #254D31;
+    box-shadow: 0 4px 14px rgba(198, 233, 206, 0.25);
+  }
+  html[data-portal="staff"][data-admin-mobile="true"].dark .admin-dock > a.adm-dock-pos.active .adm-dock-icon {
+    box-shadow: 0 0 0 2px #282630, 0 0 0 4px #C6E9CE;
+  }
+
+  /* Visually distinct animated centre Billing & Scanner button */
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > a.adm-dock-pos .adm-dock-icon {
+    position: relative;
+    overflow: hidden;
+    width: 3rem;
+    height: 2.15rem;
+    border-radius: 0.9rem;
+    transition: transform 0.16s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-dock > a.adm-dock-pos {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .adm-pos-scanner-badge {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .adm-pos-scan-beam {
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    height: 2px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.88;
+    box-shadow: 0 0 6px currentColor;
+    animation: adm-scan-sweep 2.1s ease-in-out infinite;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-motion="off"] .adm-dock-pos .adm-dock-icon,
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-motion="off"] .adm-pos-scan-beam {
+    animation: none;
+  }
+}
+
+@keyframes adm-scan-sweep {
+  0%, 100% { transform: translateY(-6px); opacity: 0.55; }
+  50% { transform: translateY(6px); opacity: 0.95; }
+}
+@keyframes adm-pos-glow {
+  0%, 100% { box-shadow: 0 3px 10px color-mix(in srgb, var(--adm-pos-btn-bg) 28%, transparent); transform: translateY(0); }
+  50% { box-shadow: 0 6px 18px color-mix(in srgb, var(--adm-pos-btn-bg) 52%, transparent); transform: translateY(-1px); }
+}
+
+/* ---- Tablet Navigation Rail (768px - 1024px / coarse 1180px) ---- */
+@media (min-width: 768px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .sidebar:not(.visible) {
+    position: sticky;
+    top: 0;
+    translate: none;
+    visibility: visible;
+    width: 4.5rem;
+    height: 100dvh;
+    padding: 0.6rem 0.5rem;
+    background: var(--adm-nav-bg);
+    border-inline-end: 1px solid var(--border);
+    box-shadow: none;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .sidebar[data-tablet-expanded] {
+    width: 15rem;
+    box-shadow: var(--elevation);
+    background: var(--adm-nav-bg);
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .sidebar:not([data-tablet-expanded]) :is(a, button, summary) {
+    font-size: 0;
+    justify-content: center;
+    padding-inline: 0.35rem;
+    gap: 0;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .sidebar:not([data-tablet-expanded]) :is(a, button, summary) > :not(svg:first-of-type) {
+    display: none;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .sidebar-group a.active {
+    background: var(--adm-nav-selected-bg);
+    color: var(--adm-nav-selected-ink);
+    box-shadow: none;
+  }
+}
+
+/* ---- Dashboard Bento Hero & Multicolour Cards ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .adm-welcome-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.15rem 0.1rem 0.2rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-welcome-strip h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.22;
+  color: var(--ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-welcome-strip p {
+  margin: 0.14rem 0 0;
+  font-size: 0.8rem;
+  font-weight: 450;
+  color: var(--muted);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-date-pill {
+  flex: none;
+  padding: 0.32rem 0.68rem;
+  border-radius: 999px;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--secondary-ink);
+}
+
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-dashboard-today {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+}
+@media (min-width: 768px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-dashboard-today {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.4fr);
+  }
+}
+
+/* Hero Revenue Card */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-sales-today,
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-sales-today {
+  background: var(--mod-revenue-bg);
+  color: var(--mod-revenue-ink);
+  border: 0;
+  border-radius: 1.35rem;
+  padding: 1.15rem 1.2rem;
+  min-height: 8.6rem;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--mod-revenue-bg) 32%, transparent);
+}
+.adm-revenue-spark {
+  margin-top: 0.45rem;
+  width: 100%;
+  min-height: 56px;
+}
+.adm-compact-list {
+  display: grid;
+  gap: 0.45rem;
+}
+.adm-compact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.78rem;
+  border-radius: 0.95rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+}
+.adm-report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.adm-report-summary-card {
+  padding: 0.82rem 0.9rem;
+  border-radius: 1.05rem;
+  display: grid;
+  gap: 0.18rem;
+}
+.adm-report-summary-card[data-module="reports"] { background: var(--mod-reports-bg); color: var(--mod-reports-ink); }
+.adm-report-summary-card[data-module="pos"] { background: var(--mod-pos-bg); color: var(--mod-pos-ink); }
+.adm-report-summary-card[data-module="inventory"] { background: var(--mod-inventory-bg); color: var(--mod-inventory-ink); }
+.adm-report-summary-card[data-module="products"] { background: var(--mod-products-bg); color: var(--mod-products-ink); }
+.adm-report-summary-card small {
+  font-size: 0.74rem;
+  font-weight: 650;
+  opacity: 0.85;
+}
+.adm-report-summary-card strong {
+  font-size: 1.22rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-sales-today dt {
+  color: var(--mod-revenue-sub);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-sales-today dt svg {
+  color: var(--mod-revenue-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-sales-today dd {
+  color: var(--mod-revenue-ink);
+  font-size: clamp(1.55rem, 6.2vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-sales-today .adm-revenue-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.55rem;
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mod-revenue-ink) 14%, transparent);
+  color: var(--mod-revenue-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  width: fit-content;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-sales-today .staff-depth-emblem {
+  opacity: 0.22;
+}
+
+/* Bento 2x2 Metric Cards in Pastel Module Palettes */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-overview-metrics .admin-overview-metric {
+  border-radius: 1.2rem;
+  padding: 0.9rem;
+  border: 0;
+  min-height: 6.4rem;
+  align-content: space-between;
+  text-decoration: none;
+  transition: transform 0.14s ease;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-overview-metrics .admin-overview-metric:active {
+  transform: scale(0.97);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-overview-metric[data-module="pos"] {
+  background: var(--mod-pos-bg);
+  color: var(--mod-pos-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-overview-metric[data-module="products"] {
+  background: var(--mod-products-bg);
+  color: var(--mod-products-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-overview-metric[data-module="inventory"] {
+  background: var(--mod-inventory-bg);
+  color: var(--mod-inventory-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-overview-metric[data-module="requests"] {
+  background: var(--mod-requests-bg);
+  color: var(--mod-requests-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-overview-metrics .admin-overview-metric dt {
+  color: inherit;
+  opacity: 0.85;
+  font-size: 0.78rem;
+  font-weight: 700;
+  justify-content: space-between;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-overview-metrics .admin-overview-metric dt svg {
+  color: inherit;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-overview-metrics .admin-overview-metric dd {
+  color: inherit;
+  font-size: clamp(1.4rem, 5vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quick Actions Grid */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+@media (min-width: 600px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-quick-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-quick-actions a {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  padding: 0.5rem 0.58rem;
+  min-height: 3.2rem;
+  gap: 0.48rem;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .admin-quick-actions a:first-child {
+  background: var(--mod-pos-bg);
+  color: var(--mod-pos-ink);
+  border-color: transparent;
+}
+
+/* Detailed Report Metrics Bento */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .metric-grid {
+  gap: 0.6rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .metric {
+  border-radius: 1.1rem;
+  padding: 0.85rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .metric strong {
+  font-size: 1.32rem;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-store-3d] .metric i {
+  width: 2.05rem;
+  height: 2.05rem;
+  border-radius: 0.65rem;
+  border: 0;
+  box-shadow: none;
+  background: var(--mod-reports-bg);
+  color: var(--mod-reports-ink);
+}
+
+/* ---- Page Headings & Action Buttons ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-page-head {
+  gap: 0.6rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-page-head h1 {
+  font-size: clamp(1.38rem, 5.2vw, 1.72rem);
+  font-weight: 760;
+  letter-spacing: -0.025em;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 0.85rem;
+  font-weight: 700;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .secondary {
+  background: var(--elevated);
+  border-color: var(--border);
+  color: var(--ink);
+  border-radius: 0.85rem;
+}
+
+/* Module-colored primary buttons inside POS */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-complete,
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-pay-bar .primary {
+  background: var(--adm-pos-btn-bg);
+  color: var(--adm-pos-btn-ink);
+}
+
+/* ---- Full-Screen Mobile Modal Forms (Add/Edit Product, Request Details, Invoice, Stock, Staff) ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog.admin-fullscreen-dialog {
+  inset: 0;
+  margin: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100vh;
+  height: var(--admin-viewport, 100dvh);
+  max-height: var(--admin-viewport, 100dvh);
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog.admin-fullscreen-dialog .dialog-frame {
+  height: 100%;
+  max-height: var(--admin-viewport, 100dvh);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog.admin-fullscreen-dialog .dialog-heading {
+  min-height: calc(3.4rem + env(safe-area-inset-top));
+  padding: max(0.35rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.45rem max(0.75rem, env(safe-area-inset-left));
+  background: var(--adm-header-bg);
+  border-bottom: 1px solid var(--border);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog.admin-fullscreen-dialog .dialog-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.8rem max(0.85rem, env(safe-area-inset-right)) 1rem max(0.85rem, env(safe-area-inset-left));
+  background: var(--surface);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog.admin-fullscreen-dialog .dialog-frame > .admin-form-actions,
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog.admin-fullscreen-dialog .admin-form-actions {
+  flex-shrink: 0;
+  position: relative;
+  top: auto;
+  bottom: auto;
+  z-index: 6;
+  width: 100%;
+  margin: 0;
+  padding: 0.7rem max(0.85rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.85rem, env(safe-area-inset-left));
+  background: var(--adm-header-bg, var(--card));
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.14);
+}
+
+/* ---- Bottom Sheet Dialogs (Filters, Quick Actions, Menu) ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .dialog.admin-sheet:not(.admin-fullscreen-dialog) {
+  background: var(--adm-modal-bg);
+  border-radius: 1.4rem 1.4rem 0 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ---- Dedicated More Page & Groups ---- */
+.adm-more-page {
+  display: grid;
+  gap: 0.9rem;
+}
+.adm-more-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 1.2rem;
+  background: var(--mod-revenue-bg);
+  color: var(--mod-revenue-ink);
+}
+.adm-more-profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mod-revenue-ink) 16%, transparent);
+  color: var(--mod-revenue-ink);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.adm-more-profile strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.adm-more-profile small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--mod-revenue-sub);
+}
+.adm-more-group {
+  display: grid;
+  gap: 0.4rem;
+}
+.adm-more-group h3 {
+  margin: 0.15rem 0.25rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.adm-more-list {
+  display: grid;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  overflow: hidden;
+}
+.adm-more-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  min-height: 3.45rem;
+  width: 100%;
+  text-align: start;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 650;
+  transition: background-color 0.15s ease;
+}
+.adm-more-row + .adm-more-row {
+  border-top: 1px solid var(--border);
+}
+.adm-more-row:active {
+  background: var(--elevated);
+}
+.adm-more-row small {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ---- Staff Auth (Login) Aurora Glass / Porcelain Override ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .staff-auth {
+  background: var(--surface);
+  color: var(--ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .staff-auth .auth-visual {
+  background: radial-gradient(ellipse at 14% 12%, var(--mod-revenue-bg), transparent 62%),
+    radial-gradient(ellipse at 86% 85%, var(--mod-pos-bg), transparent 58%),
+    var(--adm-header-bg);
+  color: var(--ink);
+  border-color: var(--border);
+}
+html[data-portal="staff"][data-admin-mobile="true"].dark .staff-auth .auth-visual {
+  background: radial-gradient(ellipse at 14% 12%, rgba(220, 206, 249, 0.14), transparent 60%),
+    radial-gradient(ellipse at 86% 85%, rgba(198, 233, 206, 0.10), transparent 56%),
+    var(--adm-header-bg);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .staff-auth .auth-fields {
+  background: var(--card);
+  border-color: var(--border);
+  box-shadow: var(--elevation);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .staff-auth .primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 0.9rem;
+}
+
+/* ---- Inventory Summary Banner & Compact Cards ---- */
+.adm-inventory-summary {
+  display: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-inventory-summary {
+  display: grid;
+}
+.adm-inventory-pill {
+  padding: 0.7rem 0.65rem;
+  border-radius: 1rem;
+  background: var(--mod-inventory-bg);
+  color: var(--mod-inventory-ink);
+}
+.adm-inventory-pill strong {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.adm-inventory-pill span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 650;
+  opacity: 0.9;
+}
+
+/* ---- Product Filter Chips & Detail Hero (Mobile/Tablet Admin) ---- */
+.adm-stock-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 0.4rem;
+  scrollbar-width: none;
+}
+.adm-stock-pills::-webkit-scrollbar { display: none; }
+.adm-chip {
+  flex: none;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--elevated);
+  color: var(--secondary-ink);
+  font-size: 0.76rem;
+  font-weight: 650;
+  transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.adm-chip[aria-pressed="true"] {
+  background: var(--mod-products-bg);
+  color: var(--mod-products-ink);
+  border-color: transparent;
+}
+.adm-chip:active { transform: scale(0.96); }
+.adm-category-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.62rem;
+  border-radius: 999px;
+  background: var(--mod-products-bg);
+  color: var(--mod-products-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.adm-product-detail-hero {
+  display: grid;
+  place-items: center;
+  padding: 0.85rem;
+  border-radius: 1.15rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+}
+.adm-product-detail-hero img {
+  max-height: 14rem;
+  width: 100%;
+  object-fit: contain;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-product-cards .admin-record {
+  border-radius: 1.1rem;
+  padding: 0.82rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-product-cards .admin-product-summary img {
+  width: 3.85rem;
+  height: 3.85rem;
+  border-radius: 0.85rem;
+  background: var(--elevated);
+  object-fit: contain;
+  padding: 0.2rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-catalogue-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-catalogue-tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.72rem;
+  border-radius: 0.8rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-catalogue-tools .admin-action-label {
+  display: inline;
+}
+
+/* ---- POS Mobile & Tablet Workspace, Picker Cards & Sticky Pay Bar ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-products {
+  display: grid;
+  gap: 0.5rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-products > button {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.72rem;
+  min-height: 3.9rem;
+  border-radius: 1rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  text-align: start;
+  color: var(--ink);
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-products > button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-products > button > img {
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+  object-fit: contain;
+  padding: 0.15rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-products > button > svg:last-child {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.35rem;
+  border-radius: 0.65rem;
+  background: var(--mod-pos-bg);
+  color: var(--mod-pos-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .bill-row {
+  border-radius: 1rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  padding: 0.72rem;
+}
+@media (max-width: 767px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-pay-bar[data-has-cart] {
+    position: sticky;
+    bottom: calc(var(--admin-dock) + 0.45rem);
+    z-index: 12;
+    background: var(--adm-header-bg);
+    border: 1px solid var(--border);
+    border-radius: 1.05rem;
+    padding: 0.65rem 0.78rem;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
+  }
+}
+@media (min-width: 768px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 0.85rem;
+    align-items: start;
+  }
+  html[data-portal="staff"][data-admin-mobile="true"] .admin-app .pos-current {
+    position: sticky;
+    top: calc(var(--admin-header-h, 3.6rem) + 0.6rem);
+  }
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-responsive-cards .admin-record,
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-card-list .admin-record {
+  border-radius: 1.1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+/* ---- Settings, Customer Experience & Mobile Inputs (iOS 16px zoom guard) ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .experience-card {
+  border-radius: 1.15rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .experience-trigger {
+  min-height: 4.1rem;
+  padding: 0.75rem 0.85rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .experience-icon {
+  border-radius: 0.82rem;
+  background: var(--mod-reports-bg);
+  color: var(--mod-reports-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.45rem;
+  padding-bottom: 0.2rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-pills::-webkit-scrollbar { display: none; }
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-pills > button {
+  flex: none;
+  min-height: 2.3rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-pills > button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .panel {
+  border-radius: 1.2rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .field :is(input, select, textarea),
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .search input {
+  font-size: max(16px, 0.94rem);
+  background: var(--adm-input-bg);
+  border-color: var(--border);
+  color: var(--ink);
+  border-radius: 0.82rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-keyboard="true"] .admin-dock,
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-keyboard="true"] .pos-pay-bar[data-has-cart] {
+  display: none;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app .admin-page-head h1 {
+  font-size: clamp(1.22rem, 4.6vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.adm-search-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.68rem 0.8rem;
+  border-radius: 1rem;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  transition: transform 0.12s ease;
+}
+.adm-search-shortcut:active {
+  transform: scale(0.985);
+}
+.adm-module-tile {
+  position: relative;
+  overflow: hidden;
+}
+.adm-module-tile .adm-module-tile-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.adm-module-tile > :not(.adm-module-tile-bg) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---- Android Mobile/Tablet Products Screen & Floating Action Button ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-catalogue-shell {
+  display: grid;
+  gap: 0.65rem;
+  padding-bottom: 4.5rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-search-bar {
+  display: grid;
+  gap: 0.48rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-search-bar .search {
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding-inline: 0.85rem 0.45rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-search-clear {
+  width: 1.95rem;
+  height: 1.95rem;
+  min-width: 1.95rem;
+  min-height: 1.95rem;
+  border-radius: 999px;
+  color: var(--muted);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-search-bar .admin-filter-fields {
+  display: flex;
+  gap: 0.45rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-search-bar .select-field {
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  min-height: 2.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-quick-links {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.42rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 0.1rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-quick-links::-webkit-scrollbar { display: none; }
+html[data-portal="staff"][data-admin-mobile="true"] .adm-quick-link-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.1rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-quick-link-pill .admin-action-label {
+  display: inline;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-list-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.15rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-product-list {
+  display: grid;
+  gap: 0.45rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-product-list .admin-product-cards {
+  display: grid;
+  gap: 0.6rem;
+}
+@media (min-width: 768px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-product-list .admin-product-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mobile-product-card {
+  display: grid;
+  border-radius: 1.15rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-main {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.78rem;
+  align-items: center;
+  cursor: pointer;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-main:active {
+  background: var(--elevated);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-thumb {
+  position: relative;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.9rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 0.25rem;
+  display: grid;
+  place-items: center;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-var-dot {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: var(--mod-products-bg);
+  color: var(--mod-products-ink);
+  border: 1.5px solid var(--card);
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-info {
+  min-width: 0;
+  display: grid;
+  gap: 0.22rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-title-row strong {
+  font-size: 0.94rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge {
+  flex: none;
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 750;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge[data-stock="in"] {
+  background: var(--success-bg);
+  color: var(--success);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge[data-stock="low"] {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge[data-stock="out"] {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-top: 0.08rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-price {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-mrp {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-off {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  background: var(--success-bg);
+  color: var(--success);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-qty {
+  margin-inline-start: auto;
+  font-size: 0.73rem;
+  font-weight: 650;
+  color: var(--secondary-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.36rem 0.55rem;
+  background: var(--elevated);
+  border-top: 1px solid var(--border);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 2.2rem;
+  border-radius: 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--ink);
+  transition: background-color 0.14s ease, transform 0.12s ease;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-btn:active {
+  background: var(--card);
+  transform: scale(0.97);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-more .invoice-icon {
+  min-width: 2.2rem;
+  min-height: 2.2rem;
+  border-radius: 0.7rem;
+}
+
+/* Android Floating Action Button (FAB) */
+html[data-portal="staff"][data-admin-mobile="true"] .adm-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(var(--admin-dock) + 0.85rem);
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 3.15rem;
+  padding: 0 1.15rem;
+  border-radius: 1.05rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.88rem;
+  font-weight: 750;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-fab:active {
+  transform: scale(0.95);
+}
+@media (min-width: 768px) {
+  html[data-portal="staff"][data-admin-mobile="true"] .adm-fab {
+    bottom: 1.35rem;
+    right: 1.35rem;
+  }
+}
+
+/* ---- Android Mobile/Tablet Add & Edit Product Form ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .dialog-scroll {
+  overflow-x: hidden;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog form {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .field,
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-section,
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-section-body,
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-section-body > *,
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-section-body .grid > *,
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .sku-field {
+  min-width: 0;
+  max-width: 100%;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-section-body input:not([type="checkbox"]):not([type="radio"]):not([type="color"]) {
+  min-width: 0;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-form-jump {
+  position: sticky;
+  top: -0.8rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.38rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  width: calc(100% + 1.7rem);
+  max-width: 100vw;
+  min-width: 0;
+  margin-inline: -0.85rem;
+  padding: 0.52rem 0.85rem;
+  background: var(--adm-header-bg);
+  border-bottom: 1px solid var(--border);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-form-jump::-webkit-scrollbar { display: none; }
+html[data-portal="staff"][data-admin-mobile="true"] .admin-app[data-admin-compact="true"] .admin-form-section {
+  border-radius: 1.15rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  scroll-margin-top: 3.5rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-form-section > summary {
+  min-height: 3.1rem;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .admin-form-section-body {
+  padding: 0.2rem 0.85rem 0.95rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: stretch;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-actions > .secondary {
+  flex: 0.85 1 0;
+  min-height: 2.85rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .dialog.admin-fullscreen-dialog .admin-form-actions > .primary {
+  flex: 1.5 1 0;
+  min-height: 2.85rem;
+}
+
+/* ---- Android Notification Center (Mobile/Tablet) ---- */
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.38rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.25rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-chips::-webkit-scrollbar { display: none; }
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-groups {
+  display: grid;
+  gap: 0.9rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-day {
+  margin: 0 0 0.4rem 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-stack {
+  display: grid;
+  gap: 0.5rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-item {
+  display: grid;
+  grid-template-columns: 2.55rem minmax(0, 1fr);
+  gap: 0.72rem;
+  padding: 0.8rem;
+  border-radius: 1.15rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  align-items: start;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-item[data-unread] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-badge {
+  display: grid;
+  place-items: center;
+  width: 2.55rem;
+  height: 2.55rem;
+  border-radius: 0.85rem;
+  background: var(--mod-settings-bg);
+  color: var(--mod-settings-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-badge[data-module="pos"] { background: var(--mod-pos-bg); color: var(--mod-pos-ink); }
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-badge[data-module="requests"] { background: var(--mod-requests-bg); color: var(--mod-requests-ink); }
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-badge[data-module="inventory"] { background: var(--mod-inventory-bg); color: var(--mod-inventory-ink); }
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-badge[data-module="products"] { background: var(--mod-products-bg); color: var(--mod-products-ink); }
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-badge[data-module="revenue"] { background: var(--mod-revenue-bg); color: var(--mod-revenue-ink); }
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-content {
+  min-width: 0;
+  display: grid;
+  gap: 0.22rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-top strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  flex: none;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-unread-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 999px;
+  background: var(--accent);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-subject-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--secondary-ink);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-amount {
+  color: var(--ink);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-detail {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: var(--muted);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-sub {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.72rem;
+  border-radius: 999px;
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-pill-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+html[data-portal="staff"][data-admin-mobile="true"] .adm-notice-mark {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---- Reduced Motion Guard ---- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-portal="staff"][data-admin-mobile="true"] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

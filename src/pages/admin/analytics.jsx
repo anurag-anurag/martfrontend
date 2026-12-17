@@ -1,3 +1,4 @@
+import { StaffEmblem } from '../../components/admin/staff-emblem.jsx';
 import { useEffect,useState } from "react";
 import { animate,motion,useReducedMotion } from "framer-motion";
 import {
@@ -16,12 +17,14 @@ import {
   ArrowUpRight,
   Barcode,
   Boxes,
+  Check,
   ClipboardList,
   Download,
   Package,
   Plus,
   Printer,
-  QrCode,
+  RotateCcw,
+  ScanLine,
   Receipt,
   Search,
   Tags,
@@ -32,8 +35,10 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { parameters, price, qty } from "../../services/api.js";
-import { Field, useAdmin } from "../../components/ui/index.jsx";
-import { Data, Page, Panel, Table, day, timestamp, today } from "../../components/admin/shared.jsx";
+import { Field, useAdmin, Select } from "../../components/ui/index.jsx";
+import { Data, Page, Panel, Table, day, timestamp, today, useCompactAdmin } from "../../components/admin/shared.jsx";
+import { AdminModuleTile, moduleForPath } from "../../components/admin/admin-icons.jsx";
+import { triggerHaptic } from "../../services/platform.js";
 
 function Trend({ data, currency, compact = false }) {
   const amount = (value) => price(value, currency);
@@ -115,6 +120,44 @@ function Trend({ data, currency, compact = false }) {
     </div>
   );
 }
+function RevenueMiniChart({ data, currency }) {
+  if (!data?.some(row => row.net)) return null;
+  const slice = data.slice(-14);
+  return (
+    <div className="adm-revenue-spark" aria-label="Recent net revenue curve">
+      <ResponsiveContainer width="100%" height={56}>
+        <AreaChart data={slice} margin={{ top: 4, right: 2, left: 2, bottom: 2 }}>
+          <defs>
+            <linearGradient id="adm-rev-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="5%" stopColor="var(--mod-revenue-chart)" stopOpacity=".45" />
+              <stop offset="95%" stopColor="var(--mod-revenue-chart)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <Tooltip
+            formatter={(value) => price(value, currency)}
+            labelFormatter={(label) => String(label || '')}
+            contentStyle={{
+              background: "var(--card)",
+              color: "var(--ink)",
+              border: "1px solid var(--border)",
+              borderRadius: 10,
+              fontSize: 12,
+            }}
+          />
+          <Area
+            type="monotone"
+            dataKey="net"
+            stroke="var(--mod-revenue-chart)"
+            fill="url(#adm-rev-grad)"
+            strokeWidth={2.4}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 function CategoriesChart({ data, currency }) {
   return data.length ? (
     <div className="chart compact" aria-label="Net revenue by category">
@@ -195,7 +238,8 @@ const productCols = (currency) => [
   ["Units sold", (row) => qty(row.quantity)],
   ["Net sales", (row) => price(row.revenue, currency)],
 ];
-export function Overview({ store,pages }) {
+export function Overview({ store,pages,quality }) {
+  const compactAdmin = useCompactAdmin();
   const [range,setRange]=useState({from:'',to:''});
   const [dates,setDates]=useState(range);
   const query = useAdmin('overview','/admin/reports?'+parameters({...range,period:'day'}));
@@ -218,38 +262,121 @@ export function Overview({ store,pages }) {
     ['Add product','products','?action=add',Plus],
     ['Add customer','customers','?action=add',UserRoundPlus],
     ['Scan barcode','pos','?tool=barcode',Barcode],
-    ...(showQR?[['Scan QR','pos','?tool=qr',QrCode]]:[]),
+    ...(showQR?[['Scan pass barcode','pos','?tool=pass-barcode',ScanLine]]:[]),
     ['Shopping requests','requests','',ClipboardList],
     ['Update stock','inventory','?action=update',Boxes],
     ['Find product','products','?action=find',Search],
   ].filter(([,path])=>pages.includes(path));
+  const dateBadge = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const recentTrend = query.data?.trend || [];
+  const canSales = pages.includes('sales');
+  const canProducts = pages.includes('products');
+  const canInventory = pages.includes('inventory');
+  const canReports = pages.includes('reports');
+  const MetricWrap = ({ to, children, ...props }) => to
+    ? <Link to={to} onClick={() => triggerHaptic('selection')} {...props}>{children}</Link>
+    : <div {...props}>{children}</div>;
+  const quickActionsPanel = (
+    <Panel title="Quick actions">
+      <div className="admin-quick-actions">
+        {quickActions.map(([label, path, search, Icon]) => (
+          <Link to={'/admin/' + path + search} key={label} onClick={() => compactAdmin && triggerHaptic('selection')}>
+            {compactAdmin
+              ? <AdminModuleTile module={moduleForPath(path)} icon={Icon} size={17} />
+              : <span className="admin-action-icon"><Icon size={17}/></span>}
+            <span className="truncate">{label}</span>
+          </Link>
+        ))}
+      </div>
+    </Panel>
+  );
   return (
     <Page
       title="Store overview"
     >
-      {query.isSuccess&&<div className="admin-dashboard-today">
-        <dl className="admin-overview-metric admin-sales-today">
-          <dt><Wallet size={17}/>Today's sales</dt><dd>{amount(query.data.counts.todayTotal)}</dd>
-        </dl>
-        <dl className="admin-overview-metrics">
-          <div className="admin-overview-metric"><dt><Receipt size={16}/>Today's bills</dt><dd>{query.data.counts.todaySales}</dd></div>
-          <div className="admin-overview-metric"><dt><Package size={16}/>Total products</dt><dd>{query.data.counts.products}</dd></div>
-          <div className="admin-overview-metric" data-warning={query.data.stock.lowStock.length>0||undefined}>
-            <dt><Boxes size={16}/>Low stock</dt><dd>{query.data.stock.lowStock.length}</dd>
+      {compactAdmin && (
+        <div className="adm-welcome-strip">
+          <div className="min-w-0">
+            <h2>{store.name}</h2>
+            <p>Live store pulse & operations</p>
           </div>
-          {canRequests&&pending.isSuccess&&<div className="admin-overview-metric" data-pending={pending.data.total>0||undefined}>
-            <dt><ClipboardList size={16}/>Pending requests</dt><dd>{pending.data.total}</dd>
-          </div>}
+          <span className="adm-date-pill">{dateBadge}</span>
+        </div>
+      )}
+      {compactAdmin && quickActionsPanel}
+      {query.isSuccess&&<div className="admin-dashboard-today">
+        <div className="admin-overview-metric admin-sales-today">
+          {compactAdmin ? (
+            <>
+              <div className="flex items-start justify-between gap-2">
+                <dl className="grid gap-1 min-w-0">
+                  <dt className="whitespace-nowrap"><Wallet size={17}/>Today's sales</dt>
+                  <dd className="whitespace-nowrap">{amount(query.data.counts.todayTotal)}</dd>
+                </dl>
+                {canReports && (
+                  <Link className="adm-revenue-action shrink-0" to="/admin/reports" onClick={() => triggerHaptic('selection')}>
+                    Reports <ArrowUpRight size={13} aria-hidden="true" />
+                  </Link>
+                )}
+              </div>
+              <RevenueMiniChart data={recentTrend} currency={store.currency} />
+            </>
+          ) : (
+            <>
+              <StaffEmblem quality={quality}/>
+              <dl className="grid gap-1"><dt><Wallet size={17}/>Today's sales</dt><dd>{amount(query.data.counts.todayTotal)}</dd></dl>
+            </>
+          )}
+        </div>
+        <dl className="admin-overview-metrics">
+          <MetricWrap to={canSales ? '/admin/sales' : undefined} className="admin-overview-metric" data-module="pos">
+            <dt><span>Today's bills</span><Receipt size={16}/></dt>
+            <dd>{query.data.counts.todaySales}</dd>
+          </MetricWrap>
+          <MetricWrap to={canProducts ? '/admin/products' : undefined} className="admin-overview-metric" data-module="products">
+            <dt><span>Total products</span><Package size={16}/></dt>
+            <dd>{query.data.counts.products}</dd>
+          </MetricWrap>
+          <MetricWrap to={canInventory ? '/admin/inventory' : undefined} className="admin-overview-metric" data-module="inventory" data-warning={query.data.stock.lowStock.length>0||undefined}>
+            <dt><span>Low stock</span><Boxes size={16}/></dt>
+            <dd>{query.data.stock.lowStock.length}</dd>
+          </MetricWrap>
+          {canRequests&&pending.isSuccess&&(
+            <MetricWrap to="/admin/requests" className="admin-overview-metric" data-module="requests" data-pending={pending.data.total>0||undefined}>
+              <dt><span>Pending requests</span><ClipboardList size={16}/></dt>
+              <dd>{pending.data.total}</dd>
+            </MetricWrap>
+          )}
         </dl>
       </div>}
-      <Panel title="Quick actions"><div className="admin-quick-actions">{quickActions.map(([label,path,search,Icon])=>
-        <Link to={'/admin/'+path+search} key={label}><span className="admin-action-icon"><Icon size={17}/></span>{label}</Link>
-      )}</div></Panel>
-      <Panel title="Dashboard period"><form className="flex flex-wrap items-end gap-2" onSubmit={event=>{event.preventDefault();setRange(dates);}}>
-        <Field label="From" type="date" value={dates.from} max={dates.to||undefined} onChange={event=>setDates({...dates,from:event.target.value})}/>
-        <Field label="To" type="date" value={dates.to} min={dates.from||undefined} onChange={event=>setDates({...dates,to:event.target.value})}/>
-        <button className="secondary">Apply dates</button><button type="button" className="text-button" onClick={()=>{const empty={from:'',to:''};setDates(empty);setRange(empty);}}>Reset</button>
-      </form></Panel>
+      {!compactAdmin && quickActionsPanel}
+      <Panel
+        title="Dashboard period"
+        aside={<span className={'status ' + (range.from || range.to ? 'active' : 'archived')}>{caption}</span>}
+      >
+        <form
+          className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,14rem)_auto] sm:items-end"
+          onSubmit={event => { event.preventDefault(); setRange(dates); }}
+        >
+          <Field label="From" type="date" value={dates.from} max={dates.to || undefined} onChange={event => setDates({ ...dates, from: event.target.value })} />
+          <Field label="To" type="date" value={dates.to} min={dates.from || undefined} onChange={event => setDates({ ...dates, to: event.target.value })} />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="submit" className="primary"><Check size={16} aria-hidden="true" />Apply</button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!dates.from && !dates.to && !range.from && !range.to}
+              onClick={() => {
+                const empty = { from: '', to: '' };
+                setDates(empty);
+                setRange(empty);
+              }}
+            >
+              <RotateCcw size={16} aria-hidden="true" />Reset
+            </button>
+          </div>
+        </form>
+      </Panel>
       <Data query={query}>
         {(data) => (
           <>
@@ -309,14 +436,30 @@ export function Overview({ store,pages }) {
                   </Link>
                 }
               >
-                <Table
-                  rows={data.recent}
-                  columns={[
-                    ["Invoice", "number"],
-                    ["Time", (row) => timestamp(row.createdAt)],
-                    ["Total", (row) => amount(row.total)],
-                  ]}
-                />
+                {compactAdmin ? (
+                  data.recent.length ? (
+                    <div className="adm-compact-list">
+                      {data.recent.map((row) => (
+                        <div className="adm-compact-row" key={row._id || row.number}>
+                          <div className="min-w-0">
+                            <strong className="block truncate">{row.number}</strong>
+                            <small className="muted">{timestamp(row.createdAt)}</small>
+                          </div>
+                          <strong className="tabular-nums">{amount(row.total)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="muted panel-empty">No recent transactions yet.</p>
+                ) : (
+                  <Table
+                    rows={data.recent}
+                    columns={[
+                      ["Invoice", "number"],
+                      ["Time", (row) => timestamp(row.createdAt)],
+                      ["Total", (row) => amount(row.total)],
+                    ]}
+                  />
+                )}
               </Panel>
               <Panel
                 title="Inventory at a glance"
@@ -409,6 +552,7 @@ const labels = [
   ["netProfit", "Net operating profit"],
 ];
 export function Reports({ store }) {
+  const compactAdmin = useCompactAdmin();
   const [range, setRange] = useState({ from: "", to: "", period: "day" });
   const [filter, setFilter] = useState(range);
   const params = parameters(filter);
@@ -434,9 +578,10 @@ export function Reports({ store }) {
     >
       <Panel title="Report filters">
         <form
-          className="flex flex-wrap items-center gap-2.5 filters-form"
+          className="grid gap-3 sm:grid-cols-[minmax(0,13rem)_minmax(0,13rem)_minmax(0,11rem)_auto] sm:items-end"
           onSubmit={(event) => {
             event.preventDefault();
+            if (compactAdmin) triggerHaptic('selection');
             setFilter(range);
           }}
         >
@@ -457,7 +602,7 @@ export function Reports({ store }) {
             onChange={(event) => setRange({ ...range, to: event.target.value })}
           />
           <Field label="Group by">
-            <select
+            <Select
               value={range.period}
               onChange={(event) =>
                 setRange({ ...range, period: event.target.value })
@@ -467,14 +612,48 @@ export function Reports({ store }) {
               <option value="week">Week</option>
               <option value="month">Month</option>
               <option value="year">Year</option>
-            </select>
+            </Select>
           </Field>
-          <button className="primary">Apply</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="submit" className="primary"><Check size={16} aria-hidden="true" />Apply</button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={!range.from && !range.to && range.period === "day" && !filter.from && !filter.to && filter.period === "day"}
+              onClick={() => {
+                const empty = { from: "", to: "", period: "day" };
+                setRange(empty);
+                setFilter(empty);
+              }}
+            >
+              <RotateCcw size={16} aria-hidden="true" />Reset
+            </button>
+          </div>
         </form>
       </Panel>
       <Data query={query}>
         {(data) => (
-          <div className="print-area report-print">
+          <div className="print-area report-print grid gap-4">
+            {compactAdmin && (
+              <div className="adm-report-summary-grid">
+                <div className="adm-report-summary-card" data-module="reports">
+                  <small>Net sales</small>
+                  <strong>{amount(data.totals.net)}</strong>
+                </div>
+                <div className="adm-report-summary-card" data-module="pos">
+                  <small>Net profit</small>
+                  <strong>{amount(data.totals.netProfit)}</strong>
+                </div>
+                <div className="adm-report-summary-card" data-module="inventory">
+                  <small>Expenses</small>
+                  <strong>{amount(data.totals.expenses)}</strong>
+                </div>
+                <div className="adm-report-summary-card" data-module="products">
+                  <small>GST collected</small>
+                  <strong>{amount(data.totals.tax)}</strong>
+                </div>
+              </div>
+            )}
             <Panel
               title="Profit and loss"
               aside={

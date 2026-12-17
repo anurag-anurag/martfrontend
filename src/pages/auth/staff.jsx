@@ -28,11 +28,10 @@ export function StaffLogin({ user,store }) {
         navigate(target,{replace:true});
       } catch (error) { setError(error.message); }
     })}>
-      <Field label="Email" type="email" required autoComplete="username" {...register('email')}/>
-      <PasswordField label="Password" required autoComplete="current-password" {...register('password')}/>
+      <Field placeholder="name@example.com" label="Email" type="email" required autoComplete="username" {...register('email')}/>
+      <PasswordField placeholder="Enter your password" label="Password" required autoComplete="current-password" {...register('password')}/>
       {error && <p role="alert" className="form-error">{error}</p>}
       <button className="primary" disabled={formState.isSubmitting}>{formState.isSubmitting && <LoaderCircle size={17} className="motion-safe:animate-spin"/>}Sign in <ArrowRight size={17}/></button>
-      <details className="rounded-xl border border-line bg-soft p-3 text-sm text-muted"><summary className="cursor-pointer font-semibold text-ink">Setting up the first Owner?</summary><p className="mt-2">From the project folder in PowerShell, run <code className="block my-2 text-accent">npm.cmd run setup:admin</code> Use a separate email if you already shop with your customer account.</p></details>
     </form>
   </AuthShell>;
 }

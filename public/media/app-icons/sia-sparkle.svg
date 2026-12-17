@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="sia-orb-bg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8F578"/>
+      <stop offset="52%" stop-color="#8DDAC3"/>
+      <stop offset="100%" stop-color="#315C36"/>
+    </linearGradient>
+    <linearGradient id="sia-spark-fill" x1="20" y1="14" x2="46" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EAFCE0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="29" fill="url(#sia-orb-bg)"/>
+  <circle cx="32" cy="32" r="27.5" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M32 14C33.4 23.2 40.8 30.6 50 32C40.8 33.4 33.4 40.8 32 50C30.6 40.8 23.2 33.4 14 32C23.2 30.6 30.6 23.2 32 14Z" fill="url(#sia-spark-fill)"/>
+  <path d="M47 13C47.5 16 49.5 18 52.5 18.5C49.5 19 47.5 21 47 24C46.5 21 44.5 19 41.5 18.5C44.5 18 46.5 16 47 13Z" fill="#FFFFFF" fill-opacity="0.9"/>
+</svg>

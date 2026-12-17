@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { playFeedbackSound } from "./feedback-sounds.js";
 import {
   feedbackDefaults,
   feedbackOf,
@@ -46,22 +47,6 @@ const localVibration = {
   "out-of-stock": [75, 55, 75],
   billing: [45, 50, 75],
 };
-const tones = {
-  success: [550, 740],
-  information: [530],
-  warning: [440, 390],
-  error: [330, 275],
-  critical: [365, 290, 365],
-  "product-added": [720],
-  "favourite-added": [800],
-  "qr-created": [610, 825],
-  "qr-scan": [850, 1010],
-  "shopping-request": [660, 520, 660],
-  payment: [520, 695, 825],
-  "low-stock": [460, 410],
-  "out-of-stock": [345, 275],
-  billing: [495, 620, 810],
-};
 let context,
   last = 0;
 const isSpeaking = () =>
@@ -86,11 +71,11 @@ export function installFeedbackUnlock() {
     context = null;
     void audio?.close().catch(() => {});
   };
-  for (const event of ["pointerdown", "keydown"])
+  for (const event of ["click", "keydown"])
     window.addEventListener(event, unlock, { passive: true });
   window.addEventListener("pagehide", close);
   return () => {
-    for (const event of ["pointerdown", "keydown"])
+    for (const event of ["click", "keydown"])
       window.removeEventListener(event, unlock);
     window.removeEventListener("pagehide", close);
     close();
@@ -98,29 +83,7 @@ export function installFeedbackUnlock() {
 }
 function play(profile, volume) {
   if (context?.state !== "running" || isSpeaking() || !volume) return;
-  const now = context.currentTime;
-  for (const [index, frequency] of (
-    tones[profile] || tones.information
-  ).entries()) {
-    const at = now + index * 0.105,
-      osc = context.createOscillator(),
-      gain = context.createGain();
-    osc.type = "sine";
-    osc.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(
-      Math.max(0.001, (0.12 * volume) / 100),
-      at + 0.015,
-    );
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.105);
-    osc.connect(gain).connect(context.destination);
-    osc.onended = () => {
-      osc.disconnect();
-      gain.disconnect();
-    };
-    osc.start(at);
-    osc.stop(at + 0.11);
-  }
+  playFeedbackSound(context, profile, volume);
 }
 export function emitFeedback(
   profile,
@@ -151,7 +114,7 @@ export function emitFeedback(
     document.hidden
   ) {
     try {
-      new Notification("SmartMart 360", {
+      new Notification(document.documentElement.dataset.defaultStoreName || "Surya General Store", {
         body: "An update is available in the staff notification center.",
         tag: dedupe || profile,
       });

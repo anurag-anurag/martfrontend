@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { motion,useReducedMotion } from 'framer-motion';
 import { Accessibility,Bell,ChevronDown,LockKeyhole,MessageCircle,Save,ShoppingBag,Store } from 'lucide-react';
 import { parameters,send } from '../../services/api.js';
-import { Field,useAction,useAdmin } from '../../components/ui/index.jsx';
+import { Field,useAction,useAdmin,Select } from '../../components/ui/index.jsx';
 import { Data,Page,Panel } from '../../components/admin/shared.jsx';
 import { CustomerShopping,LoginSettings,SettingSwitch } from './customer-shopping.jsx';
 import { BrandingPage } from './branding.jsx';
@@ -77,8 +77,8 @@ function Preferences({data,type}) {
   const selectedProduct=useAdmin('hero-product','/admin/products/item/'+settings.heroProduct,catalogueCard&&!!settings.heroProduct);
   const set=(key,value)=>setChanges(current=>({...current,[key]:value}));
   const fields=catalogueCard?catalogue:accessibility;
-  const select=(key,label,options)=> <Field label={label}><select value={settings[key]} onChange={event=>set(key,typeof settings[key]==='number'?Number(event.target.value):event.target.value)}>
-    {options.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></Field>;
+  const select=(key,label,options)=> <Field label={label}><Select value={settings[key]} onChange={event=>set(key,typeof settings[key]==='number'?Number(event.target.value):event.target.value)}>
+    {options.map(([id,label])=><option key={id} value={id}>{label}</option>)}</Select></Field>;
   const range=(key,label,min,max,step)=> <Field label={label+' · '+settings[key]} type="range" className="accent-[var(--accent)]" min={min} max={max} step={step} value={settings[key]} onChange={event=>set(key,Number(event.target.value))}/>;
   const relevant=[...fields.map(([key])=>key),...(catalogueCard?['heroProduct','stockDisplay','cardSize','columns','slideshowMs','requestExpirationMinutes']:['theme','language','animationIntensity','inactivityMinutes','voiceSpeed','voiceVolume'])];
   return <form className="grid gap-3" onSubmit={async event=>{
@@ -100,7 +100,7 @@ function Preferences({data,type}) {
       </>:<>{select('theme','Default theme',[['system','Follow device'],['dark','Royal Obsidian'],['light','Ivory Luxe']])}
         {select('language','Default language',[['en','English'],['hi','हिन्दी']])}
         {range('voiceSpeed','Voice speed',.6,1.6,.1)}{range('voiceVolume','Voice volume (%)',0,100,1)}
-        {range('animationIntensity','Animation intensity (%)',0,100,5)}{range('inactivityMinutes','Customer inactivity timeout (minutes)',1,30,1)}
+        {range('animationIntensity','Animation intensity (%)',0,100,5)}{range('inactivityMinutes','Customer inactivity timeout (minutes · 0 = never)',0,30,1)}
       </>}
       </div>
     </Panel>

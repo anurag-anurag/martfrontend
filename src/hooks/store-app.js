@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
-const compactQuery = '(max-width: 1024px), (max-width: 1600px) and (pointer: coarse), (max-width: 1600px) and (hover: none) and (any-pointer: coarse)';
+const compactQuery = '(max-width: 1024px), (max-width: 1180px) and (pointer: coarse)';
 const compact = () => window.matchMedia(compactQuery).matches;
 function subscribe(callback) {
   const media = window.matchMedia(compactQuery);
@@ -37,34 +37,58 @@ export function useAppViewport() {
 export function useStoreNavigation(enabled, depth, dismiss) {
   const location = useLocation();
   const navigate = useNavigate();
-  const navigationType = useNavigationType();
   const requested = new URLSearchParams(location.search).get('view');
   const view = requested==='categories'||enabled&&requested==='search'?requested:'home';
-  const previousLocation = useRef(location.key);
-  const pendingPop = useRef(false);
+  const pushedDepth = useRef(0);
+  const suppressPop = useRef(0);
+  const depthRef = useRef(depth);
+  const dismissRef = useRef(dismiss);
   const positions = useRef({});
   const restoring = useRef(false);
 
+  depthRef.current = depth;
+  dismissRef.current = dismiss;
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onPopState = (event) => {
+      if (suppressPop.current > 0) {
+        suppressPop.current -= 1;
+        return;
+      }
+      const nextLayer = Math.max(0, Number(event.state?.__storeLayer) || 0);
+      pushedDepth.current = nextLayer;
+      if (depthRef.current > nextLayer) {
+        dismissRef.current?.();
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [enabled]);
+
   useLayoutEffect(() => {
-    const changed = previousLocation.current !== location.key;
-    previousLocation.current = location.key;
-    if (!enabled) return;
-    const level = location.state?.storeLayer || 0;
-    const closedFromApp = changed && pendingPop.current;
-    if (changed) pendingPop.current = false;
-    if (pendingPop.current) return;
-    if (!closedFromApp && changed && navigationType === 'POP' && level < depth) {
-      dismiss();
+    if (!enabled) {
+      if (pushedDepth.current > 0) {
+        const delta = pushedDepth.current;
+        pushedDepth.current = 0;
+        suppressPop.current += delta;
+        window.history.go(-delta);
+      }
       return;
     }
-    if (depth > level) {
-      navigate(location.pathname + location.search, { state: { ...location.state, storeLayer: depth }, preventScrollReset: true });
+    while (depth > pushedDepth.current) {
+      const nextLayer = pushedDepth.current + 1;
+      const baseState = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+      window.history.pushState({ ...baseState, __storeLayer: nextLayer }, '', window.location.href);
+      pushedDepth.current = nextLayer;
     }
-    if (depth < level) {
-      pendingPop.current = true;
-      navigate(depth - level);
+    if (depth < pushedDepth.current) {
+      const delta = pushedDepth.current - depth;
+      pushedDepth.current = depth;
+      suppressPop.current += delta;
+      window.history.go(-delta);
     }
-  }, [enabled, depth, dismiss, location, navigate, navigationType]);
+  }, [enabled, depth]);
 
   useLayoutEffect(() => {
     if (!enabled) return;

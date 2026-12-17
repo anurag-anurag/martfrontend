@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pencil,Plus,Search } from 'lucide-react';
 import { send } from '../../services/api.js';
-import { Field,useAction,useAdmin } from '../../components/ui/index.jsx';
+import { Field,useAction,useAdmin,Select } from '../../components/ui/index.jsx';
 import { PasswordField } from '../../components/common/auth-shell.jsx';
 import { Data,ModalForm,Page,Panel,Table,status } from '../../components/admin/shared.jsx';
 
@@ -30,14 +30,14 @@ function StaffForm({ row,onClose }) {
   const action=useAction();
   const [role,setRole]=useState(row.role||'Admin');
   const [grants,setGrants]=useState(permissionsFor({...row,role:row.role||'Admin'}));
-  return <ModalForm title={row._id?'Edit staff account':'Create a staff account'} onClose={onClose} onSubmit={values=>{
+  return <ModalForm fullscreenMobile subtitle={row._id ? row.email : 'Team permissions'} title={row._id?'Edit staff account':'Create a staff account'} onClose={onClose} onSubmit={values=>{
     const payload={name:values.name,email:values.email,role,permissions:{reports:role==='Admin'&&grants.reports,returns:role==='Cashier'&&grants.returns},...(values.password&&{password:values.password})};
     return action(()=>send('/admin/users'+(row._id?'/'+row._id:''),payload,row._id?'PUT':'POST'),row._id?'Staff account updated':'Staff account created');
   }}>
-    <Field label="Full name" name="name" defaultValue={row.name} required/>
-    <Field label="Email" name="email" defaultValue={row.email} required type="email"/>
-    <PasswordField label={row._id?'New password (optional)':'Password (at least 12 characters)'} name="password" minLength={12} required={!row._id} autoComplete="new-password"/>
-    <Field label="Role"><select value={role} onChange={event=>setRole(event.target.value)}><option>Admin</option><option>Cashier</option><option>Inventory Manager</option></select></Field>
+    <Field placeholder="Priya Sharma" label="Full name" name="name" defaultValue={row.name} required/>
+    <Field placeholder="staff@example.com" label="Email" name="email" defaultValue={row.email} required type="email"/>
+    <PasswordField placeholder="Use at least 12 characters" label={row._id?'New password (optional)':'Password (at least 12 characters)'} name="password" minLength={12} required={!row._id} autoComplete="new-password"/>
+    <Field label="Role"><Select value={role} onChange={event=>setRole(event.target.value)}><option>Admin</option><option>Cashier</option><option>Inventory Manager</option></Select></Field>
     {role==='Admin' && <label><input type="checkbox" checked={grants.reports} onChange={event=>setGrants({...grants,reports:event.target.checked})}/> Allow financial reports</label>}
     {role==='Cashier' && <label><input type="checkbox" checked={grants.returns} onChange={event=>setGrants({...grants,returns:event.target.checked})}/> Allow returns and refunds</label>}
   </ModalForm>;

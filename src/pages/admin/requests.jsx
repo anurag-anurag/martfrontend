@@ -1,10 +1,10 @@
 import { maskedMobile,requestLabels } from '../../../Shared/shopping.mjs';
 import { useState } from 'react';
 import { Link,useSearchParams } from 'react-router-dom';
-import { Eye,QrCode,Receipt } from 'lucide-react';
+import { Eye,ScanLine,Receipt } from 'lucide-react';
 import { parameters,price,qty,send } from '../../services/api.js';
-import { Dialog,Field,Pager,useAction,useAdmin } from '../../components/ui/index.jsx';
-import { Data,Page,Panel,Table,status,timestamp } from '../../components/admin/shared.jsx';
+import { Dialog,Field,Pager,useAction,useAdmin,Select } from '../../components/ui/index.jsx';
+import { Data,Page,Panel,Table,status,timestamp,useCompactAdmin } from '../../components/admin/shared.jsx';
 
 const active=['pending','retrieved','processing'];
 const states=[...active,'completed','cancelled','expired'];
@@ -21,9 +21,10 @@ export function RequestsPage({store}) {
   const format=(value,currency=store.currency)=>value===undefined?'—':price(value,currency);
   const pos=code=>'/admin/pos?reference='+encodeURIComponent(code);
   const qrEnabled=store.experience.mode==='shopping'&&store.experience.shoppingBag&&store.experience.qrCheckout;
-  return <Page title="Shopping requests" actions={<><Link className="secondary" to="/admin/pos"><Receipt size={17}/>Open POS</Link>{qrEnabled&&<Link className="secondary" to="/admin/pos?tool=qr"><QrCode size={17}/>Scan QR</Link>}</>}>
-    <Panel title="Request history" aside={<div className="flex flex-wrap items-end gap-2"><Field label="Reference, name or mobile" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} maxLength={120}/>
-      <Field label="Status"><select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">All statuses</option>{states.map(state=><option key={state} value={state}>{requestLabels[state]}</option>)}</select></Field></div>}>
+  const compact = useCompactAdmin();
+  return <Page title="Shopping requests" actions={<><Link className="secondary" to="/admin/pos"><Receipt size={17}/>Open POS</Link>{qrEnabled&&<Link className="secondary" to="/admin/pos?tool=pass-barcode"><ScanLine size={17}/>Scan pass barcode</Link>}</>}>
+    <Panel title="Request history" aside={<div className="flex flex-wrap items-end gap-2"><Field placeholder="Priya Sharma or 9876543210" label="Reference, name or mobile" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} maxLength={120}/>
+      <Field label="Status"><Select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">All statuses</option>{states.map(state=><option key={state} value={state}>{requestLabels[state]}</option>)}</Select></Field></div>}>
       {reference&&(linked.isError||(linked.isSuccess&&!selected))&&<p className="form-error" role="alert">The linked request could not be found. <button className="text-button" onClick={()=>setParam({})}>Dismiss</button></p>}
       <Data query={query}>{data=><>{data.items.length?<ul className="admin-card-list md:grid-cols-2">
         {data.items.map(row=><li className="admin-record" key={row._id}>
@@ -37,11 +38,25 @@ export function RequestsPage({store}) {
         </li>)}
       </ul>:<p className="muted">No matching requests</p>}<Pager page={page} pages={Math.ceil(data.total/25)} onPage={setPage}/></>}</Data>
     </Panel>
-    {selected&&<Dialog title="Shopping request details" wide fixedHeader className="admin-sheet" onClose={()=>{open('');setConfirm(false);setParam({});}}>
+    {selected&&<Dialog title="Shopping request details" wide fixedHeader fullscreenMobile={compact} className={compact?'admin-sheet':''} onClose={()=>{open('');setConfirm(false);setParam({});}}>
       <Data query={detail}>{row=><div className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><strong className="font-mono">{row.code}</strong>{status(requestLabels[row.status])}</div>
         <p className="text-sm"><strong>{row.contact?.name||'Guest'}</strong>{row.contact?.mobile&&<span className="ml-2 text-muted">{row.contact.mobile}</span>}</p>
-        <Table rows={row.items} columns={[[ 'Product','name'],['Quantity',item=>qty(item.quantity)],['Quoted price',item=>format(item.quotedUnit,row.currency)],['Quoted total',item=>format(item.quotedTotal,row.currency)]]}/>
+        <Table rows={row.items} columns={[
+          ['Product',item=>(
+            <div className="flex items-center gap-2 min-w-0">
+              {item.variantImage && <img src={item.variantImage} alt="" className="size-9 shrink-0 rounded-lg border border-line bg-white object-contain p-0.5"/>}
+              <div className="min-w-0">
+                <strong className="block truncate">{item.name}</strong>
+                {(item.variantName||item.variant) && (
+                  <small className="block text-xs font-semibold text-accent-text">
+                    {item.variantName || item.variant}{item.variantSku ? ` · ${item.variantSku}` : ''}
+                  </small>
+                )}
+              </div>
+            </div>
+          )],
+          ['Quantity',item=>qty(item.quantity)],['Quoted price',item=>format(item.quotedUnit,row.currency)],['Quoted total',item=>format(item.quotedTotal,row.currency)]]}/>
         <dl className="grid gap-1 rounded-xl bg-soft p-3 text-sm">
           {[['Created',row.createdAt],['Retrieved',row.retrievedAt],['Processing',row.processedAt],['Completed',row.completedAt],['Cancelled',row.cancelledAt],['Expiry',row.expiresAt]]
             .filter(([,value])=>value).map(([label,value])=><div className="flex justify-between gap-4" key={label}><dt>{label}</dt><dd>{timestamp(value)}</dd></div>)}
@@ -58,3 +73,4 @@ export function RequestsPage({store}) {
     </Dialog>}
   </Page>;
 }
+

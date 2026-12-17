@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { Download,ExternalLink,LoaderCircle,Plus,QrCode,Save,Settings,ShieldCheck,ShoppingBag } from 'lucide-react';
 import { milli,paise,parameters,price,qty,send } from "../../services/api.js";
-import { Field,useAction,useAdmin } from "../../components/ui/index.jsx";
+import { Field,useAction,useAdmin,Select } from "../../components/ui/index.jsx";
 import { Data,FormSection,ModalForm,Page,Panel,PhotoInput,Table,day,timestamp,today } from "../../components/admin/shared.jsx";
 import { StartupPreviewButton } from '../../components/common/startup-preview.jsx';
 import { SettingSwitch } from './customer-shopping.jsx';
@@ -51,6 +51,14 @@ function AccessCodes() {
 function StoreForm({ row }) {
   const [images,setImages] = useState(row.logo ? [row.logo] : []);
   const [name,setName] = useState(row.name);
+  const [unitPricing,setUnitPricing] = useState({
+    multiUnitSelling: row.unitPricing?.multiUnitSelling ?? true,
+    autoPackConversion: row.unitPricing?.autoPackConversion ?? true,
+    autoQuantityOffers: row.unitPricing?.autoQuantityOffers ?? true,
+    showPackSavings: row.unitPricing?.showPackSavings ?? true,
+    showOfferSuggestions: row.unitPricing?.showOfferSuggestions ?? true,
+    customerUnitSelection: row.unitPricing?.customerUnitSelection ?? true,
+  });
   const action = useAction();
   const [busy,setBusy] = useState(false);
   return <form className="grid gap-4" onSubmit={async event => {
@@ -59,13 +67,24 @@ function StoreForm({ row }) {
     try {await action(() => send('/admin/settings',{
       ...values,logo:images[0] || '',taxEnabled:values.taxEnabled === 'on',kioskMinutes:row.kioskMinutes,locale:row.locale,theme:row.theme,lowStockDefault:milli(values.lowStockDefault),
       expiryDays:Number(values.expiryDays),reorderMultiplier:Number(values.reorderMultiplier),alerts:{ stock:!!stock,expiry:!!expiry,supplier:!!supplier,daily:!!daily },
+      unitPricing,
     },'PUT'),'Store settings saved');} catch { /* Error is shown by the action. */ }
     finally {setBusy(false);}
   }}>
     <div className="admin-settings-panel grid min-w-0 gap-4 xl:grid-cols-2">
-    <Panel title="Shop identity" aside={<StartupPreviewButton settings={{...row,branding:{...row.branding,storeName:name,storeLogo:images[0]||''}}}/>}><div className="grid gap-4"><Field label="Shop name" name="name" required value={name} onChange={event=>setName(event.target.value)}/><Field label="Address"><textarea name="address" defaultValue={row.address}/></Field><Field label="Phone" name="phone" defaultValue={row.phone}/><PhotoInput images={images} onChange={setImages}/></div></Panel>
-    <Panel title="Billing and tax"><div className="grid gap-3"><Field label="Currency"><select name="currency" defaultValue={row.currency}>{['INR','USD','EUR','GBP'].map(key => <option key={key}>{key}</option>)}</select></Field><SettingSwitch label="Enable GST calculation" name="taxEnabled" defaultChecked={row.taxEnabled}/><Field label="GSTIN / Tax ID" name="taxId" defaultValue={row.taxId}/><Field label="Invoice prefix" name="invoicePrefix" required defaultValue={row.invoicePrefix}/><Field label="Invoice footer" name="invoiceFooter" defaultValue={row.invoiceFooter}/></div></Panel>
-    <Panel title="Inventory and alerts"><div className="grid gap-3"><Field label="Default low-stock threshold" type="number" name="lowStockDefault" min="0" step=".001" required defaultValue={qty(row.lowStockDefault)}/><Field label="Warn before expiry (days)" type="number" name="expiryDays" min="0" max="365" required defaultValue={row.expiryDays}/><Field label="Reorder target × threshold" type="number" name="reorderMultiplier" min="1" max="10" required defaultValue={row.reorderMultiplier}/><div className="divide-y divide-line">{[['stock','Stock alerts'],['expiry','Expiry alerts'],['supplier','Supplier reminders'],['daily','Daily summaries']].map(([key,label]) => <SettingSwitch key={key} {...{label}} name={key} defaultChecked={row.alerts[key]}/>)}</div></div></Panel>
+    <Panel title="Shop identity" aside={<StartupPreviewButton settings={{...row,branding:{...row.branding,storeName:name,storeLogo:images[0]||''}}}/>}><div className="grid gap-4"><Field placeholder="Surya General Store" label="Shop name" name="name" required value={name} onChange={event=>setName(event.target.value)}/><Field label="Address"><textarea placeholder="12 Market Road, Lucknow, 226001" name="address" defaultValue={row.address}/></Field><Field placeholder="9876543210" label="Phone" name="phone" defaultValue={row.phone}/><PhotoInput images={images} onChange={setImages}/></div></Panel>
+    <Panel title="Billing and tax"><div className="grid gap-3"><Field label="Currency"><Select name="currency" defaultValue={row.currency}>{['INR','USD','EUR','GBP'].map(key => <option key={key}>{key}</option>)}</Select></Field><SettingSwitch label="Enable GST calculation" name="taxEnabled" defaultChecked={row.taxEnabled}/><Field placeholder="09ABCDE1234F1Z5" label="GSTIN / Tax ID" name="taxId" defaultValue={row.taxId}/><Field placeholder="SGS" label="Invoice prefix" name="invoicePrefix" required defaultValue={row.invoicePrefix}/><Field placeholder="Thank you for shopping with us!" label="Invoice footer" name="invoiceFooter" defaultValue={row.invoiceFooter}/></div></Panel>
+    <Panel title="Inventory and alerts"><div className="grid gap-3"><Field placeholder="5" label="Default low-stock threshold" type="number" name="lowStockDefault" min="0" step=".001" required defaultValue={qty(row.lowStockDefault)}/><Field placeholder="30" label="Warn before expiry (days)" type="number" name="expiryDays" min="0" max="365" required defaultValue={row.expiryDays}/><Field placeholder="2" label="Reorder target × threshold" type="number" name="reorderMultiplier" min="1" max="10" required defaultValue={row.reorderMultiplier}/><div className="divide-y divide-line">{[['stock','Stock alerts'],['expiry','Expiry alerts'],['supplier','Supplier reminders'],['daily','Daily summaries']].map(([key,label]) => <SettingSwitch key={key} {...{label}} name={key} defaultChecked={row.alerts[key]}/>)}</div></div></Panel>
+    <Panel title="Multi-unit selling &amp; pricing defaults"><div className="divide-y divide-line">
+      {[
+        ['multiUnitSelling','Enable multi-unit selling','Allow configured pack units such as Mala, Box, or Strip across store and POS.'],
+        ['autoPackConversion','Enable automatic pack conversion','Automatically apply pack pricing to equivalent loose piece quantities when enabled on a product.'],
+        ['autoQuantityOffers','Enable automatic quantity offers','Apply repeatable bundle and tiered quantity discounts automatically.'],
+        ['showPackSavings','Show pack savings to customers','Display customer savings and strike-through comparisons on pack units.'],
+        ['showOfferSuggestions','Show quantity offer suggestions','Display stock-verified offer hints such as Buy 2 for ₹16 or Buy full pack.'],
+        ['customerUnitSelection','Enable customer selling-unit selection','Allow shoppers to choose selling units on product cards and detail views.'],
+      ].map(([key,label,description])=><SettingSwitch key={key} label={label} description={description} checked={unitPricing[key]} onChange={checked=>setUnitPricing(prev=>({...prev,[key]:checked}))}/>)}
+    </div></Panel>
     </div>
     <FormSection title="Backup and restore"><p className="muted">Back up the database and uploaded photos together from the server using a restricted account.</p><a className="text-button w-fit" href="https://www.mongodb.com/docs/database-tools/mongodump/" target="_blank" rel="noreferrer">MongoDB backup reference <ExternalLink size={15}/></a></FormSection>
     <div className="flex flex-wrap items-center gap-2.5"><button className="primary" disabled={busy}><Save size={17}/> {busy?'Saving…':'Save settings'}</button></div>
@@ -77,9 +96,9 @@ export function Expenses({ store }) {
   const [edit,setEdit] = useState(false);
   const query = useAdmin('expenses','/admin/expenses?' + parameters(range));
   return <Page title="Expenses" description="Record operating costs and include them in profit and loss." actions={<button className="primary" onClick={() => setEdit(true)}><Plus size={17}/> Record expense</button>}>
-    <Panel title="Operating expenses" aside={<div className="flex flex-wrap items-center gap-2.5"><Field label="From" type="date" value={range.from} onChange={event => setRange({...range,from:event.target.value})}/><Field label="To" type="date" value={range.to} onChange={event => setRange({...range,to:event.target.value})}/></div>}>
+    <Panel title="Operating expenses" aside={<div className="flex flex-wrap items-center gap-2.5"><Field hint="1 Dec 2026" label="From" type="date" value={range.from} onChange={event => setRange({...range,from:event.target.value})}/><Field hint="10 Dec 2026" label="To" type="date" value={range.to} onChange={event => setRange({...range,to:event.target.value})}/></div>}>
     <Data query={query}>{rows => <><p className="purchase-summary">Total <strong>{price(rows.reduce((sum,row) => sum+row.amount,0),store.currency)}</strong></p><Table rows={rows} columns={[['Date',row => day(row.date)],['Description','description'],['Category','category'],['Method','method'],['Amount',row => price(row.amount,store.currency)]]}/></>}</Data></Panel>
-    {edit && <ModalForm title="Record operating expense" onClose={() => setEdit(false)} onSubmit={values => action(() => send('/admin/expenses',{...values,amount:paise(values.amount)}),'Expense recorded')}><Field label="Description" name="description" required/><Field label="Category" name="category" required/><div className="grid gap-3 sm:grid-cols-2"><Field label="Amount" name="amount" type="number" step=".01" min=".01" required/><Field label="Date" name="date" type="date" defaultValue={today()} required/><Field label="Method"><select name="method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></select></Field></div></ModalForm>}
+    {edit && <ModalForm fullscreenMobile subtitle="Operating expense entry" title="Record operating expense" onClose={() => setEdit(false)} onSubmit={values => action(() => send('/admin/expenses',{...values,amount:paise(values.amount)}),'Expense recorded')}><Field placeholder="Monthly shop rent" label="Description" name="description" required/><Field placeholder="Rent" label="Category" name="category" required/><div className="grid gap-3 sm:grid-cols-2"><Field placeholder="2500.00" label="Amount" name="amount" type="number" step=".01" min=".01" required/><Field hint="10 Dec 2026" label="Date" name="date" type="date" defaultValue={today()} required/><Field label="Method"><Select name="method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></Select></Field></div></ModalForm>}
   </Page>;
 }
 export function Audit() {

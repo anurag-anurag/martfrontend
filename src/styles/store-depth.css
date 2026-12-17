@@ -1,0 +1,266 @@
+[data-store-3d] {
+  --depth-cream: #fff9ec;
+  --depth-petal: #f3e8f0;
+  --depth-gold: #a65f29;
+  --depth-light: #fffdf5;
+  --depth-edge: #d7c3b9;
+  --depth-shadow: #46304418;
+  --depth-subtle: #f2e6d8;
+  --depth-stage-light: #ffdf9f;
+  --depth-stage-mid: #e8c0a1;
+  --depth-stage-shadow: #c89da7;
+  --depth-gridline: #8e5d691e;
+  --depth-shine: #fff7e5aa;
+  --depth-ink: #301e35;
+  --depth-hero-gradient: radial-gradient(ellipse at 80% 22%, #fff5dc, transparent 45%), linear-gradient(130deg, #fffbf1, #f0e0e6 57%, #e4bd9f);
+  --depth-surface: linear-gradient(145deg, #fffefa 0%, #fcf5ee 65%, #eee2eb 100%);
+  --depth-shadow-small: 0 2px 0 var(--depth-edge), 0 5px 12px var(--depth-shadow);
+  --depth-shadow-large: 0 4px 0 var(--depth-edge), 0 14px 30px var(--depth-shadow);
+  background: radial-gradient(ellipse at top, var(--depth-cream), transparent 26rem), var(--surface);
+}
+
+.dark [data-store-3d] {
+  --depth-cream: #281d30;
+  --depth-petal: #2e2237;
+  --depth-gold: #f2c288;
+  --depth-light: #ffffff1c;
+  --depth-edge: #100b18;
+  --depth-shadow: #07050965;
+  --depth-subtle: #211729;
+  --depth-stage-light: #946347;
+  --depth-stage-mid: #4f3149;
+  --depth-stage-shadow: #262034;
+  --depth-gridline: #f4c28b30;
+  --depth-shine: #ffdfaa65;
+  --depth-ink: #fff2df;
+  --depth-hero-gradient: radial-gradient(ellipse at 85% 24%, #734955, transparent 55%), linear-gradient(137deg, #1d1429, #3a253c 60%, #4d303c);
+  --depth-surface: linear-gradient(145deg, #332a40 0%, #251e33 62%, #20192d 100%);
+}
+
+:root:not(.dark) .kiosk[data-store-3d] .kiosk-header,
+.kiosk[data-store-3d] .kiosk-header {
+  background: var(--depth-surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 0 var(--depth-edge), 0 8px 22px var(--depth-shadow);
+}
+
+.kiosk[data-store-3d] .kiosk-header::after {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--depth-gold), transparent);
+  opacity: .44;
+}
+
+[data-store-3d] :is(.brand-mark, .golden-sun) { filter: drop-shadow(0 4px 4px var(--depth-shadow)); }
+
+[data-store-3d] :is(.search, .store-search-launch, input:not([type=checkbox],[type=radio],[type=range]), textarea) {
+  box-shadow: inset 0 2px 4px var(--depth-shadow), 0 1px 0 var(--depth-light);
+}
+
+[data-store-3d] .search input { box-shadow: none; }
+
+[data-store-3d] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); opacity: 0.62; font-weight: 400; }
+
+[data-store-3d] .search:focus-within {
+  border-color: var(--accent);
+  box-shadow: inset 0 2px 4px var(--depth-shadow), 0 0 0 2px var(--tint);
+}
+
+:root:not(.dark) .kiosk[data-store-3d] .showroom-hero,
+.kiosk[data-store-3d] .showroom-hero {
+  isolation: isolate;
+  background: var(--depth-hero-gradient);
+  color: var(--depth-ink);
+  border: 1px solid var(--depth-light);
+  box-shadow: var(--depth-shadow-large), inset 0 1px 0 var(--depth-shine);
+}
+
+.kiosk[data-store-3d] .showroom-hero::before {
+  content: '';
+  position: absolute;
+  inset: auto -5% -48% 32%;
+  height: 87%;
+  z-index: -1;
+  pointer-events: none;
+  transform: perspective(380px) rotateX(53deg);
+  transform-origin: center bottom;
+  background: repeating-linear-gradient(90deg, var(--depth-gridline) 0 1px, transparent 1px 38px), repeating-linear-gradient(0deg, var(--depth-gridline) 0 1px, transparent 1px 38px);
+  mask-image: radial-gradient(ellipse, #000 26%, transparent 72%);
+}
+
+.kiosk[data-store-3d] .showroom-hero h1 {
+  text-shadow: 0 1px 0 var(--depth-shine), 0 3px 9px var(--depth-shadow);
+}
+
+.kiosk[data-store-3d] .showroom-hero h1 em { color: var(--depth-gold); }
+.kiosk[data-store-3d] .showroom-hero p { color: inherit; opacity: .88; }
+
+[data-store-3d] .showroom-vignette {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 42%, var(--depth-stage-light) 0%, var(--depth-stage-mid) 45%, var(--depth-stage-shadow) 100%);
+  border: 1px solid var(--depth-light);
+  border-radius: clamp(.9rem, 2.1vw, 1.6rem);
+  box-shadow: inset 0 1px 0 var(--depth-shine), inset 0 -12px 23px var(--depth-shadow), var(--depth-shadow-small);
+}
+
+[data-store-3d] .showroom-vignette::before {
+  content: '';
+  position: absolute;
+  inset: 12% 18% 16%;
+  border: 1px solid var(--depth-shine);
+  border-radius: 50%;
+  transform: rotate(-23deg);
+  opacity: .55;
+  pointer-events: none;
+}
+
+[data-store-3d] .showroom-vignette::after {
+  content: '';
+  position: absolute;
+  inset: auto 4% 4% 4%;
+  height: 28%;
+  background: radial-gradient(ellipse, var(--depth-shadow), transparent 70%);
+  transform: scaleY(.53);
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-store-3d] .showroom-poster {
+  position: absolute;
+  inset: 5%;
+  background: center / contain no-repeat url('/media/hero-grocery-light.webp');
+  filter: drop-shadow(0 7px 10px var(--depth-shadow));
+}
+
+.dark [data-store-3d] .showroom-poster { background-image: url('/media/hero-grocery-dark.webp'); }
+[data-store-3d] .showroom-vignette[data-scene-ready] .showroom-poster { visibility: hidden; }
+[data-store-3d] .showroom-scene { position: absolute; inset: 0; }
+
+[data-store-3d] .showroom-hero-photo {
+  box-shadow: var(--depth-shadow-large), inset 0 1px 0 var(--depth-shine);
+  border-color: var(--depth-light);
+}
+
+[data-store-3d] :is(.section-head h2, .auth-visual h1, .dialog-heading h2) {
+  text-shadow: 0 1px 0 var(--depth-light), 0 3px 6px var(--depth-shadow);
+}
+
+[data-store-3d] :is(.section-link) {
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--depth-surface);
+  padding-inline: .65rem;
+  box-shadow: var(--depth-shadow-small);
+}
+
+.kiosk .category-group-link {
+  min-height: auto;
+  padding: .15rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.kiosk[data-store-3d] .category-card,
+[data-store-3d] :is(.detail-related-card, .empty, .failure, .skeleton-card, .skeleton-row, .cart-row, .pass-reference-row) {
+  border-color: var(--border);
+  background: var(--depth-surface);
+  box-shadow: var(--depth-shadow-small), inset 0 1px 0 var(--depth-light);
+}
+
+.kiosk[data-store-3d][data-motion] :is(.category-card:hover,.category-card.active) {
+  animation: none;
+  border-color: var(--accent);
+  background: var(--depth-surface);
+}
+
+.kiosk[data-store-3d] .category-card.active { box-shadow: inset 0 0 0 1px var(--accent), var(--depth-shadow-small); }
+
+[data-store-3d] :is(.showroom-card-body, .detail-related-name, .category-card strong) { color: var(--ink); }
+:root:not(.dark) .kiosk[data-store-3d] .showroom-card-body,
+.kiosk[data-store-3d] .showroom-card .showroom-card-body {
+  background: var(--depth-surface);
+  border-top: 1px solid var(--depth-light);
+}
+
+[data-store-3d] :is(.showroom-image, .category-thumb, .detail-related-card img, .skeleton-media) {
+  box-shadow: inset 0 -5px 12px var(--depth-shadow), inset 0 1px 0 var(--depth-light);
+}
+
+[data-store-3d] :is(.skeleton-line, .skeleton-media) {
+  background: linear-gradient(160deg, var(--card), var(--depth-petal));
+}
+
+[data-store-3d] :is(.primary, .secondary, .showroom-cta, .card-photo-add, .bag-button, .pills button) {
+  box-shadow: var(--depth-shadow-small), inset 0 1px 0 var(--depth-light);
+}
+
+[data-store-3d] :is(.favourite,.header-icon,.pass-action,.dialog-heading .icon-button) {
+  box-shadow: inset 0 1px 0 var(--depth-light), 0 2px 4px var(--depth-shadow);
+}
+
+[data-store-3d] :is(button,a):active:not(:disabled) { box-shadow: inset 0 2px 5px var(--depth-shadow); }
+
+[data-store-3d] :is(.primary, .secondary, .header-icon, .favourite):disabled { box-shadow: none; }
+
+[data-store-3d] :is(.dialog:not(.startup-preview), .suggestions, .auth-fields) {
+  background: var(--depth-surface);
+  box-shadow: var(--depth-shadow-large), inset 0 1px 0 var(--depth-light);
+}
+
+[data-store-3d] :is(.dialog-heading, .store-footer, .store-app-nav) {
+  background: var(--depth-surface);
+  box-shadow: inset 0 1px 0 var(--depth-light);
+}
+
+[data-store-3d] .store-app-nav { box-shadow: 0 -4px 22px var(--depth-shadow), inset 0 1px 0 var(--depth-light); }
+[data-store-3d] .store-footer { border-top-color: var(--depth-edge); }
+
+.auth-layout[data-store-3d] .auth-visual {
+  background: radial-gradient(ellipse at 85% 24%, #734955, transparent 55%), linear-gradient(137deg, #1d1429, #3a253c 60%, #4d303c);
+  color: #f5efe7;
+  box-shadow: inset -1px 0 0 var(--depth-light);
+}
+
+.auth-layout[data-store-3d] .auth-visual :is(.auth-copy,.auth-back) { color: inherit; }
+.auth-layout[data-store-3d] .auth-visual .auth-kicker { color: #f2c288; }
+.auth-layout[data-store-3d] .auth-fields { backdrop-filter: none; }
+
+.auth-layout[data-store-3d] .auth-visual::before {
+  content: '';
+  position: absolute;
+  inset: auto -10% -23% 12%;
+  height: 65%;
+  background: radial-gradient(ellipse, var(--depth-stage-mid), transparent 68%);
+  transform: perspective(380px) rotateX(52deg);
+  pointer-events: none;
+}
+
+.store-auth-art { filter: drop-shadow(0 16px 17px var(--depth-shadow)); }
+
+@media (min-width: 900px) {
+  .kiosk[data-store-3d]:not([data-app-layout]) .showroom-hero { min-height: 23.5rem; }
+  .kiosk[data-store-3d]:not([data-app-layout]) .showroom-vignette { height: clamp(17rem, 26vw, 22rem); max-height: none; }
+  .kiosk[data-store-3d]:not([data-app-layout]) .category-thumb { aspect-ratio: 16/9; max-height: 11.5rem; }
+}
+
+@media (max-width: 639px) {
+  .kiosk[data-store-3d][data-app-layout] .showroom-hero { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); }
+  .kiosk[data-store-3d][data-app-layout] .showroom-vignette { height: clamp(6.3rem, 28vw, 9.3rem); }
+  [data-store-3d] .section-link { box-shadow: inset 0 1px 0 var(--depth-light); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-store-3d]:not([data-motion="off"],[data-quality="low"]) :is(.primary, .secondary, .card-photo-add, .pills button) {
+    transition: transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+  }
+  [data-store-3d]:not([data-motion="off"],[data-quality="low"]) :is(.primary, .secondary, .card-photo-add, .pills button):active:not(:disabled) {
+    transform: translateY(2px);
+  }
+}
+
+@media print {
+  .print-document :is(.pass-reference-row, .pass-item) { background: #fff; box-shadow: none; }
+}

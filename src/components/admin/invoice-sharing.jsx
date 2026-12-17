@@ -6,7 +6,7 @@ import { price } from '../../services/api.js';
 import { message } from '../../store/kiosk.js';
 import { Field } from '../ui/index.jsx';
 
-export const invoicePdfPath=id=>'/api/v1/admin/sales/'+id+'/invoice.pdf';
+export const invoicePdfPath=(id,version='')=>'/api/v1/admin/sales/'+id+'/invoice.pdf'+(version?'?v='+encodeURIComponent(version):'');
 
 export function InvoiceSharing({sale,paymentSuccess,children}) {
   const [number,setNumber]=useState('');
@@ -18,13 +18,16 @@ export function InvoiceSharing({sale,paymentSuccess,children}) {
   const stored=internationalMobile(sale.buyer?.mobile);
   const phone=stored||internationalMobile(number);
   const customer=sale.buyer?.name||'Walk-in Customer';
-  const paid=sale.payments.filter(row=>row.type==='sale'&&row.method!=='credit').reduce((total,row)=>total+row.amount,0);
-  const amount=price(paid,sale.invoice.currency);
+  const salePaid=sale.payments.filter(row=>row.type==='sale'&&row.method!=='credit').reduce((total,row)=>total+row.amount,0);
+  const credit=sale.payments.filter(row=>row.type==='sale'&&row.method==='credit').reduce((total,row)=>total+row.amount,0);
+  const adjustedPaid=sale.revisions?.length?Math.max(0,sale.total-credit):salePaid;
+  const amount=price(adjustedPaid,sale.invoice.currency);
   const text=[
     'Hello '+customer+',','Thank you for shopping at '+sale.invoice.name+'!',
-    'Invoice: '+sale.number,'Total paid: '+amount,'Thank you for visiting.',
+    'Invoice: '+sale.number+(sale.revisions?.length?' (Updated)':''),'Total paid: '+amount,'Thank you for visiting.',
   ].join('\n\n');
   const chat=whatsappChatLink(phone,text);
+  const pdfVersion=sale.lastEditedAt||sale.revisions?.length||'';
 
   // Prepare the file before the click so the device share sheet retains user activation.
   useEffect(()=>{
@@ -32,7 +35,7 @@ export function InvoiceSharing({sale,paymentSuccess,children}) {
     const controller=new AbortController();
     async function load() {
       try{
-        const response=await fetch(invoicePdfPath(sale._id),{signal:controller.signal,credentials:'same-origin'});
+        const response=await fetch(invoicePdfPath(sale._id,pdfVersion),{signal:controller.signal,credentials:'same-origin'});
         if(!response.ok||!response.headers.get('Content-Type')?.includes('application/pdf'))throw new Error('PDF unavailable');
         const file=new File([await response.blob()],sale.number+'.pdf',{type:'application/pdf'});
         if(!controller.signal.aborted)setPdf(navigator.canShare({files:[file]})?{file}:{});
@@ -40,7 +43,7 @@ export function InvoiceSharing({sale,paymentSuccess,children}) {
     }
     void load();
     return ()=>controller.abort();
-  },[nativeShare,sale._id,sale.number]);
+  },[nativeShare,sale._id,sale.number,pdfVersion]);
 
   async function sharePdf() {
     if(!pdf?.file||!phone)return;
@@ -68,7 +71,7 @@ export function InvoiceSharing({sale,paymentSuccess,children}) {
       <div><dt className="text-muted">Total paid</dt><dd className="text-lg font-bold">{amount}</dd></div>
     </dl>
     {!stored&&<div className="grid max-w-sm gap-1">
-      <Field label="Customer WhatsApp mobile number" type="tel" autoComplete="off" maxLength={30} value={number} onChange={event=>setNumber(event.target.value)}/>
+      <Field placeholder="Enter WhatsApp mobile number" label="Customer WhatsApp mobile number" type="tel" autoComplete="off" maxLength={30} value={number} onChange={event=>setNumber(event.target.value)}/>
       <p className="text-xs text-muted">{number&&!phone?'Enter a valid Indian mobile number or a number with its international country code.':'Enter the recipient’s number to share this invoice.'}</p>
     </div>}
     <div className="flex flex-wrap items-center gap-2">

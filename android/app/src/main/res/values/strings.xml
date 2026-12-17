@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Surya General Store</string>
+    <string name="title_activity_main">Surya General Store</string>
+    <string name="package_name">com.anuragcodes.suryastore</string>
+    <string name="custom_url_scheme">com.anuragcodes.suryastore</string>
+</resources>

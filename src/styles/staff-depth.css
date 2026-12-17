@@ -1,0 +1,118 @@
+/* Keep the page pinned to the viewport. The individual shelves and tables own their scrolling. */
+html[data-portal],
+.kiosk[data-store-3d],
+.admin-app[data-store-3d] { overflow-x: clip; }
+
+.kiosk[data-store-3d] :is(.store-main, .category-sections, .category-products-group) { min-inline-size: 0; }
+.kiosk[data-store-3d] .category-sections { grid-template-columns: minmax(0, 1fr); }
+.kiosk[data-store-3d] :is(.showroom-grid, .category-grid, .detail-related-strip, .catalog-toolbar .pills),
+.admin-app[data-store-3d] :is(.table-scroll, .admin-settings-tabs, .admin-options-tabs) { scrollbar-width: none; }
+.kiosk[data-store-3d] :is(.showroom-grid, .category-grid, .detail-related-strip, .catalog-toolbar .pills)::-webkit-scrollbar:horizontal,
+.admin-app[data-store-3d] :is(.table-scroll, .admin-settings-tabs, .admin-options-tabs)::-webkit-scrollbar:horizontal { display: none; }
+
+.dark .kiosk[data-store-3d] .showroom-card .showroom-card-body {
+  background: linear-gradient(150deg, #342840, #221a2e 80%);
+  border-top-color: #f1ddff1c;
+}
+
+.dark .kiosk[data-store-3d] .showroom-card .card-price :is(strong,del) { text-shadow: 0 1px 3px #110b1a80; }
+.dark .kiosk[data-store-3d] .showroom-card .card-photo-add { box-shadow: inset 0 1px 0 #f2d9ff80, 0 3px 0 #422b66, 0 5px 10px #1c102965; }
+.dark .kiosk[data-store-3d] .showroom-card .card-photo-add:disabled { box-shadow: none; }
+.dark .kiosk[data-store-3d] .category-card { border-color: #463650; }
+.dark .kiosk[data-store-3d] .catalog-toolbar .pills button[aria-pressed="true"] { box-shadow: inset 0 1px 0 #e5c9ff31, 0 2px 0 #150d1c; }
+.dark .kiosk[data-store-3d] .kiosk-header { background: linear-gradient(122deg, #34283f, #211a2d 72%); }
+
+.admin-app[data-store-3d] :is(.sidebar,.admin-header,.admin-dock) {
+  background: var(--depth-surface);
+  box-shadow: inset 0 1px 0 var(--depth-light), 0 6px 18px var(--depth-shadow);
+}
+
+.admin-app[data-store-3d] .sidebar { border-inline-end-color: var(--depth-edge); }
+.admin-app[data-store-3d] .admin-dock { box-shadow: inset 0 1px 0 var(--depth-light), 0 -6px 18px var(--depth-shadow); }
+.admin-app[data-store-3d] .sidebar-brand {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: .75rem;
+}
+
+.admin-app[data-store-3d] .sidebar-group a.active,
+.admin-app[data-store-3d] .sidebar-disclosure[open] summary {
+  background: linear-gradient(145deg, var(--tint), var(--depth-petal));
+  box-shadow: inset 0 1px 0 var(--depth-light), inset 2px 0 var(--accent), 0 2px 4px var(--depth-shadow);
+  color: var(--accent-text);
+}
+
+.admin-app[data-store-3d] :is(.admin-panel, .metric, .admin-overview-metric, .admin-record, .experience-card) {
+  background: var(--depth-surface);
+  box-shadow: var(--depth-shadow-small), inset 0 1px 0 var(--depth-light);
+}
+
+.admin-app[data-store-3d] :is(.metric i, .admin-action-icon, .experience-icon, .staff-avatar b) {
+  border: 1px solid var(--depth-light);
+  box-shadow: inset 0 1px 0 var(--depth-light), 0 2px 3px var(--depth-shadow);
+}
+
+.admin-app[data-store-3d] :is(.admin-quick-actions a, .admin-form-section, .admin-product-menu) {
+  background: var(--depth-surface);
+  box-shadow: inset 0 1px 0 var(--depth-light), 0 2px 3px var(--depth-shadow);
+}
+
+.admin-app[data-store-3d] .admin-quick-actions a:hover { border-color: var(--accent); }
+.admin-app[data-store-3d] .admin-quick-actions a:first-child { background: var(--tint); }
+.admin-app[data-store-3d] .admin-sales-today {
+  position: relative;
+  isolation: isolate;
+  min-height: 7.75rem;
+  overflow: hidden;
+  background: var(--depth-hero-gradient);
+  box-shadow: var(--depth-shadow-large), inset 0 1px 0 var(--depth-light);
+}
+
+.admin-app[data-store-3d] .admin-sales-today :is(dt, dd) { max-inline-size: calc(100% - min(42%, 5rem)); }
+.admin-app[data-store-3d] .admin-sales-today dd { color: var(--depth-ink); }
+
+.staff-depth-emblem {
+  position: absolute;
+  inset: .16rem -.25rem .16rem auto;
+  inline-size: min(51%, 8.5rem);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.staff-depth-emblem canvas { display: block; width: 100%; height: 100%; }
+.staff-depth-emblem::before,
+.staff-depth-emblem::after {
+  content: '';
+  position: absolute;
+  left: 52%;
+  top: 50%;
+  inline-size: 55%;
+  aspect-ratio: 1;
+  border: 1px solid var(--depth-shine);
+  border-radius: 22%;
+  background: linear-gradient(150deg, var(--depth-stage-light), var(--depth-stage-shadow));
+  box-shadow: 3px 4px 0 var(--depth-edge), 0 8px 18px var(--depth-shadow);
+  transform: translate(-50%, -52%) rotate(-23deg) skew(-6deg, 8deg);
+}
+
+.staff-depth-emblem::after { transform: translate(-50%, -41%) rotate(-23deg) skew(-6deg, 8deg); opacity: .45; z-index: -1; }
+.staff-depth-emblem[data-rendered]::before, .staff-depth-emblem[data-rendered]::after { visibility: hidden; }
+
+.admin-app[data-store-3d] .data-table th { color: var(--ink); background: var(--depth-subtle); }
+.admin-app[data-store-3d] .data-table tbody tr:hover { background: var(--tint); }
+.admin-app[data-store-3d] .sku-field input { box-shadow: none; }
+.admin-app[data-store-3d] :is(.admin-page-head h1,.panel-heading h2,.metric strong) { text-shadow: 0 1px 0 var(--depth-light), 0 3px 7px var(--depth-shadow); }
+
+.staff-auth[data-store-3d] .staff-auth-preview { perspective: 650px; }
+.staff-auth[data-store-3d] .staff-auth-preview span {
+  background: var(--depth-surface);
+  color: var(--accent-text);
+  box-shadow: var(--depth-shadow-large), inset 0 1px 0 var(--depth-light);
+  transform: rotateX(11deg) rotateY(-12deg);
+}
+.staff-auth[data-store-3d] .staff-auth-preview span:nth-child(2) { transform: translateY(-.45rem) rotateX(11deg); }
+.staff-auth[data-store-3d] .staff-auth-preview span:last-child { transform: rotateX(11deg) rotateY(12deg); }
+
+@media print {
+  .admin-app[data-store-3d] :is(.admin-panel,.admin-record,.metric) { box-shadow: none; }
+  .staff-depth-emblem { display: none; }
+}

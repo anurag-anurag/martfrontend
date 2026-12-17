@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: blob:; script-src 'self' 'sha256-PdKdACty43fbyuqg+aYOwov1icA4YL2CBctNVs4VxpA='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: blob:; script-src 'self' 'sha256-PdKdACty43fbyuqg+aYOwov1icA4YL2CBctNVs4VxpA=' https://www.youtube.com https://s.ytimg.com; frame-src 'self' https://www.youtube-nocookie.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob: data:; object-src 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: SAMEORIGIN
@@ -7,3 +7,15 @@
 
 /startup/*
   Cache-Control: no-cache
+
+/app-release.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+
+/developer
+  Cache-Control: private, no-store, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/developer/*
+  Cache-Control: private, no-store, max-age=0
+  X-Robots-Tag: noindex, nofollow, noarchive

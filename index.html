@@ -1,22 +1,23 @@
 <!doctype html>
-<html lang="en" data-default-store-name="Surya General Store" data-default-store-logo="/media/surya-sun.svg">
+<html lang="en" data-default-store-name="Surya General Store" data-default-store-logo="/media/surya-sun.svg" data-default-store-tagline="Discover more. Shop smarter." data-native-api-origin="https://martbackend-bg2z.onrender.com">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#F8F5EF" />
+    <meta name="theme-color" content="#F5F6F8" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F6F8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111315" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Surya Store" />
     <meta name="description" content="Browse the store and share your shopping request at the counter." />
     <link rel="icon" href="/media/surya-sun.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/media/surya-icon-192.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/media/surya-icon-192.png" />
     <link rel="manifest" href="/surya.webmanifest" />
     <meta property="og:image" content="/media/surya-icon-512.png" />
     <title>Surya General Store</title>
+    <link rel="stylesheet" href="/startup/theme.css" />
     <script src="/startup/theme.js"></script>
-    <style>
-      :root { color-scheme: light; background: #f8f5ef; }
-      :root[data-theme="dark"] { color-scheme: dark; background: #100e16; }
-      @media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; background: #100e16; } }
-      body { margin: 0; }
-    </style>
     <script src="/startup/bootstrap.js"></script>
     <link rel="stylesheet" href="/startup/splash.css" />
   </head>
@@ -29,11 +30,11 @@
           <i></i><i></i><i></i>
           <div class="startup-logo"><span class="startup-logo-fallback"><img class="startup-logo-light" src="/media/surya-sun.svg" alt=""/><img class="startup-logo-dark" src="/media/surya-sun-dark.svg" alt=""/></span><img alt="" hidden /></div>
         </div>
-        <div class="startup-copy"><h1 data-store-name>Surya General Store</h1><p data-store-tagline hidden></p></div>
+        <div class="startup-copy"><h1 data-store-name>Surya General Store</h1><p data-store-tagline>Discover more. Shop smarter.</p></div>
         <div class="startup-track" role="progressbar" aria-label="Opening the store"><i></i></div>
-        <p class="startup-status" data-startup-status role="status">Loading the store…</p>
-        <div class="startup-actions" hidden><button type="button" data-startup-retry>Retry Connection</button><a href="" data-startup-reload>Reload</a><button type="button" data-startup-continue hidden>Continue to store</button></div>
-        <a class="startup-static-reload" href="">Reload page</a>
+        <p class="startup-status" data-startup-status role="status" tabindex="-1">Loading the store…</p>
+        <p class="startup-wake" data-startup-wake role="status" hidden>Server starting up · <span data-startup-countdown>1:30</span></p>
+        <div class="startup-actions" hidden><button type="button" data-startup-retry>Try again</button><a href="" data-startup-reload>Reload page</a></div>
         <noscript><p>Enable JavaScript to use the store.</p></noscript>
       </div>
     </div>

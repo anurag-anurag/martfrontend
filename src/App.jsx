@@ -1,18 +1,36 @@
 import { Component,lazy,Suspense,useEffect,useLayoutEffect,useState } from 'react';
+import { motion } from 'framer-motion';
 import { useAnimate } from 'framer-motion/mini';
-import { BrowserRouter,Link,Route,Routes,useLocation } from 'react-router-dom';
+import { BrowserRouter,Link,Navigate,Route,Routes,useLocation,useNavigationType } from 'react-router-dom';
 import { QueryClient,QueryClientProvider } from '@tanstack/react-query';
+import { routeMotionVariants } from './animations/motion-presets.js';
+import { AppMotionProvider, useAppMotion } from './components/customer/app-motion.jsx';
 import { LoginReminderController } from './hooks/login-reminder.js';
 import { useAppViewport } from './hooks/store-app.js';
-import { Empty,ThemeProvider,Toasts } from './components/ui/index.jsx';
+import { Empty,Skeleton,ThemeProvider,Toasts } from './components/ui/index.jsx';
+import { SuryaSpinner } from './components/common/surya-spinner.jsx';
 import { BackgroundMusic } from './components/customer/background-music.jsx';
+import { StoreSkeleton } from './components/customer/storefront-visuals.jsx';
+import { AppUpdatePrompt } from './components/customer/download-app-ui.jsx';
+import { isCapacitorApp } from './services/runtime.js';
+import { initNativeShell } from './services/native-app.js';
+import { message } from './store/kiosk.js';
 import './styles/index.css';
 import './styles/store-app.css';
 import './styles/admin-app.css';
+import './styles/store-depth.css';
+import './styles/staff-depth.css';
+import './styles/select.css';
+import './styles/storefront-cinematic.css';
+import './styles/store-mobile-app.css';
+import './styles/admin-mobile-app.css';
 
 const Kiosk=lazy(()=>import('./pages/customer/kiosk.jsx').then(module=>({default:module.Kiosk})));
 const AccountPage=lazy(()=>import('./pages/auth/customer.jsx').then(module=>({default:module.AccountPage})));
-const Admin = lazy(() => import('./routes/staff.jsx'));
+const androidBuild = import.meta.env.MODE === 'android';
+const DownloadAppPage = androidBuild ? null : lazy(() => import('./pages/customer/download-app.jsx'));
+const SiaLauncher = lazy(() => import('./components/customer/sia-launcher.jsx'));
+const Admin = androidBuild ? null : lazy(() => import('./routes/staff.jsx'));
 const ShowroomUpdates = lazy(() => import('./hooks/showroom.js').then(module=>({default:module.ShowroomUpdates})));
 const client = new QueryClient({ defaultOptions:{ queries:{ retry:(count,error) => count < 1 && !error.status,refetchOnWindowFocus:false,staleTime:15000 } } });
 function StorefrontReminder() {
@@ -24,7 +42,7 @@ function StartupBridge() {
     const retry = () => { void client.resetQueries({queryKey:['settings'],exact:true}); };
     const target = window.smartmartStartup?.motionTarget();
     const controls=target && !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? animate(target, {opacity:[.74,.97]}, {duration:1.6,ease:'easeInOut'}) : null;
+      ? animate(target, {rotateZ:[-2,0],scale:[.96,1]}, {duration:.44,ease:'easeOut'}) : null;
     window.addEventListener('smartmart-startup-retry', retry);
     return () => { window.removeEventListener('smartmart-startup-retry', retry);controls?.stop(); };
   }, [animate]);
@@ -58,20 +76,60 @@ class StoreErrorBoundary extends Component {
     </main>;
   }
 }
+function CustomerRouteView({ location, navigationType, children }) {
+  const { compact, profile } = useAppMotion();
+  const direction = navigationType === 'POP' ? -1 : location.pathname === '/' ? -1 : 1;
+  const variants = routeMotionVariants(direction, { compact, level: profile.level });
+  return (
+    <motion.div
+      key={location.pathname}
+      className="store-route-stage"
+      variants={variants}
+      initial="initial"
+      animate="animate"
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function ApplicationRoutes() {
-  const {pathname}=useLocation();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const { pathname } = location;
   useLayoutEffect(() => { window.smartmartTheme?.apply(); }, [pathname]);
-  const routes=<Routes>
+  const nativeApp = isCapacitorApp();
+  const customerRoute = ['/','/login','/register','/download-app'].includes(pathname);
+  const routes = <Routes location={location}>
     <Route path="/" element={<Kiosk/>}/>
     <Route path="/login" element={<AccountPage key="customer-login"/>}/>
     <Route path="/register" element={<AccountPage key="customer-register" registration/>}/>
-    <Route path="/admin/*" element={<Admin/>}/>
-    <Route path="*" element={<Empty title="Page not found" action={<Link className="primary" to="/">Back to store</Link>}/>}/>
+    {!androidBuild && <Route path="/download-app" element={nativeApp ? <Navigate to="/" replace/> : <DownloadAppPage/>}/>}
+    {!androidBuild && <Route path="/admin/*" element={nativeApp ? <Navigate to="/" replace/> : <Admin/>}/>}
+    <Route path="*" element={nativeApp ? <Navigate to="/" replace/> : <Empty title="Page not found" action={<Link className="primary" to="/">Back to store</Link>}/>}/>
   </Routes>;
-  return ['/','/login','/register'].includes(pathname)?<BackgroundMusic>{routes}</BackgroundMusic>:routes;
+  if (!customerRoute) return routes;
+  return (
+    <AppMotionProvider>
+      <BackgroundMusic>
+        <CustomerRouteView location={location} navigationType={navigationType}>
+          {routes}
+        </CustomerRouteView>
+        {nativeApp && <AppUpdatePrompt />}
+        <Suspense fallback={null}><SiaLauncher/></Suspense>
+      </BackgroundMusic>
+    </AppMotionProvider>
+  );
+}
+function RouteLoading() {
+  if (document.documentElement.dataset.portal === 'customer') return <main className="shell py-8"><StoreSkeleton count={4} label="Opening the store…"/></main>;
+  return <div className="py-6" data-store-3d=""><div className="mb-2 flex justify-center"><SuryaSpinner size="sm" label="Opening page…" /></div><Skeleton variant="page" /></div>;
 }
 export default function App() {
   useAppViewport();
-  return <QueryClientProvider client={client}><ThemeProvider><BrowserRouter><StoreErrorBoundary><StartupBridge/><Suspense fallback={<div className="mx-auto max-w-4xl px-5 py-16 text-center text-sm text-muted" role="status">Opening page…</div>}>
+  useEffect(() => initNativeShell({
+    onExitPrompt: () => message('Press back again to exit', 'information'),
+  }), []);
+  return <QueryClientProvider client={client}><ThemeProvider><BrowserRouter><StoreErrorBoundary><StartupBridge/><Suspense fallback={<RouteLoading/>}>
   <ApplicationRoutes/><StartupReady/></Suspense><Toasts/></StoreErrorBoundary></BrowserRouter></ThemeProvider></QueryClientProvider>;
 }
