@@ -1016,6 +1016,20 @@ html.dark:has(.kiosk[data-app-layout]) body,
   border: 0;
 }
 
+.kiosk[data-app-layout] .detail-dialog.dialog-fullscreen-mobile .detail-image-overlay {
+  inset-inline: 0.5rem;
+  top: 0.5rem;
+  z-index: 12;
+}
+
+.kiosk[data-app-layout] .detail-dialog.dialog-fullscreen-mobile .detail-mrp-popup {
+  font-size: 0.65rem;
+  padding: 0.24rem 0.5rem;
+  border-radius: 0.55rem;
+  max-width: calc(100% - 4.5rem);
+  line-height: 1.2;
+}
+
 .kiosk[data-app-layout] .detail-dialog.dialog-fullscreen-mobile .retail-detail-full-title {
   margin: 0;
   font-family: var(--type-ui);

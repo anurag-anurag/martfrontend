@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL */
-const CACHE_VERSION = 'surya-store-static-v1';
+const CACHE_VERSION = 'surya-store-static-v2';
 const SHELL_CACHE = [
   '/',
   '/surya.webmanifest',
