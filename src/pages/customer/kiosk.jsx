@@ -25,7 +25,6 @@ import {
   Search,
   ShoppingBag,
   SlidersHorizontal,
-  Smartphone,
   Sparkles,
   Sun,
   UserRound,
@@ -36,9 +35,8 @@ import { isCapacitorApp, readPublicCache, writePublicCache } from "../../service
 import { isStandaloneDisplay } from "../../services/platform.js";
 import {
   AppDownloadDialog,
-  DesktopAppPromo,
   DownloadAppButton,
-  detectDevicePlatform,
+  canDownloadAndroidApp,
   getAppDownloadLabel,
   isPromoDismissedThisSession,
   SmartphoneDownloadIcon,
@@ -81,7 +79,6 @@ import { ProductCard } from "../../components/customer/product-card.jsx";
 import { PullToRefresh } from "../../components/customer/pull-to-refresh.jsx";
 import { tabMotionVariants } from "../../animations/motion-presets.js";
 import { useAppMotion } from "../../components/customer/app-motion.jsx";
-import { usePWAInstall } from "../../hooks/pwa-install.js";
 import { CatalogueLoadMore } from "../../components/customer/catalogue-load-more.jsx";
 import { AppBackIcon, AppBillsIcon, AppFilterIcon, AppSearchIcon } from "../../components/customer/app-icons.jsx";
 import { MobileScreenHeader } from "../../components/customer/mobile-screen.jsx";
@@ -141,8 +138,7 @@ export function Kiosk() {
   }, [newArrivalFlash]);
   const settingsQuery = useSettings();
   const settings = settingsQuery.data || defaultSettings;
-  const appPromoPlatform = isCapacitorApp() ? null : detectDevicePlatform();
-  const promoEligible = appPromoPlatform === "android" && !isStandaloneDisplay();
+  const promoEligible = canDownloadAndroidApp() && !isStandaloneDisplay();
   const promoRelease = useAppReleaseInfo(promoEligible);
   const policy = settings.experience;
   const shopping = policy.mode === "shopping" && policy.shoppingBag;
@@ -243,7 +239,6 @@ export function Kiosk() {
   const swipeNav = useRef(null);
   const queryClient = useQueryClient();
   const { profile: motionProfile } = useAppMotion();
-  const pwa = usePWAInstall();
   const [pastSearches, setPastSearches] = useState(recentSearches);
   const compact = useCompactStore();
   const depth = [dialog, selected, gallery, viewer, assistant, footerInfo].filter(Boolean).length;
@@ -1785,14 +1780,8 @@ export function Kiosk() {
                 <SmartphoneDownloadIcon size={17}/>{appDownloadLabel}
               </button>
             )}
-            {pwa.canInstall && <button type="button" className="secondary" onClick={() => { closeDialog(); void pwa.promptInstall(); }}>
-              <Smartphone size={17}/>{t("Install app", "ऐप इंस्टॉल करें")}
-            </button>}
           </div>
         </Dialog>
-      )}
-      {appPromoPlatform === "desktop" && (
-        <DesktopAppPromo locale={language} storeName={settings.name} hidden={!home || !!dialog} onOpen={() => setDialog("downloadApp")} />
       )}
       <AppDownloadDialog open={dialog === "downloadApp"} onClose={closeDialog} settings={settings} locale={language} />
       {dialog === "filters" && (

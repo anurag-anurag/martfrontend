@@ -1,12 +1,12 @@
-﻿import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { APP_NAME } from '../../services/runtime.js';
-import { isInstalledWebApp } from '../../services/platform.js';
-import { AppDownloadAction, SafariInstallGuide, getAppleMobileDevice, useAppReleaseInfo } from '../../components/customer/download-app-ui.jsx';
+import { AppDownloadAction, canDownloadAndroidApp, useAppReleaseInfo } from '../../components/customer/download-app-ui.jsx';
 
 export default function DownloadAppPage() {
-  const appleDevice = getAppleMobileDevice();
-  const query = useAppReleaseInfo(!appleDevice);
+  const available = canDownloadAndroidApp();
+  const query = useAppReleaseInfo(available);
+  if (!available) return <Navigate to="/" replace />;
   const fileSize = query.data?.fileSize;
 
   return (
@@ -16,26 +16,15 @@ export default function DownloadAppPage() {
         Back to store
       </Link>
       <section className="app-download-page-card">
-        {appleDevice ? (
-          isInstalledWebApp() ? <h1 className="font-bold text-ink">{APP_NAME}</h1> : (
-            <>
-              <h1 className="text-lg font-bold text-ink">Install on {appleDevice}</h1>
-              <SafariInstallGuide device={appleDevice} />
-            </>
-          )
-        ) : (
-          <>
-            <header className="app-download-brand">
-              <img src="/media/surya-icon-192.png" alt="" width={56} height={56} />
-              <div>
-                <h1>{APP_NAME}</h1>
-                <p>For Android phones and tablets{fileSize && ` · ${fileSize}`}</p>
-              </div>
-            </header>
-            <AppDownloadAction query={query} />
-            <p className="text-sm text-muted">After downloading, open the file from Downloads and follow Android’s installation prompts.</p>
-          </>
-        )}
+        <header className="app-download-brand">
+          <img src="/media/surya-icon-192.png" alt="" width={56} height={56} />
+          <div>
+            <h1>{APP_NAME}</h1>
+            <p>For Android phones and tablets{fileSize && ` · ${fileSize}`}</p>
+          </div>
+        </header>
+        <AppDownloadAction query={query} />
+        <p className="text-sm text-muted">After downloading, open the file from Downloads and follow Android’s installation prompts.</p>
       </section>
     </main>
   );

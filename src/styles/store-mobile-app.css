@@ -690,7 +690,8 @@ html.dark:has(.kiosk[data-app-layout]) body,
 .kiosk[data-app-layout].store-cinematic .showroom-grid .retail-product-card {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  align-self: start;
+  height: auto;
   border-radius: 1rem;
   border: 1px solid var(--border);
   background: var(--card);
@@ -841,6 +842,7 @@ html.dark:has(.kiosk[data-app-layout]) body,
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.3rem;
+  margin-top: 0;
   padding-top: 0.25rem;
 }
 

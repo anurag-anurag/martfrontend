@@ -44,17 +44,13 @@ export function getCapacitorPlugins() {
   return window.Capacitor?.Plugins || null;
 }
 
-export function isInstalledWebApp() {
+export function isStandaloneDisplay() {
   if (typeof window === 'undefined') return false;
   return Boolean(
     window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
     window.navigator?.standalone === true,
   );
-}
-
-export function isStandaloneDisplay() {
-  if (typeof window === 'undefined') return false;
-  return isInstalledWebApp() || Boolean(window.matchMedia?.('(display-mode: fullscreen)')?.matches);
 }
 
 export function getPlatformInfo() {

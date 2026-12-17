@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import QRCode from 'qrcode';
-import { ArrowRight, Check, CheckCircle2, Download, RefreshCw, Share, SquarePlus, X } from 'lucide-react';
+import { CheckCircle2, Download, RefreshCw } from 'lucide-react';
 import { Dialog } from '../ui/index.jsx';
-import { APP_NAME, APP_VERSION_CODE, getStoreWebOrigin, isCapacitorApp } from '../../services/runtime.js';
+import { APP_NAME, APP_VERSION_CODE, isCapacitorApp } from '../../services/runtime.js';
 import { fetchAppRelease } from '../../services/app-release.js';
-import { isInstalledWebApp } from '../../services/platform.js';
 import { openExternalUrl } from '../../services/native-app.js';
 import { phrase } from '../../utils/kiosk.js';
 import { message } from '../../store/kiosk.js';
@@ -36,26 +34,13 @@ export function SmartphoneDownloadIcon({ size = 19, className = '' }) {
   );
 }
 
-export function getAppleMobileDevice() {
-  if (typeof navigator === 'undefined') return null;
-  const userAgent = navigator.userAgent || '';
-  if (/iPad/i.test(userAgent)) return 'iPad';
-  if (/iPhone|iPod/i.test(userAgent)) return 'iPhone';
-  const macProfile = navigator.platform === 'MacIntel' || /Macintosh/i.test(userAgent);
-  return macProfile && navigator.maxTouchPoints > 1 ? 'iPad' : null;
-}
-
-export function detectDevicePlatform() {
-  if (getAppleMobileDevice()) return 'ios';
-  if (typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)) return 'android';
-  return 'desktop';
+export function canDownloadAndroidApp() {
+  return typeof navigator !== 'undefined' && !isCapacitorApp() &&
+    (/Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android');
 }
 
 export function getAppDownloadLabel(locale, fallback = phrase(locale, 'Download App', 'ऐप डाउनलोड करें')) {
-  if (isCapacitorApp()) return null;
-  const device = getAppleMobileDevice();
-  if (!device) return fallback;
-  return isInstalledWebApp() ? null : phrase(locale, `Install on ${device}`, `${device} पर इंस्टॉल करें`);
+  return canDownloadAndroidApp() ? fallback : null;
 }
 
 export function useAppReleaseInfo(enabled = true) {
@@ -89,7 +74,6 @@ export function DownloadAppButton({ locale = 'en', onClick }) {
     <button
       type="button"
       className="app-download-nav"
-      data-apple-install={getAppleMobileDevice() || undefined}
       aria-label={label}
       title={label}
       onClick={onClick}
@@ -97,56 +81,6 @@ export function DownloadAppButton({ locale = 'en', onClick }) {
       <SmartphoneDownloadIcon size={19} />
       <span>{label}</span>
     </button>
-  );
-}
-
-export function DesktopAppPromo({ locale, storeName, onOpen, hidden }) {
-  const t = (en, hi) => phrase(locale, en, hi);
-  const [seconds, setSeconds] = useState(null);
-
-  useEffect(() => {
-    let delay;
-    let countdown;
-    function show() {
-      delay = window.setTimeout(() => {
-        setSeconds(3);
-        let remaining = 3;
-        countdown = window.setInterval(() => {
-          remaining -= 1;
-          const next = remaining || null;
-          setSeconds((current) => current ? next : null);
-          if (!remaining) window.clearInterval(countdown);
-        }, 1000);
-      }, 350);
-    }
-    if (!window.smartmartStartup || window.smartmartStartup.isDismissed()) show();
-    else window.addEventListener('smartmart-startup-ready', show, { once: true });
-    return () => {
-      window.removeEventListener('smartmart-startup-ready', show);
-      window.clearTimeout(delay);
-      window.clearInterval(countdown);
-    };
-  }, []);
-
-  if (!seconds || hidden) return null;
-  return (
-    <aside className="desktop-app-promo" aria-label={t('Android app available', 'एंड्रॉइड ऐप उपलब्ध है')}>
-      <img src="/media/surya-icon-192.png" width={50} height={50} alt="" />
-      <div className="min-w-0">
-        <strong>{storeName || APP_NAME}</strong>
-        <p>{t('Shop on your Android phone', 'अपने एंड्रॉइड फ़ोन पर खरीदारी करें')}</p>
-        <button type="button" className="desktop-app-promo-action" onClick={() => { setSeconds(null); onOpen(); }}>
-          {t('Get the app', 'ऐप डाउनलोड करें')} <ArrowRight size={15} aria-hidden="true" />
-        </button>
-      </div>
-      <div className="desktop-app-promo-controls">
-        <button type="button" aria-label={t('Close app reminder', 'ऐप सूचना बंद करें')} onClick={() => setSeconds(null)}>
-          <X size={16} aria-hidden="true" />
-        </button>
-        <span aria-hidden="true">{seconds}s</span>
-      </div>
-      <span className="desktop-app-promo-progress" aria-hidden="true" />
-    </aside>
   );
 }
 
@@ -170,74 +104,13 @@ export function AppDownloadAction({ query, locale = 'en', onDownload }) {
   );
 }
 
-export function SafariInstallGuide({ device, storeName = APP_NAME, locale = 'en' }) {
-  const t = (en, hi) => phrase(locale, en, hi);
-  const steps = [
-    [Share, t('Tap Share', 'Share दबाएँ'), t('Use Safari’s toolbar or page menu.', 'Safari के टूलबार या पेज मेन्यू से खोलें।')],
-    [SquarePlus, 'Add to Home Screen', device === 'iPad'
-      ? t('Check More in the Share menu if needed.', 'ज़रूरत हो तो Share मेन्यू में More खोलें।')
-      : t('Scroll down in the Share menu.', 'Share मेन्यू में नीचे स्क्रॉल करें।')],
-    [Check, t('Tap Add', 'Add दबाएँ'), t('Turn on Open as Web App if shown.', 'अगर Open as Web App दिखे तो उसे चालू करें।')],
-  ];
-  return (
-    <div className="safari-install-guide">
-      <div className="app-download-brand safari-install-brand">
-        <img src="/media/surya-icon-192.png" alt="" width={50} height={50} />
-        <div>
-          <strong>{storeName}</strong>
-          <p>{t(`Add the store to your ${device} from Safari.`, `Safari से स्टोर को अपने ${device} पर जोड़ें।`)}</p>
-        </div>
-      </div>
-      <ol className="safari-install-steps" role="list" aria-label={t('Safari installation steps', 'Safari में इंस्टॉल करने के चरण')}>
-        {steps.map(([Icon, title, detail]) => (
-          <li key={title}>
-            <span className="safari-install-icon"><Icon size={17} aria-hidden="true" /></span>
-            <div><strong>{title}</strong><p>{detail}</p></div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 export function AppDownloadDialog({ open, onClose, settings, locale = 'en' }) {
   const t = (en, hi) => phrase(locale, en, hi);
-  const appleDevice = getAppleMobileDevice();
-  const query = useAppReleaseInfo(open && !appleDevice && !isCapacitorApp());
-  const { data: release } = query;
-  const platform = useMemo(() => detectDevicePlatform(), []);
-  const [qrUrl, setQrUrl] = useState('');
-
-  const pageUrl = useMemo(() => {
-    if (typeof window !== 'undefined' && window.location.origin.startsWith('http')) {
-      return `${window.location.origin}/download-app`;
-    }
-    return `${getStoreWebOrigin()}/download-app`;
-  }, []);
-
-  useEffect(() => {
-    if (!open || platform !== 'desktop') return undefined;
-    let active = true;
-    QRCode.toDataURL(pageUrl, { width: 176, margin: 1 })
-      .then((dataUrl) => {
-        if (active) setQrUrl(dataUrl);
-      })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [open, platform, pageUrl]);
-
-  if (!open || isCapacitorApp()) return null;
+  const available = canDownloadAndroidApp();
+  const query = useAppReleaseInfo(open && available);
+  if (!open || !available) return null;
 
   const storeName = settings?.name || APP_NAME;
-  if (appleDevice) {
-    if (isInstalledWebApp()) return null;
-    return (
-      <Dialog title={getAppDownloadLabel(locale)} onClose={onClose} className="app-download-dialog">
-        <SafariInstallGuide device={appleDevice} storeName={storeName} locale={locale} />
-      </Dialog>
-    );
-  }
-
   const handleClose = () => {
     markPromoDismissedThisSession();
     onClose?.();
@@ -254,20 +127,15 @@ export function AppDownloadDialog({ open, onClose, settings, locale = 'en' }) {
           <img src="/media/surya-icon-192.png" alt="" width={52} height={52} />
           <div>
             <strong>{storeName}</strong>
-            <p>{t('For Android phones and tablets', 'एंड्रॉइड फ़ोन और टैबलेट के लिए')}{release?.fileSize && ` · ${release.fileSize}`}</p>
+            <p>{t('For Android phones and tablets', 'एंड्रॉइड फ़ोन और टैबलेट के लिए')}{query.data?.fileSize && ` · ${query.data.fileSize}`}</p>
           </div>
         </div>
         <AppDownloadAction query={query} locale={locale} onDownload={markPromoDismissedThisSession} />
-        {qrUrl && (
-          <div className="app-download-qr">
-            <img src={qrUrl} alt={t('Scan on Android phone to download app', 'डाउनलोड करने के लिए स्कैन करें')} width={76} height={76} />
-            <p>{t('Scan with your Android phone to download it there.', 'फ़ोन पर डाउनलोड करने के लिए उससे स्कैन करें।')}</p>
-          </div>
-        )}
       </div>
     </Dialog>
   );
 }
+
 
 export function AppUpdatePrompt({ locale = 'en' }) {
   const t = (en, hi) => phrase(locale, en, hi);
