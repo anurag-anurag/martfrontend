@@ -8,6 +8,7 @@
     "android:icons": "node scripts/generate-android-assets.mjs",
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",
+    "build:android-admin": "vite build --mode android-admin --outDir dist-android-admin && node scripts/prepare-admin-android.mjs",
     "build:android": "vite build --mode android --outDir dist-android && npm run android:icons && npm run cap:sync",
     "android:debug": "npm run build:android && node scripts/run-gradle.mjs assembleDebug",
     "android:release": "npm run build:android && node scripts/run-gradle.mjs assembleRelease",

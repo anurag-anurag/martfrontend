@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
+import adminAppIcon from './admin-app-icon.png';
+import { ApkDownloadButton } from '../components/common/apk-download-button.jsx';
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -84,6 +86,7 @@ const groups = [
       ["optimization", "Optimization", Zap],
       ["media", "Media storage", HardDrive],
       ["deployments", "Deployments", GitBranch],
+      ["application-releases", "Application releases", Package],
       ["dependencies", "Dependencies", Package],
       ["testing", "Testing & builds", Terminal],
       ["backups", "Backups", Archive],
@@ -1667,6 +1670,41 @@ function CreativeMetrics() {
   </article>;
 }
 
+function ApplicationReleases() {
+  const customer = useQuery({ queryKey: ['customer-app-release'], queryFn: async ({ signal }) => {
+    const response = await fetch('/app-release.json', { signal, cache: 'no-store' });
+    if (!response.ok) throw new Error('Customer release is unavailable.');
+    return response.json();
+  } });
+  const admin = useQuery({ queryKey: ['private-admin-app-release'], queryFn: () => request('/admin-application/release') });
+  const customerPath = customer.data?.downloadUrl;
+  const customerHref = typeof customerPath === 'string' && /^\/downloads\/[a-z0-9.-]+\.apk$/i.test(customerPath) ? customerPath : '';
+  const adminReady = admin.data?.status === 'ready';
+  return <div className="dp-stack"><h2>Application releases</h2>
+    {[[customer, 'Surya General Store', customerHref, 'Download Customer APK', '/media/surya-icon-192.png'],
+      [admin, 'Surya Store Admin', adminReady ? '/api/developer/admin-application/release/apk' : '', 'Download Admin APK', adminAppIcon]].map(([query,title,href,label,icon]) => {
+      const release = query.data;
+      return <article className="dp-card" key={title}>
+        <h3 className="dp-release-title"><img src={icon} alt="" width="38" height="38"/>{title}</h3>
+        {query.isPending ? <Skeleton /> : query.error ? <ErrorCard error={query.error} retry={query.refetch} /> : <>
+          <p>{href ? `Published · v${release.versionName} · build ${release.versionCode} · ${(release.fileSizeBytes / 1048576).toFixed(2)} MiB` : 'Release pending'}</p>
+          {href && <>
+            <p>{release.releaseDate} · {release.minAndroid || `Android API ${release.minimumSdk}+`}</p>
+            <p className="break-all">SHA-256 {release.sha256}</p>
+            <ul>{(release.notes || release.changelog || []).map(line => <li key={line}>{line}</li>)}</ul>
+            <ApkDownloadButton href={href} label={label} className="dp-button" icon={ArrowDownToLine}/>
+          </>}
+          {href && query === customer && <div className="dp-release-actions">
+            <button type="button" className="dp-button" onClick={() => void navigator.clipboard.writeText(new URL(href, location.origin).href)}>Copy public link</button>
+            <a href="https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios" target="_blank" rel="noreferrer">iPhone Safari guide</a>
+            <a href="https://support.apple.com/guide/ipad/ipad8f1f7a29/ipados" target="_blank" rel="noreferrer">iPad Safari guide</a>
+          </div>}
+        </>}
+      </article>;
+    })}
+  </div>;
+}
+
 function DashboardSection({section,eager,days,period}) {
   const anchor=useRef(null);
   const [started,setStarted]=useState(eager);
@@ -1681,7 +1719,7 @@ function DashboardSection({section,eager,days,period}) {
   const reportPeriod=['analytics','api-monitor','performance'].includes(section)?period:'';
   return <section id={section} className="dp-dash-section" ref={anchor} aria-label={labelFor(section)}>
     {!started?<details className="dp-details" onToggle={event=>{if(event.currentTarget.open)setStarted(true);}}><summary>{labelFor(section)}</summary></details>
-      : section==='logs'?<Logs/>:section==='notes'?<Notes/>:section==='settings'?<Preferences/>:section==='login-settings'?<LoginSettings/>:section==='quotas'?<ServiceQuotas days={days}/>
+      : section==='application-releases'?<ApplicationReleases/>:section==='logs'?<Logs/>:section==='notes'?<Notes/>:section==='settings'?<Preferences/>:section==='login-settings'?<LoginSettings/>:section==='quotas'?<ServiceQuotas days={days}/>
       : <>{section==='server'&&<HealthCheck/>}<ReportPage section={section} days={days} period={reportPeriod}/>{section==='media'&&<CreativeMetrics/>}</>}
   </section>;
 }

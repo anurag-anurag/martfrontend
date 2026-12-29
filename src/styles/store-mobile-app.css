@@ -952,14 +952,17 @@ html.dark:has(.kiosk[data-app-layout]) body,
   padding-bottom: 0.9rem;
 }
 
-.kiosk[data-app-layout] .store-gallery.dialog-fullscreen-mobile .dialog-scroll {
+.kiosk[data-app-layout] .store-gallery.dialog-fullscreen-mobile :is(.dialog-scroll, .store-gallery-stage, .carousel-media) {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.75rem;
+}
+
+.kiosk[data-app-layout] .store-gallery.dialog-fullscreen-mobile :is(.store-gallery-stage, .carousel-media) {
+  flex: 1 0 auto;
 }
 
 .kiosk[data-app-layout] .store-gallery.dialog-fullscreen-mobile .carousel-media {
+  justify-content: center;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 1.15rem;
@@ -967,10 +970,17 @@ html.dark:has(.kiosk[data-app-layout]) body,
 }
 
 .kiosk[data-app-layout] .store-gallery.dialog-fullscreen-mobile .detail-main {
-  height: min(64dvh, 34rem);
-  max-height: calc(var(--app-viewport, 100dvh) - 11.5rem);
+  flex: 1 0 7rem;
+  height: auto;
+  min-height: 7rem;
+  max-height: 34rem;
+  aspect-ratio: auto;
   background: var(--app-photo-stage);
   border-radius: 0.9rem;
+}
+
+.kiosk[data-app-layout] .store-gallery.dialog-fullscreen-mobile .detail-thumbnails {
+  flex: 0 0 auto;
 }
 
 .kiosk[data-app-layout] .store-gallery.dialog-fullscreen-mobile .dialog-frame > .store-gallery-actions {

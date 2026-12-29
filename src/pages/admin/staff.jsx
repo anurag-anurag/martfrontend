@@ -14,7 +14,7 @@ export function Staff({ user }) {
   const edit=(kind,row)=>{setSelected(row);setDialog(kind);};
   return <Page title="Staff" description="Issue staff accounts, assign permissions and revoke sessions." actions={<button className="primary" onClick={()=>edit('form',{})}><Plus size={18}/> Add team member</button>}>
     <Panel title="Staff accounts" aside={<div className="search small-search"><Search size={17}/><input aria-label="Search staff" placeholder="Name, email or role" value={filter} onChange={event=>setFilter(event.target.value)}/></div>}>
-      <Data query={query}>{rows=><Table rows={rows.filter(row=>[row.name,row.email,row.role].some(value=>value.toLowerCase().includes(filter.toLowerCase().trim())))} columns={[
+      <Data query={query} loading="staff">{rows=><Table rows={rows.filter(row=>[row.name,row.email,row.role].some(value=>value.toLowerCase().includes(filter.toLowerCase().trim())))} columns={[
         ['Name','name'],['Email','email'],['Role','role'],['Status',row=>status(row.active?'active':'inactive')],
         ['Permissions',row=>row.role==='Owner'?'Full access':row.role==='Admin'?(permissionsFor(row).reports?'Reports assigned':'Operations'):row.role==='Cashier'?(permissionsFor(row).returns?'POS and returns':'POS'):'Stock and purchases'],
         ['',row=>row._id!==user._id && row.role!=='Owner' && <div className="flex flex-wrap gap-2"><button className="secondary" onClick={()=>edit('form',row)}><Pencil size={14}/> Edit</button><button className="secondary" onClick={()=>edit('status',row)}>{row.active?'Deactivate':'Activate'}</button></div>]

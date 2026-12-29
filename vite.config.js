@@ -41,19 +41,19 @@ function developerShell() {
     });
   } };
 }
-function androidAssets() {
+function androidAssets(admin = false) {
   const emptyStyle = '\0sgs-android-empty-style';
   const staffStyles = new Set(['./styles/admin-app.css', './styles/admin-mobile-app.css', './styles/staff-depth.css']);
   return {
     name: 'sgs-android-assets',
     resolveId(source, importer) {
-      if (staffStyles.has(source) && /[/\\]src[/\\]App\.jsx$/.test(importer || '')) return emptyStyle;
+      if (!admin && staffStyles.has(source) && /[/\\]src[/\\]App\.jsx$/.test(importer || '')) return emptyStyle;
     },
     load(id) {
       if (id === emptyStyle) return '';
     },
     async writeBundle({ dir }) {
-      await Promise.all(['fonts', 'licenses', 'media', 'startup', 'surya.webmanifest'].map(name =>
+      await Promise.all(['fonts', 'licenses', 'media', 'startup', ...(!admin ? ['surya.webmanifest'] : [])].map(name =>
         cp(fileURLToPath(new URL('./public/' + name, import.meta.url)), resolve(dir, name), { recursive: true })
       ));
     },
@@ -63,6 +63,7 @@ export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode,process.cwd(),''), ...process.env };
   const backend = env.API_PROXY_TARGET || 'http://127.0.0.1:4000';
   const android = mode === 'android';
+  const adminAndroid = mode === 'android-admin';
   const lan = env.VITE_LAN === 'true';
   const host = lan ? env.VITE_LAN_HOST : '127.0.0.1';
   const clients = (env.VITE_LAN_ALLOWED_CLIENTS || '').split(',').map(value => value.trim()).filter(Boolean);
@@ -70,13 +71,13 @@ export default defineConfig(({ mode }) => {
     throw new Error('LAN mode requires a private VITE_LAN_HOST and at least one separate private IPv4 address in VITE_LAN_ALLOWED_CLIENTS.');
   }
   return {
-    ...(android && { publicDir: false }),
-    plugins:[...(lan ? [deviceAllowlist(host,clients)] : []),android ? androidAssets() : developerShell(),react(),tailwindcss()],
+    ...((android || adminAndroid) && { publicDir: false }),
+    plugins:[...(lan ? [deviceAllowlist(host,clients)] : []),android || adminAndroid ? androidAssets(adminAndroid) : developerShell(),react(),tailwindcss()],
     server:{
       host,port:5173,strictPort:true,allowedHosts:(env.VITE_ALLOWED_HOSTS || '').split(',').map(value => value.trim()).filter(Boolean),
       proxy:{ '/api':backend,'/uploads':backend,'/socket.io':{ target:backend,ws:true } },
     },
-    build:{ target:["chrome101","edge101","firefox104","safari15"], rollupOptions:{ input:{ store:fileURLToPath(new URL('./index.html',import.meta.url)), ...(!android && { developer:fileURLToPath(new URL('./developer/index.html',import.meta.url)) }) }, output:{ onlyExplicitManualChunks:true, manualChunks(id) {
+    build:{ target:["chrome101","edge101","firefox104","safari15"], rollupOptions:{ input:adminAndroid ? { admin:fileURLToPath(new URL('./admin-android.html',import.meta.url)) } : { store:fileURLToPath(new URL('./index.html',import.meta.url)), ...(!android && { developer:fileURLToPath(new URL('./developer/index.html',import.meta.url)) }) }, output:{ onlyExplicitManualChunks:true, manualChunks(id) {
       if (/node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/.test(id)) return 'three-core';
       if (id.includes('node_modules/gsap')) return 'gsap';
       if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-') || id.includes('node_modules/victory-vendor')) return 'charts';

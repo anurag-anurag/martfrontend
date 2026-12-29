@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState } from 'react';
+import { useCallback,useEffect,useRef,useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion,useReducedMotion } from 'framer-motion';
@@ -7,18 +7,20 @@ import { Bell,BellDot,CheckCheck,ClipboardList,CreditCard,Eye,IndianRupee,Messag
 import { feedbackOf,noticeKinds } from '../../../Shared/feedback.mjs';
 import { configureFeedback } from '../../services/feedback.js';
 import { price,send } from '../../services/api.js';
+import { getBackendOrigin } from '../../services/runtime.js';
+import { adminToken, isNativeAdmin } from '../../services/admin-native.js';
 import { message } from '../../store/kiosk.js';
 import { Dialog,Empty,useAction,useAdmin,Select } from '../ui/index.jsx';
 import { Data,timestamp,useCompactAdmin } from './shared.jsx';
 
-const signals={'new-sale':'billing','shopping-request':'shopping-request','low-stock':'low-stock','out-of-stock':'out-of-stock','mrp-updated':'information',
+const signals={'new-sale':'billing','shopping-request':'shopping-request','low-stock':'low-stock','out-of-stock':'out-of-stock','mrp-updated':'information','product-added':'product-added',
   'whatsapp-delivery':'information','generation-ready':'success','generation-failed':'warning','offer-expiring':'warning',expiring:'warning',expired:'critical',system:'critical'};
 const destination=item=>item.requestCode?{label:'View Request',to:'/admin/requests?reference='+item.requestCode}:
   item.invoiceNumber?{label:'View invoice',to:'/admin/sales?invoice='+encodeURIComponent(item.invoiceNumber)}:
   item.productId?{label:item.kind.startsWith('generation')?'Review generation':(item.kind.endsWith('stock')||item.kind==='mrp-updated')?'View inventory':'View product',
     to:item.kind.startsWith('generation')?'/admin/generation?product='+item.productId:(item.kind.endsWith('stock')||item.kind==='mrp-updated')?'/admin/inventory?product='+item.productId:'/admin/products?product='+item.productId}:null;
 const openPOS=item=>item.requestCode?{label:'Open in POS',to:'/admin/pos?reference='+item.requestCode}:null;
-const icons={'new-sale':CreditCard,'shopping-request':ClipboardList,'low-stock':Package,'out-of-stock':Package,'mrp-updated':IndianRupee,'whatsapp-delivery':MessageCircle};
+const icons={'new-sale':CreditCard,'shopping-request':ClipboardList,'low-stock':Package,'out-of-stock':Package,'product-added':Package,'mrp-updated':IndianRupee,'whatsapp-delivery':MessageCircle};
 function relative(value) {
   const minutes=Math.floor((Date.now()-Date.parse(value))/60000);
   if(minutes<1)return 'Just now';
@@ -33,6 +35,8 @@ const noticeModule = {
   'out-of-stock': 'inventory',
   'mrp-updated': 'inventory',
   'whatsapp-delivery': 'revenue',
+  'product-added': 'products',
+  'product-updated': 'products',
   'generation-ready': 'products',
   'generation-failed': 'products',
   'offer-expiring': 'products',
@@ -82,25 +86,54 @@ function compactNotice(item,currency) {
   if(item.kind==='whatsapp-delivery'&&parts.length===3&&parts[1]===item.invoiceNumber&&item.title?.toLowerCase().endsWith(' '+parts[2].toLowerCase())){
     return {title:parts[2]==='failed'?'Invoice delivery failed':item.title,subject:parts[0],detail:item.invoiceNumber};
   }
+  if(item.kind==='product-added'&&item.productId)return {title:item.title,subject:item.message};
   return {title:item.title,detail:item.message===item.title?'':item.message};
 }
 
 export function Notifications({user,store,pages}) {
   const client=useQueryClient(),action=useAction();
+  const native=isNativeAdmin();
   const reduced=useReducedMotion();
   const [open,setOpen]=useState(false),[kind,setKind]=useState(''),[unreadOnly,setUnreadOnly]=useState(false);
   const query=useAdmin('notifications','/admin/notifications',true,15000);
-  const seen=useRef(new Set()),prefs=useRef(null),access=useRef(pages);
+  const seen=useRef(new Set()),prefs=useRef(null),access=useRef(pages),previousInbox=useRef(null);
   useEffect(()=>{
     prefs.current=feedbackOf(store.notificationDefaults,user.notifications);
     access.current=pages;
     configureFeedback('staff',store.notificationDefaults,user.notifications);
   },[store.notificationDefaults,user.notifications,pages]);
-  const permitted=(link,paths)=>link&&paths.includes(link.to.split('?')[0].slice('/admin/'.length))?link:null;
+  const permitted=useCallback((link,paths)=>link&&paths.includes(link.to.split('?')[0].slice('/admin/'.length))?link:null,[]);
+  const toastNotice=useCallback(item=>{
+    const id=item.id||item._id;
+    if(!id||seen.current.has(id)||prefs.current?.enabled===false||prefs.current?.muted.includes(item.kind))return;
+    if(seen.current.size>=160)seen.current.delete(seen.current.values().next().value);
+    seen.current.add(id);
+    const customer=item.customerName||item.message;
+    const text=item.kind==='shopping-request'
+      ?customer?customer+' submitted a shopping request':item.title
+      :[item.title,item.message===item.title?'':item.message].filter(Boolean).join(' · ');
+    message(text,signals[item.kind]||(item.severity==='warning'?'warning':'information'),{key:id,priority:item.severity,
+      desktop:['critical','warning'].includes(item.severity)||item.kind==='shopping-request',action:permitted(destination(item),access.current),extraAction:permitted(openPOS(item),access.current)});
+  },[permitted]);
   useEffect(()=>{
-    const socket=io();
+    const socket=native ? io(getBackendOrigin(), { auth: callback => {
+      void adminToken().then(token=>callback({token})).catch(()=>callback({}));
+    } }) : io();
     const refresh=()=>void client.invalidateQueries({queryKey:['admin','notifications']});
-    socket.on('connect',refresh);
+    const refreshInventory=()=>{
+      for(const key of ['inventory','stock-products','inventory-selected-product'])void client.invalidateQueries({queryKey:['admin',key]});
+    };
+    const resume=event=>{
+      if (!(event.detail?.active||event.detail?.online)) return;
+      if (!socket.active) socket.connect();
+      refresh();
+    };
+    if(native) {
+      window.addEventListener('smartmart-app-state',resume);
+      window.addEventListener('smartmart-network-change',resume);
+    }
+    socket.on('connect',()=>{refresh();refreshInventory();});
+    socket.on('inventory:changed',refreshInventory);
     socket.on('invoice:delivery',()=>{
       for(const key of ['sales','receipt','whatsapp-availability','whatsapp-billing'])void client.invalidateQueries({queryKey:['admin',key]});
     });
@@ -108,19 +141,26 @@ export function Notifications({user,store,pages}) {
       refresh();
       if(item.kind==='shopping-request')void client.invalidateQueries({queryKey:['admin','requests']});
       if(item.kind==='new-sale')void client.invalidateQueries({queryKey:['admin','overview']});
+      if(item.kind==='product-added')void client.invalidateQueries({queryKey:['admin','products']});
       if(item.kind==='low-stock'||item.kind==='out-of-stock'||item.kind==='stock-adjustment')void client.invalidateQueries({queryKey:['admin','inventory']});
-      if(!item.id||seen.current.has(item.id)||prefs.current?.enabled===false||prefs.current?.muted.includes(item.kind))return;
-      if(seen.current.size>=160)seen.current.delete(seen.current.values().next().value);
-      seen.current.add(item.id);
-      const customer=item.customerName||item.message;
-      const text=item.kind==='shopping-request'
-        ?customer?customer+' submitted a shopping request':item.title
-        :[item.title,item.message===item.title?'':item.message].filter(Boolean).join(' · ');
-      message(text,signals[item.kind]||(item.severity==='warning'?'warning':'information'),{key:item.id,priority:item.severity,
-        desktop:['critical','warning'].includes(item.severity)||item.kind==='shopping-request',action:permitted(destination(item),access.current),extraAction:permitted(openPOS(item),access.current)});
+      toastNotice(item);
     });
-    return ()=>socket.disconnect();
-  },[client,user._id]);
+    return ()=>{
+      socket.disconnect();
+      window.removeEventListener('smartmart-app-state',resume);
+      window.removeEventListener('smartmart-network-change',resume);
+    };
+  },[client,native,toastNotice,user._id]);
+  useEffect(()=>{
+    if(!native||!query.data?.items)return;
+    const previous=previousInbox.current;
+    previousInbox.current=new Set(query.data.items.map(item=>item._id));
+    if(!previous)return;
+    const added=query.data.items.filter(item=>item.kind==='product-added'&&!item.read&&!previous.has(item._id));
+    if(!added.length)return;
+    void client.invalidateQueries({queryKey:['admin','products']});
+    added.forEach(toastNotice);
+  },[client,native,query.data,toastNotice]);
   const mark=id=>action(()=>send('/admin/notifications/read',id?{id}:{}),null).catch(()=>{});
   const compactAdmin = useCompactAdmin();
   return <div className="notice-wrap">
@@ -154,7 +194,7 @@ export function Notifications({user,store,pages}) {
           </div>
         </div>
       )}
-      <Data query={query}>{data=>{
+      <Data query={query} loading="notices">{data=>{
         const items=data.items.filter(item=>(!kind||item.kind===kind)&&(!unreadOnly||!item.read));
         if(!items.length) return <Empty title={kind||unreadOnly?'No matching notifications':"You're all caught up"}/>;
         if (compactAdmin) {

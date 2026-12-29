@@ -50,7 +50,7 @@ export function Customers({store,user}) {
           </Select>
         </div>
       </div>
-      <Data query={directory}>{data=><>
+      <Data query={directory} loading="customers">{data=><>
         {compact&&data.items.length?<ul className="admin-card-list admin-product-cards">
           {data.items.map(row=><li className="admin-record" key={row._id}><button type="button" className="admin-directory-row" onClick={()=>open(row._id)}>
             <span className="admin-action-icon"><UserRound size={18}/></span><span className="min-w-0">
@@ -65,7 +65,7 @@ export function Customers({store,user}) {
     </Panel>
     {adding&&<CustomerForm manages={manages} onClose={()=>open('')} onSaved={row=>open(row._id)} onPick={row=>open(row._id)}/>}
     {id&&!adding&&<Dialog title={detail.data?.name||'Customer details'} wide fixedHeader fullscreenMobile={compact} className={compact?'admin-sheet':''} onClose={()=>open('')}>
-      <Data query={detail}>{customer=><CustomerWorkspace key={id} {...{customer,store,manages}} onPick={row=>open(row._id)}/>}</Data>
+      <Data query={detail} loading="form">{customer=><CustomerWorkspace key={id} {...{customer,store,manages}} onPick={row=>open(row._id)}/>}</Data>
     </Dialog>}
   </Page>;
 }
@@ -154,7 +154,7 @@ function CustomerWorkspace({customer,store,manages,onPick}) {
       {customer.address&&<div><h3 className="text-sm">Address</h3><p className="whitespace-pre-wrap text-sm">{customer.address}</p></div>}
       {customer.notes&&<div><h3 className="text-sm">Internal notes</h3><p className="whitespace-pre-wrap text-sm">{customer.notes}</p></div>}
     </FormSection>}
-    <Data query={ledger}>{data=>{
+    <Data query={ledger} loading="ledger" loadingCount={3}>{data=>{
       const stats=data.statistics;
       const creditSales=new Set(data.payments.filter(row=>row.type==='sale'&&row.method==='credit').map(row=>row.sale));
       return <>

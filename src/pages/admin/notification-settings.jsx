@@ -12,7 +12,7 @@ const alertLabels={'shopping-request':'New shopping request alerts','new-sale':'
 export function NotificationSettings({user}) {
   const data=useAdmin('notification-defaults','/admin/notification-defaults');
   return <div>
-    <Data query={data}>{defaults=><Settings user={user} defaults={defaults}/>}</Data>
+    <Data query={data} loading="switches">{defaults=><Settings user={user} defaults={defaults}/>}</Data>
   </div>;
 }
 function Settings({user,defaults}) {

@@ -114,7 +114,7 @@ export function ShoppingRequests({cartBusy,store,accept,onClose,initialCode,mode
             disabled={cartBusy||working||selected.priceChanged&&!confirmed} onClick={confirm}><Receipt size={18} aria-hidden="true"/></button>
         </div>
       </motion.section>:!scanner&&<div className="pos-request-results">
-        <Data query={requests}>{rows=><Table rows={rows} empty="No pending requests" stackOnPhone columns={[
+        <Data query={requests} loading="request-table">{rows=><Table rows={rows} empty="No pending requests" stackOnPhone columns={[
           ['Customer',row=>row.contact.name||'Guest'],['Mobile',row=>maskedMobile(row.contact.mobile)||'—'],
           ['Products',row=>row.items.length],['Status',row=>status(requestLabels[row.status])],
           ['Actions',row=><div className="pos-request-actions">

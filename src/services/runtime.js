@@ -2,8 +2,8 @@ import { Capacitor } from '@capacitor/core';
 
 export const APP_ID = 'com.anuragcodes.suryastore';
 export const APP_NAME = 'Surya General Store';
-export const APP_VERSION = '1.0.0';
-export const APP_VERSION_CODE = 1;
+export const APP_VERSION = '1.0.1';
+export const APP_VERSION_CODE = 2;
 
 export const DEFAULT_BACKEND_ORIGIN = 'https://martbackend-bg2z.onrender.com';
 export const DEFAULT_STORE_ORIGIN = 'https://surya-store.pages.dev';

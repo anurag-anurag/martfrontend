@@ -7,13 +7,14 @@ const THRESHOLD = 68;
 const MAX_PULL = 104;
 const COOLDOWN_MS = 4000;
 
-export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, children }) {
+export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, canStart, children }) {
   const { haptic, isOnline } = useAppMotion();
   const containerRef = useRef(null);
   const indicatorRef = useRef(null);
   const iconRef = useRef(null);
   const pullState = useRef(null);
   const lastRunAt = useRef(0);
+  const running = useRef(false);
   const [phase, setPhase] = useState('idle');
   const [refreshing, setRefreshing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -31,7 +32,7 @@ export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, child
   };
 
   const runRefresh = async () => {
-    if (refreshing || !onRefresh) return;
+    if (running.current || !onRefresh) return;
     if (!navigator.onLine && !isOnline) {
       setFailed(true);
       setPhase('idle');
@@ -43,6 +44,7 @@ export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, child
       return;
     }
     lastRunAt.current = now;
+    running.current = true;
     setFailed(false);
     setRefreshing(true);
     setPhase('refreshing');
@@ -52,6 +54,7 @@ export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, child
     } catch {
       setFailed(true);
     } finally {
+      running.current = false;
       setRefreshing(false);
       pullYRef.current = 0;
       paintIndicator(0);
@@ -64,18 +67,28 @@ export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, child
     if (!enabled || !el) return undefined;
 
     const onTouchStart = (event) => {
-      if (refreshing || event.touches.length !== 1) return;
+      if (refreshing) return;
+      if (event.touches.length !== 1) { resetPull(); return; }
       if (window.scrollY > 2) return;
       if (document.querySelector('dialog[open]')) return;
       const target = event.target;
       if (!target || target.closest('input, textarea, select, [data-zoomed="true"], .product-viewer-canvas, .sia-dock, .carousel-media, .category-grid, .catalog-toolbar, [data-no-pull="true"]')) return;
+      if (canStart && !canStart(target)) return;
       const touch = event.touches[0];
-      pullState.current = { startX: touch.clientX, startY: touch.clientY, active: false };
+      pullState.current = { startX: touch.clientX, startY: touch.clientY, active: false, target };
+    };
+
+    const resetPull = () => {
+      pullState.current = null;
+      pullYRef.current = 0;
+      paintIndicator(0);
+      setPhase('idle');
     };
 
     const onTouchMove = (event) => {
       const state = pullState.current;
-      if (!state || event.touches.length !== 1) return;
+      if (!state) return;
+      if (event.touches.length !== 1) { resetPull(); return; }
       const touch = event.touches[0];
       const dx = touch.clientX - state.startX;
       const dy = touch.clientY - state.startY;
@@ -100,7 +113,8 @@ export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, child
       setPhase(prev => (prev === nextPhase ? prev : nextPhase));
     };
 
-    const onTouchEnd = () => {
+    const onTouchEnd = (event) => {
+      if (event.touches.length) { resetPull(); return; }
       const state = pullState.current;
       pullState.current = null;
       if (!state?.active) {
@@ -111,7 +125,8 @@ export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, child
         }
         return;
       }
-      const reached = pullYRef.current >= THRESHOLD;
+      const reached = pullYRef.current >= THRESHOLD && window.scrollY <= 2 &&
+        !document.querySelector('dialog[open]') && (!canStart || canStart(state.target));
       if (reached) {
         pullYRef.current = 44;
         paintIndicator(44);
@@ -126,14 +141,14 @@ export function PullToRefresh({ enabled = false, locale = 'en', onRefresh, child
     el.addEventListener('touchstart', onTouchStart, { passive: true });
     el.addEventListener('touchmove', onTouchMove, { passive: true });
     el.addEventListener('touchend', onTouchEnd, { passive: true });
-    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', resetPull, { passive: true });
     return () => {
       el.removeEventListener('touchstart', onTouchStart);
       el.removeEventListener('touchmove', onTouchMove);
       el.removeEventListener('touchend', onTouchEnd);
-      el.removeEventListener('touchcancel', onTouchEnd);
+      el.removeEventListener('touchcancel', resetPull);
     };
-  }, [enabled, refreshing, isOnline]);
+  }, [enabled, refreshing, isOnline, canStart, onRefresh]);
 
   const ready = phase === 'ready';
   const showIndicator = phase !== 'idle' || refreshing;

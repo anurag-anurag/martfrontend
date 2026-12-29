@@ -95,6 +95,7 @@ export function UnifiedProductConfiguration({
   parentBaseStock = 0,
   threshold = 5000,
   baseUnit = 'piece',
+  baseSizeLabel,
   onBaseUnitChange,
   singlePurchaseCost,
   openingLoose,
@@ -151,6 +152,7 @@ export function UnifiedProductConfiguration({
     if (!variantsEnabled) onVariantsEnabled(true);
     if (variantType !== targetType) onVariantType(targetType);
     const created = createDefaultVariant(variants.length, targetType, patch);
+    if (variantSpecificUnits) created.allowedUnitKeys = [];
     if (hasMultiAttr) {
       created.attributes = variantAttributes.map(a => ({ name: a.name, value: '' }));
     }
@@ -184,6 +186,8 @@ export function UnifiedProductConfiguration({
   };
 
   const removeAt = (index) => {
+    const item = variants[index];
+    if (savedKeys.has(item.key) && !window.confirm(`Remove ${item.name || 'this saved variant'} when you save this product?`)) return;
     onVariants(variants.filter((_, i) => i !== index));
   };
 
@@ -246,10 +250,6 @@ export function UnifiedProductConfiguration({
     } else {
       onVariantAttributes([]);
     }
-  };
-
-  const setVariantAllowedUnits = (variantKey, keys) => {
-    onVariants(variants.map(v => (v.key === variantKey ? { ...v, allowedUnitKeys: keys } : v)));
   };
 
   const unitCount = unitConfig.multiUnitEnabled ? unitConfig.sellingUnits.length : 0;
@@ -445,7 +445,6 @@ export function UnifiedProductConfiguration({
 
               <div className="grid gap-2.5">
                 {variants.map((item, index) => {
-                  const isSaved = isEdit && savedKeys.has(item.key);
                   const primaryImg = item.images?.[0] || '';
                   const drawerOpen = extraPhotosOpen === item.key;
                   const effPrice = sameVariantPrice
@@ -648,7 +647,6 @@ export function UnifiedProductConfiguration({
                 {variants.map((item, index) => {
                   const catalogueColor = lookupCatalogueSwatch(item.name || '', details);
                   const resolvedColor = item.matchShadeName ? (catalogueColor || resolveShadeColor(item.name || '', shadeTypeHints)) : (item.color || '');
-                  const isSaved = isEdit && savedKeys.has(item.key);
                   return (
                     <div key={item.key} className="grid gap-2 rounded-xl border border-line bg-soft/60 p-2.5">
                       <div className="flex flex-wrap items-end gap-2">
@@ -706,11 +704,11 @@ export function UnifiedProductConfiguration({
               <span>Product comes in multiple distinct sizes</span>
             </label>
             <button type="button" className="secondary min-h-8 px-2.5 text-xs" onClick={() => addVariant('size')}>
-              <Plus size={14} /> Add size
+              <Plus size={14} /> Add size / variant
             </button>
           </div>
           <p className="text-[11px] text-muted">
-            Tip: Use Size Variants when 100 ml and 200 ml are different bottles. Use Selling Units below for a Box/Packet of identical bottles.
+            Enter the same size group on multiple rows to sell different variants within that size. Give each row its own name, single-piece price and stock.
           </p>
           {variantsEnabled && isSize && (
             <>
@@ -732,10 +730,10 @@ export function UnifiedProductConfiguration({
               </div>
               <div className="grid gap-2">
                 {variants.map((item, index) => {
-                  const isSaved = isEdit && savedKeys.has(item.key);
                   return (
-                    <div key={item.key} className="grid gap-2 rounded-xl border border-line bg-soft/60 p-2.5 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto]">
-                      <Field label="Size name" required placeholder="200 ml / Large" value={item.name} onChange={e => updateAt(index, { name: e.target.value, size: e.target.value })} />
+                    <div key={item.key} className="grid gap-2 rounded-xl border border-line bg-soft/60 p-2.5 sm:grid-cols-[1fr_1.2fr_1fr_1fr_1fr_auto]">
+                      <Field label="Size group" placeholder="Small, Medium, Large" maxLength={40} value={item.sizeGroup || ''} onChange={e => updateAt(index, { sizeGroup: e.target.value })} />
+                      <Field label={item.sizeGroup?.trim() ? 'Variant name' : 'Size name'} required placeholder={item.sizeGroup?.trim() ? 'Jasmine, Rose, Aloe' : '200 ml / Large'} value={item.name} onChange={e => updateAt(index, item.sizeGroup?.trim() ? { name: e.target.value } : { name: e.target.value, size: e.target.value })} />
                       <Field label="Selling price ₹" type="number" step=".01" min="0" placeholder={parentPrice || '199'} value={item.price === '' || item.price === undefined ? '' : moneyNumber(item.price)} onChange={e => updateAt(index, { price: e.target.value === '' ? '' : paise(e.target.value) })} />
                       <Field label="MRP ₹ (optional)" type="number" step=".01" min="0" placeholder={parentMrp || '249'} value={item.mrp === '' || item.mrp === undefined ? '' : moneyNumber(item.mrp)} onChange={e => updateAt(index, { mrp: e.target.value === '' ? '' : paise(e.target.value) })} />
                       <Field label="Stock qty" type="number" min="0" step=".001" placeholder="0" value={item.openingQty ?? ''} onChange={e => updateAt(index, { openingQty: e.target.value })} />
@@ -838,7 +836,6 @@ export function UnifiedProductConfiguration({
           {variantsEnabled && (
             <div className="grid gap-2">
               {variants.map((item, index) => {
-                const isSaved = isEdit && savedKeys.has(item.key);
                 return (
                   <div key={item.key} className="grid gap-2 rounded-xl border border-line bg-soft/55 p-2.5">
                     {hasMultiAttr && (
@@ -905,10 +902,13 @@ export function UnifiedProductConfiguration({
             openingLoose={openingLoose}
             value={unitConfig}
             onChange={onUnitConfig}
-            variants={variants}
+            variants={variantsEnabled ? variants : []}
+            baseSizeLabel={baseSizeLabel}
+            baseSelectable={!variantSelectionRequired && !(isSize && variants.some(variant => !variant.archived && variant.active !== false && variant.sizeGroup?.trim()))}
+            sameVariantPrice={sameVariantPrice}
             variantSpecificUnits={variantSpecificUnits}
             onVariantSpecificUnits={onVariantSpecificUnits}
-            onVariantAllowedUnits={setVariantAllowedUnits}
+            onVariants={onVariants}
           />
         </SubAccordion>
 
@@ -931,6 +931,9 @@ export function UnifiedProductConfiguration({
             singlePurchaseCost={singlePurchaseCost}
             value={unitConfig}
             onChange={onUnitConfig}
+            variants={variantsEnabled ? variants : []}
+            variantSpecificUnits={variantSpecificUnits}
+            sameVariantPrice={sameVariantPrice}
           />
         </SubAccordion>
 

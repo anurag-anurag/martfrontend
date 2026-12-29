@@ -2,11 +2,13 @@ import { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence,motion } from 'framer-motion';
 import { Link,useLocation } from 'react-router-dom';
-import { AlertCircle,Check,CircleAlert,Info, ChevronLeft, ChevronRight, PackageOpen, X } from 'lucide-react';
+import { AlertCircle,ArrowLeft,Check,CircleAlert,Info, ChevronLeft, ChevronRight, PackageOpen, X } from 'lucide-react';
 import { useMessages } from '../../store/kiosk.js';
 import { defaultSettings } from '../../hooks/retail.js';
 import { useCompactStore } from '../../hooks/store-app.js';
 import { MobileScreenHeader } from '../customer/mobile-screen.jsx';
+import { AdminAppHeader } from '../admin/app-header.jsx';
+import { isNativeAdmin } from '../../services/admin-native.js';
 
 let brandShinePlayed = false;
 
@@ -87,10 +89,11 @@ function lockStoreScroll(store) {
   };
 }
 
-export function Dialog({title,subtitle='',actions=null,footer=null,children,onClose,wide=false,drawer=false,fixedHeader=false,scrollLayout=false,dismissible=true,fullscreenMobile=false,backLabel='Back',className=''}) {
+export function Dialog({title,titleAccessory=null,subtitle='',actions=null,footer=null,children,onClose,beforeDismiss,wide=false,drawer=false,fixedHeader=false,scrollLayout=false,dismissible=true,fullscreenMobile=false,backLabel='Back',className=''}) {
   const isCompact=useCompactStore();
-  const useMobileScreen=fullscreenMobile&&isCompact;
-  const useSheet=!useMobileScreen&&isCompact&&!drawer;
+  const nativeAdmin=isNativeAdmin();
+  const useMobileScreen=fullscreenMobile&&(isCompact||nativeAdmin);
+  const useSheet=!nativeAdmin&&!useMobileScreen&&isCompact&&!drawer;
   const ref=useRef(null);
   const leaving=useRef(false);
   const backdropPressed=useRef(false);
@@ -107,15 +110,19 @@ export function Dialog({title,subtitle='',actions=null,footer=null,children,onCl
       unlock?.();
     };
   },[]);
-  const dismiss=(force=false)=>{
+  const dismiss=(force=false,immediate=false)=>{
     if(!force&&!dismissible)return;
+    if(leaving.current)return;
     const dialog=ref.current;
+    if(beforeDismiss?.()===false) {
+      dialog.style.transform='';
+      return;
+    }
     const reduced=dialog.closest('[data-motion="off"]')||document.documentElement.dataset.motionLevel==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(reduced||!dialog.animate){
+    if(immediate||reduced||!dialog.animate){
       onClose();
       return;
     }
-    if(leaving.current)return;
     leaving.current=true;
     const finish=()=>{if(dialog.isConnected)onClose();};
     const isCompactDialog=Boolean(dialog.closest('.kiosk[data-app-layout], .admin-app[data-admin-compact="true"]'));
@@ -162,13 +169,23 @@ export function Dialog({title,subtitle='',actions=null,footer=null,children,onCl
   };
   const ScrollArea=scrollLayout?motion.div:"div";
   const dragBind=useSheet?{onPointerDown:startSheetDrag,onPointerMove:moveSheetDrag,onPointerUp:endSheetDrag,onPointerCancel:endSheetDrag}:{};
-  const header=useMobileScreen
-    ? <MobileScreenHeader title={title} subtitle={subtitle} backLabel={backLabel} onBack={()=>dismiss(true)} actions={actions}/>
+  const heading = <h2 id={titleId}>{title}</h2>;
+  const headingContent = titleAccessory ? <div className="dialog-title-row">{heading}{titleAccessory}</div> : heading;
+  const header=nativeAdmin
+    ? <AdminAppHeader title={title} titleId={titleId} subtitle={subtitle} actions={actions}
+        leading={useMobileScreen ? <button type="button" className="icon-button" aria-label={backLabel} onClick={()=>dismiss(true)}><ArrowLeft size={20}/></button> : undefined}
+        trailing={!useMobileScreen ? <button type="button" className="icon-button" aria-label="Close" onClick={()=>dismiss(true)}><X size={20}/></button> : undefined}/>
+    : useMobileScreen
+    ? <MobileScreenHeader title={title} titleAccessory={titleAccessory} subtitle={subtitle} backLabel={backLabel} onBack={()=>dismiss(true)} actions={actions}/>
     : useSheet && dismissible
-      ? <div className="dialog-head-group"><div className="sheet-drag-handle" aria-hidden="true" {...dragBind}><span/></div><header className="dialog-heading" {...dragBind}><h2 id={titleId}>{title}</h2><div className="dialog-head-actions">{actions}<button type="button" className="icon-button" aria-label="Close" onClick={()=>dismiss(true)}><X size={20}/></button></div></header></div>
-      : <header className="dialog-heading"><h2 id={titleId}>{title}</h2><div className="dialog-head-actions">{actions}<button type="button" className="icon-button" aria-label="Close" onClick={()=>dismiss(true)}><X size={20}/></button></div></header>;
-  return <dialog ref={ref} aria-labelledby={useMobileScreen?undefined:titleId} aria-label={useMobileScreen?title:undefined} className={['dialog',useMobileScreen?'dialog-fullscreen-mobile admin-fullscreen-dialog':useSheet?'store-sheet':'',drawer?'dialog-drawer':wide?'dialog-wide':'',fixedHeader||useMobileScreen?'dialog-fixed':'',className].filter(Boolean).join(' ')}
-    onCancel={event=>{event.preventDefault();dismiss();}}
+      ? <div className="dialog-head-group"><div className="sheet-drag-handle" aria-hidden="true" {...dragBind}><span/></div><header className="dialog-heading" {...dragBind}>{headingContent}<div className="dialog-head-actions">{actions}<button type="button" className="icon-button" aria-label="Close" onClick={()=>dismiss(true)}><X size={20}/></button></div></header></div>
+      : <header className="dialog-heading">{headingContent}<div className="dialog-head-actions">{actions}<button type="button" className="icon-button" aria-label="Close" onClick={()=>dismiss(true)}><X size={20}/></button></div></header>;
+  return <dialog ref={ref} aria-labelledby={nativeAdmin||!useMobileScreen?titleId:undefined} aria-label={!nativeAdmin&&useMobileScreen?title:undefined} className={['dialog',nativeAdmin?'admin-native-dialog':'',useMobileScreen?'dialog-fullscreen-mobile admin-fullscreen-dialog':useSheet?'store-sheet':'',drawer?'dialog-drawer':wide?'dialog-wide':'',fixedHeader||useMobileScreen||nativeAdmin?'dialog-fixed':'',className].filter(Boolean).join(' ')}
+    onCancel={event=>{
+      event.preventDefault();
+      const androidBack=event.nativeEvent.detail?.androidBack===true;
+      dismiss(androidBack,androidBack);
+    }}
     onPointerDown={event=>{backdropPressed.current=event.target===ref.current;}}
     onPointerCancel={()=>{backdropPressed.current=false;}}
     onClick={event=>{
@@ -176,7 +193,7 @@ export function Dialog({title,subtitle='',actions=null,footer=null,children,onCl
       backdropPressed.current=false;
       if(dismissible&&startedOnBackdrop&&event.target===ref.current)dismiss();
     }}>
-    {(fixedHeader||useMobileScreen)?<div className="dialog-frame">{header}<ScrollArea className="dialog-scroll" {...(scrollLayout?{layoutScroll:true}:{})}>{children}</ScrollArea>{footer}</div>:<div className="dialog-body">{header}{children}</div>}
+    {(fixedHeader||useMobileScreen||nativeAdmin)?<div className="dialog-frame">{header}<ScrollArea className="dialog-scroll" {...(scrollLayout?{layoutScroll:true}:{})}>{children}</ScrollArea>{footer}</div>:<div className="dialog-body">{header}{children}</div>}
   </dialog>;
 }
 

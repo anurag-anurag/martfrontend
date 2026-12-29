@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Download, RefreshCw } from 'lucide-react';
+import { CheckCircle2, RefreshCw } from 'lucide-react';
+import { ApkDownloadButton } from '../common/apk-download-button.jsx';
 import { Dialog } from '../ui/index.jsx';
 import { APP_NAME, APP_VERSION_CODE, isCapacitorApp } from '../../services/runtime.js';
 import { fetchAppRelease } from '../../services/app-release.js';
@@ -89,10 +90,9 @@ export function AppDownloadAction({ query, locale = 'en', onDownload }) {
   const { data: release, isError, isPending, isFetching, refetch } = query;
   if (!isError && release?.downloadUrl) {
     return (
-      <a href={release.downloadUrl} download className="primary app-download-action" onClick={onDownload}>
-        <Download size={18} aria-hidden="true" />
-        {t('Download App', 'ऐप डाउनलोड करें')}
-      </a>
+      <ApkDownloadButton href={release.downloadUrl} className="primary app-download-action" onDownload={onDownload}
+        label={t('Download App', 'ऐप डाउनलोड करें')}
+        cooldownLabel={seconds => t(`Download requested · ${seconds}s`, `डाउनलोड का अनुरोध · ${seconds} सेकंड`)}/>
     );
   }
   if (isPending || isFetching) return <p className="text-sm text-muted" role="status">{t('Getting the download ready…', 'डाउनलोड तैयार हो रहा है…')}</p>;

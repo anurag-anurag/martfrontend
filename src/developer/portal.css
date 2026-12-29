@@ -938,3 +938,6 @@ body {
 }
 .dp-creative-metrics dt { font-size: .83rem; }
 .dp-creative-metrics dd { margin: .2rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.dp-release-title, .dp-release-actions { display: flex; align-items: center; gap: .65rem; }
+.dp-release-title img { flex: none; border-radius: .6rem; }
+.dp-release-actions { flex-wrap: wrap; margin-top: .7rem; }

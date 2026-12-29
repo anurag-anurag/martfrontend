@@ -31,7 +31,7 @@ export function ProductGallery({product,categories,locale,policy,index,sharedRec
     </div>
   );
   return <Dialog fullscreenMobile backLabel={t('Back','वापस')} subtitle={t('Photos','चित्र')+' ('+images.length+')'} title={name} wide fixedHeader footer={actionsBar} className="store-gallery" onClose={onClose}>
-    <div ref={stageRef}>
+    <div ref={stageRef} className="store-gallery-stage">
       <ImageCarousel detail swipeOnly showFullscreen={false} initialIndex={index} identity={product._id} images={images}
         name={name} locale={locale} motionEnabled={policy.animations&&policy.animationIntensity>0} onSwipeDown={onClose}/>
     </div>

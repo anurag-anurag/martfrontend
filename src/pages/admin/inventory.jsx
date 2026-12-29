@@ -1,8 +1,12 @@
 import { useSearchParams } from 'react-router-dom';
-import { useEffect, useState } from "react";
-import { Barcode, Boxes, History, IndianRupee, PackageOpen, Plus, Search, TriangleAlert } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Boxes, History, IndianRupee, PackageOpen, Plus, Search, TriangleAlert } from "lucide-react";
 import { useQueryClient } from '@tanstack/react-query';
 import { api, milli, moneyNumber, paise, parameters, price, qty, send } from "../../services/api.js";
+import { isNativeAdmin } from '../../services/admin-native.js';
+import { MobileInventory } from '../../components/admin/mobile-inventory.jsx';
+import { InventoryProductSearch } from '../../components/admin/inventory-product-search.jsx';
+import { InventoryTime, LatestStockMovement } from '../../components/admin/inventory-activity.jsx';
 import { message } from "../../store/kiosk.js";
 import { Field, useAction, useAdmin, Select } from "../../components/ui/index.jsx";
 import {
@@ -14,7 +18,6 @@ import {
   day,
   selectName,
   status,
-  timestamp,
 } from "../../components/admin/shared.jsx";
 
 function ProductPick({ products, value, onChange, variant, onVariant, showVariantPicker = true }) {
@@ -63,18 +66,47 @@ function useProductChoices(search) {
   );
 }
 export function Inventory({ store } = {}) {
+  const native=isNativeAdmin();
   const [params,setParams]=useSearchParams();
-  const [filter, setFilter] = useState(params.get("product")||"");
+  const linked=params.get('product')||'';
+  const [filter, setFilter] = useState(linked);
   const [edit, setEdit] = useState(false);
   const [openPackModal, setOpenPackModal] = useState(false);
-  const [tab, setTab] = useState(params.has("product")?"reorder":"batches");
-  const [scan, setScan] = useState("");
+  const [tab, setTab] = useState(!native&&linked?"reorder":"batches");
+  const [pickedProduct, setPickedProduct] = useState(null);
+  const selectProduct = useCallback(row => {
+    setPickedProduct(row);
+    setFilter(row?._id || '');
+  }, []);
+  useEffect(()=>{
+    if(native&&linked) { setFilter(linked); setTab('batches'); }
+  },[native,linked]);
   const query = useAdmin(
     "inventory",
     "/admin/inventory?" + parameters({ product: filter }),
   );
-  const products = useProductChoices("").data?.items || [];
+  const productChoices = useProductChoices("");
+  const catalogueProducts = productChoices.data?.items || [];
+  const listedProduct = catalogueProducts.find(row => row._id === filter);
+  const productDetails = useAdmin('inventory-selected-product', '/admin/products/item/' + filter, Boolean(filter && !listedProduct));
+  const selected = listedProduct || productDetails.data || (pickedProduct?._id === filter ? pickedProduct : null);
+  const products = selected && !catalogueProducts.some(row => row._id === selected._id) ? [...catalogueProducts,selected] : catalogueProducts;
   const hasSealedProducts = products.some(row => row.multiUnitEnabled && row.sealedPackTracking && row.sellingUnits?.some(u => u.active !== false));
+  const initial=native?filter:linked||filter;
+  const forms=<>
+    {(edit||params.get('action')==='update')&&<StockForm key={initial} initial={initial} currency={store?.currency} onClose={()=>{
+      setEdit(false);
+      if(params.has('action')) {
+        const next=new URLSearchParams(params);
+        next.delete('action');
+        setParams(next,{replace:true});
+      }
+    }}/>}
+    {openPackModal && <OpenPackForm products={products} initial={filter} onClose={() => setOpenPackModal(false)} />}
+  </>;
+  if(native)return <MobileInventory query={query} products={products} selected={selected} trackedTotal={productChoices.data?.total}
+    filter={filter} onSelectProduct={selectProduct} tab={tab} onTab={setTab} currency={store?.currency}
+    onStock={id=>{if(id)setFilter(id);setEdit(true);}} onPack={()=>setOpenPackModal(true)} forms={forms}/>;
   return (
     <Page
       title="Inventory"
@@ -94,35 +126,14 @@ export function Inventory({ store } = {}) {
     >
       <Panel
         title="Inventory activity"
+        className="admin-inventory-activity"
         aside={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <form
-              className="search small-search"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                try {
-                  const product = await api(
-                    "/admin/products/scan/" + encodeURIComponent(scan.trim()),
-                  );
-                  setFilter(product._id);
-                  setScan("");
-                } catch (error) {
-                  message(error.message, "error");
-                }
-              }}
-            >
-              <Barcode size={18} />
-              <input
-                aria-label="Inventory barcode"
-                value={scan}
-                placeholder="Scan barcode or SKU"
-                onChange={(event) => setScan(event.target.value)}
-              />
-            </form>
+          <div className="admin-inventory-filter-tools">
+            <InventoryProductSearch filter={filter} onSelect={selectProduct} label={selected?.name}/>
             <Select
               aria-label="Filter inventory by product"
               value={filter}
-              onChange={(event) => setFilter(event.target.value)}
+              onChange={(event) => selectProduct(products.find(row => row._id === event.target.value) || null)}
             >
               <option value="">All products</option>
               {products.map((row) => (
@@ -131,7 +142,7 @@ export function Inventory({ store } = {}) {
                 </option>
               ))}
               {filter && !products.some((row) => row._id === filter) && (
-                <option value={filter}>Scanned product</option>
+                <option value={filter}>Selected product</option>
               )}
             </Select>
           </div>
@@ -152,8 +163,9 @@ export function Inventory({ store } = {}) {
             </button>
           ))}
         </div>
-        <Data query={query}>
+        <Data query={query} loading="inventory">
           {(data) => (<>
+            <LatestStockMovement movement={data.movements[0]} onShowHistory={() => setTab("movements")}/>
             <div className="adm-inventory-summary" aria-label="Stock health summary">
               <button type="button" className="adm-inventory-pill text-start" onClick={() => setTab("batches")}>
                 <strong>{products.length}</strong>
@@ -229,6 +241,7 @@ export function Inventory({ store } = {}) {
                     return batchMrp ? price(batchMrp, store?.currency) : "—";
                   }],
                   ["Quantity", (row) => qty(row.quantity) + (row.packs?.length ? " (" + row.packs.map(p => `${p.count} ${p.unitKey}`).join(", ") + ")" : "")],
+                  ["Batch updated", (row) => <InventoryTime value={row.updatedAt || row.createdAt}/>],
                   ["Manufactured", (row) => day(row.manufacturedAt)],
                   [
                     "Expiry",
@@ -247,7 +260,7 @@ export function Inventory({ store } = {}) {
                 stackOnPhone
                 rows={data.movements}
                 columns={[
-                  ["Date", (row) => timestamp(row.createdAt)],
+                  ["Date & time", (row) => <InventoryTime value={row.createdAt}/>],
                   ["Product", (row) => selectName(row.product)],
                   ["Type", "type"],
                   [
@@ -278,23 +291,29 @@ export function Inventory({ store } = {}) {
           </>)}
         </Data>
       </Panel>
-      {(edit||params.get('action')==='update')&&<StockForm key={params.get('product')||filter} initial={params.get('product')||filter} currency={store?.currency} onClose={()=>{
-        setEdit(false);
-        if(params.has('action')) {
-          const next=new URLSearchParams(params);
-          next.delete('action');
-          setParams(next,{replace:true});
-        }
-      }}/>}
-      {openPackModal && <OpenPackForm products={products} initial={filter} onClose={() => setOpenPackModal(false)} />}
+      {forms}
     </Page>
   );
 }
 function OpenPackForm({ products, initial, onClose }) {
   const action = useAction();
-  const sealedProducts = products.filter(row => row.multiUnitEnabled && row.sealedPackTracking && row.sellingUnits?.some(u => u.active !== false));
-  const [productId, setProductId] = useState(sealedProducts.some(p => p._id === initial) ? initial : (sealedProducts[0]?._id || ''));
-  const current = sealedProducts.find(p => p._id === productId);
+  const native=isNativeAdmin();
+  const hasPacks=row=>row.multiUnitEnabled&&row.sealedPackTracking&&row.sellingUnits?.some(unit=>unit.active!==false);
+  const sealedProducts = products.filter(hasPacks);
+  const [productId, setProductId] = useState(native&&initial?initial:sealedProducts.some(p => p._id === initial) ? initial : (sealedProducts[0]?._id || ''));
+  const [search,setSearch]=useState('');
+  const [term,setTerm]=useState('');
+  const matched=useAdmin('sealed-product-search','/admin/products?'+parameters({q:term,limit:40}),native&&Boolean(term));
+  const selected=useAdmin('sealed-product','/admin/products/item/'+productId,native&&Boolean(productId)&&!sealedProducts.some(row=>row._id===productId));
+  useEffect(()=>{
+    if(!native)return;
+    const timer=window.setTimeout(()=>setTerm(search.trim()),200);
+    return ()=>window.clearTimeout(timer);
+  },[native,search]);
+  const matching=term?(matched.data?.items||[]).filter(hasPacks):sealedProducts;
+  const candidate=matching.find(row=>row._id===productId)||sealedProducts.find(row=>row._id===productId)||selected.data;
+  const current=candidate&&hasPacks(candidate)?candidate:undefined;
+  const choices=current&&!matching.some(row=>row._id===current._id)?[current,...matching]:matching;
   const units = (current?.sellingUnits || []).filter(u => u.active !== false);
   const [unitKey, setUnitKey] = useState(units[0]?.key || '');
   const activeUnitKey = units.some(u => u.key === unitKey) ? unitKey : (units[0]?.key || '');
@@ -321,9 +340,11 @@ function OpenPackForm({ products, initial, onClose }) {
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
+        {native&&<Field label="Find sealed product"><input type="search" placeholder="Name, SKU or barcode" maxLength={140} value={search} onChange={event=>setSearch(event.target.value)}/></Field>}
         <Field label="Product">
           <Select value={productId} required onChange={e => { setProductId(e.target.value); setUnitKey(''); }}>
-            {sealedProducts.map(p => <option key={p._id} value={p._id}>{p.name} · {p.sku}</option>)}
+            {native&&<option value="">Choose a sealed product</option>}
+            {choices.map(p => <option key={p._id} value={p._id}>{p.name} · {p.sku}</option>)}
           </Select>
         </Field>
         <Field label="Pack unit">
@@ -1056,7 +1077,7 @@ export function Suppliers() {
       }
     >
       <Panel title="Supplier directory">
-        <Data query={query}>
+        <Data query={query} loading="suppliers">
           {(rows) => (
             <Table
               rows={rows}
@@ -1189,7 +1210,7 @@ export function Purchases({ store, user }) {
           </Select>
         }
       >
-        <Data query={query}>
+        <Data query={query} loading="purchases">
           {(rows) => (
             <>
               <div className="purchase-summary">
@@ -1337,7 +1358,7 @@ function PurchaseDetail({ row, managing, store, onClose }) {
         ]}
       />
       {managing && (
-        <Data query={payment}>
+        <Data query={payment} loading="ledger" loadingCount={3}>
           {(rows) => (
             <>
               <h3>Payment history</h3>

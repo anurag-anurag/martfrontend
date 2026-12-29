@@ -26,7 +26,7 @@ export function RequestsPage({store}) {
     <Panel title="Request history" aside={<div className="flex flex-wrap items-end gap-2"><Field placeholder="Priya Sharma or 9876543210" label="Reference, name or mobile" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} maxLength={120}/>
       <Field label="Status"><Select value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">All statuses</option>{states.map(state=><option key={state} value={state}>{requestLabels[state]}</option>)}</Select></Field></div>}>
       {reference&&(linked.isError||(linked.isSuccess&&!selected))&&<p className="form-error" role="alert">The linked request could not be found. <button className="text-button" onClick={()=>setParam({})}>Dismiss</button></p>}
-      <Data query={query}>{data=><>{data.items.length?<ul className="admin-card-list md:grid-cols-2">
+      <Data query={query} loading="request-cards">{data=><>{data.items.length?<ul className="admin-card-list md:grid-cols-2">
         {data.items.map(row=><li className="admin-record" key={row._id}>
           <div className="admin-record-summary"><strong>{row.contact?.name||'Guest'}</strong><strong>{format(row.estimatedTotal,row.currency)}</strong>
             <small>{row.items.length} {row.items.length===1?'product':'products'}{row.contact?.mobile?' · '+maskedMobile(row.contact.mobile):''}</small>
@@ -39,7 +39,7 @@ export function RequestsPage({store}) {
       </ul>:<p className="muted">No matching requests</p>}<Pager page={page} pages={Math.ceil(data.total/25)} onPage={setPage}/></>}</Data>
     </Panel>
     {selected&&<Dialog title="Shopping request details" wide fixedHeader fullscreenMobile={compact} className={compact?'admin-sheet':''} onClose={()=>{open('');setConfirm(false);setParam({});}}>
-      <Data query={detail}>{row=><div className="grid gap-3">
+      <Data query={detail} loading="receipt">{row=><div className="grid gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2"><strong className="font-mono">{row.code}</strong>{status(requestLabels[row.status])}</div>
         <p className="text-sm"><strong>{row.contact?.name||'Guest'}</strong>{row.contact?.mobile&&<span className="ml-2 text-muted">{row.contact.mobile}</span>}</p>
         <Table rows={row.items} columns={[

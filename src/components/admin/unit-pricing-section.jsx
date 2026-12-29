@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { ALL_UNITS, packMetrics, priceLine } from '../../../Shared/pricing.mjs';
 import { milli, moneyNumber, paise, price } from '../../services/api.js';
@@ -19,9 +19,11 @@ export function initialUnitConfig(row = {}) {
     autoPackPricing: !!row.autoPackPricing,
     quantityOffersEnabled: !!row.quantityOffersEnabled,
     sealedPackTracking: !!row.sealedPackTracking,
+    baseAllowedUnitKeys: row.baseAllowedUnitKeys,
     sellingUnits: (row.sellingUnits || []).map(item => ({
       key: item.key,
       name: item.name,
+      nameHi: item.nameHi || '',
       preset: ALL_UNITS.includes(item.name.toLowerCase()) ? item.name.toLowerCase() : 'custom',
       conversion: String((item.conversion || 1000) / 1000),
       price: item.price === undefined ? '' : String(moneyNumber(item.price)),
@@ -34,6 +36,8 @@ export function initialUnitConfig(row = {}) {
     quantityRules: (row.quantityRules || []).map(rule => ({
       key: rule.key,
       unitKey: rule.unitKey || '',
+      variantKey: rule.variantKey,
+      sizeGroup: rule.sizeGroup,
       minQuantity: String((rule.minQuantity || 1000) / 1000),
       offerType: rule.offerType || 'bundle-total',
       value: rule.offerType === 'percent'
@@ -65,6 +69,7 @@ export function serializeUnitConfig(config, basePrice, basePurchaseCost) {
       return {
         key,
         name: item.name.trim(),
+        ...(item.nameHi?.trim() ? { nameHi: item.nameHi.trim() } : {}),
         conversion: milli(item.conversion),
         price: paise(item.price),
         ...(item.mrp !== '' && Number(item.mrp) > 0 ? { mrp: paise(item.mrp) } : {}),
@@ -80,6 +85,8 @@ export function serializeUnitConfig(config, basePrice, basePurchaseCost) {
     .map((rule, index) => ({
       key: rule.key || 'rule-' + (index + 1),
       unitKey: rule.unitKey || '',
+      ...(rule.variantKey !== undefined && { variantKey: rule.variantKey }),
+      ...(rule.sizeGroup && { sizeGroup: rule.sizeGroup }),
       minQuantity: milli(Math.round(Number(rule.minQuantity))),
       offerType: rule.offerType || 'bundle-total',
       value: rule.offerType === 'percent'
@@ -103,6 +110,9 @@ export function serializeUnitConfig(config, basePrice, basePurchaseCost) {
     sealedPackTracking: !!config.sealedPackTracking,
     sellingUnits,
     quantityRules,
+    ...(Array.isArray(config.baseAllowedUnitKeys) && {
+      baseAllowedUnitKeys: config.baseAllowedUnitKeys.filter(key => seenKeys.has(key)),
+    }),
     unitSettings: config.unitSettings,
     openingPacks,
     previewProduct: {
@@ -130,9 +140,12 @@ export function SellingUnitsPanel({
   value,
   onChange,
   variants = [],
+  baseSizeLabel,
+  baseSelectable = true,
+  sameVariantPrice,
   variantSpecificUnits = false,
   onVariantSpecificUnits,
-  onVariantAllowedUnits,
+  onVariants,
 }) {
   const serialized = useMemo(
     () => serializeUnitConfig({ ...value, unit: baseUnit }, singlePrice, singlePurchaseCost),
@@ -150,14 +163,32 @@ export function SellingUnitsPanel({
     update({
       sellingUnits: value.sellingUnits.map((item, i) => (i === index ? { ...item, ...patch } : item)),
     });
+  const activeVars = variants.filter(v => !v.archived && v.active !== false);
+  const existingKeys = value.sellingUnits.map(unit => unit.key);
+  const hasSizeGroups = activeVars.some(variant => Boolean(variant.sizeGroup?.trim()));
+  const allowedKeys = keys => {
+    if (!variantSpecificUnits) return existingKeys;
+    if (Array.isArray(keys)) return keys;
+    return hasSizeGroups ? [] : existingKeys;
+  };
   const addUnit = () => {
     const index = value.sellingUnits.length + 1;
+    const assignSizes = activeVars.length > 0;
+    if (assignSizes) {
+      onVariantSpecificUnits(true);
+      onVariants(variants.map(variant => (
+        variant.archived || variant.active === false
+          ? variant
+          : { ...variant, allowedUnitKeys: allowedKeys(variant.allowedUnitKeys) }
+      )));
+    }
     update({
       multiUnitEnabled: true,
+      ...(assignSizes && { baseAllowedUnitKeys: allowedKeys(value.baseAllowedUnitKeys) }),
       sellingUnits: [
         ...value.sellingUnits,
         {
-          key: 'pack-' + index,
+          key: 'pack-' + Date.now().toString(36) + '-' + index,
           name: 'Mala',
           preset: 'mala',
           conversion: '16',
@@ -190,7 +221,16 @@ export function SellingUnitsPanel({
     return loose + fromPacks;
   }, [openingLoose, serialized.sellingUnits, value.openingPacks]);
   const isPresetBase = ALL_UNITS.includes(String(baseUnit).toLowerCase());
-  const activeVars = variants.filter(v => !v.archived && v.active !== false);
+  const packSizes = [
+    ...(baseSelectable ? [{ key: '', name: baseSizeLabel || 'Base size', allowedUnitKeys: value.baseAllowedUnitKeys }] : []),
+    ...activeVars,
+  ];
+  const setPackAssignment = (size, unitKey, checked) => {
+    const previous = allowedKeys(size.allowedUnitKeys);
+    const keys = checked ? [...previous, unitKey] : previous.filter(key => key !== unitKey);
+    if (!size.key) update({ baseAllowedUnitKeys: keys });
+    else onVariants(variants.map(variant => variant.key === size.key ? { ...variant, allowedUnitKeys: keys } : variant));
+  };
 
   return (
     <div className="grid gap-3">
@@ -253,15 +293,32 @@ export function SellingUnitsPanel({
             </label>
           </div>
 
+          {activeVars.length > 0 && value.sellingUnits.length > 0 && (
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={!variantSpecificUnits}
+                onChange={e => onVariantSpecificUnits(!e.target.checked)}
+              />
+              <span>Use the same selling units for all variants</span>
+            </label>
+          )}
           {value.sellingUnits.map((unit, index) => {
             const conv = Number(unit.conversion) || 0;
-            const metrics = packMetrics(singlePaise, singleCostPaise, {
+            const assignedSizes = variantSpecificUnits
+              ? packSizes.filter(size => allowedKeys(size.allowedUnitKeys).includes(unit.key))
+              : [];
+            const referenceSize = assignedSizes.length === 1 ? assignedSizes[0] : null;
+            const referencePrice = !sameVariantPrice && referenceSize?.price !== undefined && referenceSize.price !== ''
+              ? Number(referenceSize.price)
+              : singlePaise;
+            const metrics = packMetrics(referencePrice, singleCostPaise, {
               conversion: Math.round(conv * 1000),
               price: paise(unit.price || 0),
               purchasePrice: unit.purchasePrice !== '' ? paise(unit.purchasePrice) : undefined,
             });
             return (
-              <div key={unit.key + index} className="grid gap-3 rounded-xl border border-line bg-card p-3">
+              <div key={unit.key} className="grid gap-3 rounded-xl border border-line bg-card p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-sm">Unit #{index + 1}: {unit.name || 'Pack'}</strong>
                   <div className="flex items-center gap-3">
@@ -288,7 +345,6 @@ export function SellingUnitsPanel({
                         updateUnit(index, {
                           preset,
                           name: label || unit.name,
-                          key: preset === 'custom' ? unit.key : slugKey(preset, unit.key),
                         });
                       }}
                     >
@@ -299,7 +355,7 @@ export function SellingUnitsPanel({
                   <Field
                     label="Selling unit name"
                     value={unit.name}
-                    onChange={e => updateUnit(index, { name: e.target.value, key: slugKey(e.target.value, 'unit-' + (index + 1)) })}
+                    onChange={e => updateUnit(index, { name: e.target.value })}
                     placeholder="Packet, Box of 6"
                   />
                   <Field
@@ -350,9 +406,29 @@ export function SellingUnitsPanel({
                     />
                   )}
                 </div>
+                {variantSpecificUnits && activeVars.length > 0 && (
+                  <fieldset className="grid gap-2 rounded-lg border border-line px-3 pb-2 text-sm">
+                    <legend className="px-1 font-semibold">Available sizes</legend>
+                    <div className="flex flex-wrap gap-x-4 gap-y-2">
+                      {packSizes.map(size => (
+                        <label key={size.key || 'base'} className="flex cursor-pointer items-center gap-2">
+                          <input
+                            type="checkbox"
+                            checked={allowedKeys(size.allowedUnitKeys).includes(unit.key)}
+                            onChange={event => setPackAssignment(size, unit.key, event.target.checked)}
+                          />
+                          {size.name || 'Unnamed variant'}
+                        </label>
+                      ))}
+                    </div>
+                    {assignedSizes.length === 0 && (
+                      <p className="text-xs text-muted">Select a size to make this pack available.</p>
+                    )}
+                  </fieldset>
+                )}
                 {conv > 0 && unit.price !== '' && (
                   <div className="grid grid-cols-2 gap-2 rounded-lg bg-soft p-2.5 text-xs sm:grid-cols-4">
-                    <div><span className="text-muted">Normal pack value</span><strong className="block">{fmt(metrics.normalValue)}</strong></div>
+                    <div><span className="text-muted">Normal pack value{referenceSize?.key ? ` (${referenceSize.name})` : ''}</span><strong className="block">{fmt(metrics.normalValue)}</strong></div>
                     <div><span className="text-muted">Customer savings</span><strong className="block text-accent">{fmt(metrics.savings)} ({metrics.discountPercent}%)</strong></div>
                     <div><span className="text-muted">Effective / {baseUnit}</span><strong className="block">{fmtExact(metrics.effectiveUnitPrice)}</strong></div>
                     <div><span className="text-muted">Est. profit (margin)</span><strong className="block">{fmt(metrics.grossProfit)} ({metrics.grossMarginPercent}%)</strong></div>
@@ -361,49 +437,6 @@ export function SellingUnitsPanel({
               </div>
             );
           })}
-
-          {activeVars.length > 0 && value.sellingUnits.length > 0 && typeof onVariantSpecificUnits === 'function' && (
-            <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink">
-                <input
-                  type="checkbox"
-                  checked={!variantSpecificUnits}
-                  onChange={e => onVariantSpecificUnits(!e.target.checked)}
-                />
-                <span>Use the same selling units for all variants</span>
-              </label>
-              {variantSpecificUnits && (
-                <div className="grid gap-1.5 border-t border-line pt-2 text-xs">
-                  <p className="text-muted">Choose which pack selling units each variant allows (base unit {baseUnit} is always available):</p>
-                  {activeVars.map(v => {
-                    const allowed = new Set(Array.isArray(v.allowedUnitKeys) ? v.allowedUnitKeys : serialized.sellingUnits.map(u => u.key));
-                    return (
-                      <div key={v.key} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-soft px-2.5 py-1.5">
-                        <strong className="text-ink">{v.name || 'Unnamed variant'}</strong>
-                        <div className="flex flex-wrap gap-3">
-                          {serialized.sellingUnits.map(u => (
-                            <label key={u.key} className="flex cursor-pointer items-center gap-1.5">
-                              <input
-                                type="checkbox"
-                                checked={allowed.has(u.key)}
-                                onChange={e => {
-                                  const next = new Set(allowed);
-                                  if (e.target.checked) next.add(u.key);
-                                  else next.delete(u.key);
-                                  onVariantAllowedUnits?.(v.key, [...next]);
-                                }}
-                              />
-                              <span>{u.name}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
 
           {isNew && value.sellingUnits.length > 0 && (
             <p className="text-xs font-semibold text-ink">
@@ -423,12 +456,34 @@ export function QuantityPricingPanel({
   singlePurchaseCost,
   value,
   onChange,
+  variants = [],
+  variantSpecificUnits,
+  sameVariantPrice,
 }) {
   const serialized = useMemo(
     () => serializeUnitConfig({ ...value, unit: baseUnit }, singlePrice, singlePurchaseCost),
     [value, baseUnit, singlePrice, singlePurchaseCost],
   );
   const fmt = amount => price(amount, currency);
+  const activeVariants = variants.filter(variant => !variant.archived && variant.active !== false);
+  const sizeGroups = new Map(activeVariants.filter(variant => variant.sizeGroup?.trim())
+    .map(variant => [variant.sizeGroup.trim().toLowerCase(), variant.sizeGroup.trim()]));
+  const [previewKey, setPreviewKey] = useState(() => sizeGroups.size ? activeVariants[0]?.key || '' : '');
+  const previewVariant = activeVariants.some(variant => variant.key === previewKey) ? previewKey : '';
+  const previewProduct = {
+    ...serialized.previewProduct,
+    variantSpecificUnits,
+    baseAllowedUnitKeys: serialized.baseAllowedUnitKeys,
+    variants: activeVariants.map(variant => ({
+      ...variant,
+      sizeGroup: variant.sizeGroup?.trim(),
+      price: sameVariantPrice || variant.price === '' ? undefined : variant.price,
+      mrp: sameVariantPrice || variant.mrp === '' ? undefined : variant.mrp,
+    })),
+  };
+  const variantLabel = variant => variant.sizeGroup?.trim() && variant.sizeGroup.trim() !== variant.name
+    ? `${variant.sizeGroup.trim()} · ${variant.name}`
+    : variant.name;
   const update = patch => onChange({ ...value, ...patch });
   const addRule = () => {
     const index = value.quantityRules.length + 1;
@@ -439,6 +494,7 @@ export function QuantityPricingPanel({
         {
           key: 'offer-' + Date.now().toString(36) + '-' + index,
           unitKey: '',
+          scopePending: activeVariants.length > 0,
           minQuantity: '2',
           offerType: 'bundle-total',
           value: '',
@@ -456,7 +512,7 @@ export function QuantityPricingPanel({
       quantityRules: value.quantityRules.map((item, i) => (i === index ? { ...item, ...patch } : item)),
     });
   const sampleQuantities = useMemo(() => {
-    const baseSamples = [1, 2, 3, 4, 5, 6];
+    const baseSamples = [...new Set([1, 2, 3, ...serialized.quantityRules.map(rule => rule.minQuantity / 1000)])];
     for (const u of serialized.sellingUnits) {
       const conv = Math.round(u.conversion / 1000);
       if (conv > 1 && u.conversion % 1000 === 0) {
@@ -466,11 +522,11 @@ export function QuantityPricingPanel({
       }
     }
     return baseSamples.slice(0, 9);
-  }, [serialized.sellingUnits]);
+  }, [serialized.sellingUnits, serialized.quantityRules]);
 
   const activeRuleSigs = value.quantityRules
     .filter(r => r.active !== false && Number(r.minQuantity) >= 1)
-    .map(r => `${r.unitKey || 'base'}:${Number(r.minQuantity)}`);
+    .map(r => JSON.stringify([r.sizeGroup?.toLowerCase(), r.variantKey, r.unitKey, Number(r.minQuantity)]));
   const hasTierConflict = new Set(activeRuleSigs).size !== activeRuleSigs.length;
 
   return (
@@ -527,6 +583,25 @@ export function QuantityPricingPanel({
             </div>
           </div>
           <div className="grid gap-2.5 sm:grid-cols-3">
+            {activeVariants.length > 0 && (
+              <Field label="Offer applies to">
+                <Select value={rule.scopePending ? 'choose' : rule.sizeGroup ? `size:${rule.sizeGroup.toLowerCase()}` : rule.variantKey === undefined ? 'all' : `variant:${rule.variantKey}`}
+                  onChange={event => {
+                    const scope = event.target.value;
+                    updateRule(index, {
+                      scopePending: scope === 'choose',
+                      variantKey: scope.startsWith('variant:') ? scope.slice(8) : undefined,
+                      sizeGroup: scope.startsWith('size:') ? sizeGroups.get(scope.slice(5)) : undefined,
+                    });
+                  }}>
+                  <option value="choose" disabled>Choose a size or variant</option>
+                  <option value="all">All sizes and variants</option>
+                  {!sizeGroups.size && <option value="variant:">Base size only</option>}
+                  {[...sizeGroups].map(([key, label]) => <option key={key} value={`size:${key}`}>{label} (all variants)</option>)}
+                  {activeVariants.map(variant => <option key={variant.key} value={`variant:${variant.key}`}>{variantLabel(variant)} only</option>)}
+                </Select>
+              </Field>
+            )}
             <Field label="Applies to unit">
               <Select value={rule.unitKey} onChange={e => updateRule(index, { unitKey: e.target.value })}>
                 <option value="">Base unit ({baseUnit})</option>
@@ -571,9 +646,17 @@ export function QuantityPricingPanel({
       {(value.multiUnitEnabled || value.quantityOffersEnabled) && singlePrice !== '' && (
         <div className="grid gap-1.5 rounded-xl border border-line bg-card p-3">
           <p className="text-xs font-semibold text-muted">Effective price preview ({baseUnit})</p>
+          {activeVariants.length > 0 && (
+            <Field label="Preview price for">
+              <Select value={previewVariant} onChange={event => setPreviewKey(event.target.value)}>
+                <option value="">Product base price</option>
+                {activeVariants.map(variant => <option key={variant.key} value={variant.key}>{variantLabel(variant)}</option>)}
+              </Select>
+            </Field>
+          )}
           <div className="flex flex-wrap gap-2 text-xs">
             {sampleQuantities.map(q => {
-              const quote = priceLine(serialized.previewProduct, '', q * 1000, 0, 0);
+              const quote = priceLine(previewProduct, previewVariant, q * 1000, 0, 0);
               return quote ? (
                 <span key={q} className="rounded-lg border border-line bg-soft px-2.5 py-1.5 tabular-nums">
                   <strong>{q} {baseUnit}</strong>: {fmt(quote.net)}

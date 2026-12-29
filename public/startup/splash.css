@@ -17,6 +17,7 @@
   position: fixed; inset: 0; z-index: 100; isolation: isolate;
   display: grid; place-items: center; box-sizing: border-box;
   padding: clamp(14px, 5vw, 48px); overflow: auto;
+  scrollbar-width: none; overscroll-behavior: contain;
   color: var(--start-ink); font-family: "Segoe UI", "Noto Sans Devanagari", system-ui, sans-serif;
   background:
     radial-gradient(ellipse at 78% 29%, color-mix(in srgb, var(--start-ambient) 44%, transparent), transparent 50%),
@@ -24,6 +25,9 @@
     var(--start-surface);
   transition: opacity 220ms ease;
 }
+.startup-splash::-webkit-scrollbar { display: none; }
+html[data-portal="staff"] #startup-splash { display: none; }
+html:not([data-portal="staff"]):has(#startup-splash:not([hidden])) { overflow: hidden; }
 .startup-splash[data-phase="leaving"] { opacity: 0; pointer-events: none; }
 .startup-splash[data-phase="leaving"] .startup-panel { transform: translateY(-7px) scale(1.025); }
 .startup-splash [hidden], .startup-splash[hidden] { display: none !important; }

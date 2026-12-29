@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/v1/admin/
+Disallow: /api/v1/developer/
+Disallow: /api/v1/customer/
+Disallow: /api/v1/catalog/requests
+Disallow: /socket.io/
+
+Sitemap: https://surya-store.pages.dev/sitemap.xml

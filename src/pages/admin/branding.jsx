@@ -36,7 +36,7 @@ export function BrandingPage({store}) {
   const query=useAdmin('branding','/admin/store-branding');
   const categories=useAdmin('categories','/admin/categories');
   return <div>
-    <Data query={query}>{data=><BrandingForm initial={data} store={store} categories={categories.data?.filter(row=>row.active)||[]}/>}</Data>
+    <Data query={query} loading="form">{data=><BrandingForm initial={data} store={store} categories={categories.data?.filter(row=>row.active)||[]}/>}</Data>
   </div>;
 }
 function BrandingForm({initial,store,categories}) {

@@ -6,6 +6,7 @@ import { AppHeartIcon } from './app-icons.jsx';
 import { MOTION_SPRINGS } from '../../animations/motion-presets.js';
 import { useAppMotion } from './app-motion.jsx';
 import { imageFor, price, qty } from '../../services/api.js';
+import { isCapacitorApp } from '../../services/runtime.js';
 import { OfferBadge, RetailPrice } from './retail-price.jsx';
 import { ImageCarousel } from './image-carousel.jsx';
 import { flyToBag } from '../../animations/gsap-store.js';
@@ -43,6 +44,8 @@ export const ProductCard = memo(function ProductCard({
     ? `${activeVariants.length} ${variantTypeText}${locale !== 'hi' && activeVariants.length > 1 && !variantTypeText.endsWith('s') ? 's' : ''}`
     : '';
   const name = localName(product, locale);
+  const native = isCapacitorApp();
+  const Title = native ? 'button' : 'a';
   const policy = settings.experience;
   const unitPolicy = effectiveUnitPolicy(product, settings);
   const activeUnitKey = '';
@@ -269,14 +272,25 @@ export const ProductCard = memo(function ProductCard({
           </span>
         </div>}
         <h3 className="showroom-card-title" title={name}>
-          <button
+          <Title
             className="store-card-title"
-            type="button"
+            {...(native ? { type: 'button' } : { href: '/products/' + product._id, role: 'button' })}
+            aria-haspopup="dialog"
             aria-label={(compact ? t('Product details', 'उत्पाद विवरण') : t('View details', 'विवरण देखें')) + ' · ' + name}
-            onClick={() => onOpen(product, mediaRef.current?.getBoundingClientRect?.() || null)}
+            onClick={event => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              if (!native) event.preventDefault();
+              onOpen(product, mediaRef.current?.getBoundingClientRect?.() || null);
+            }}
+            onKeyDown={event => {
+              if (!native && event.key === ' ') event.preventDefault();
+            }}
+            onKeyUp={event => {
+              if (!native && event.key === ' ') event.currentTarget.click();
+            }}
           >
             {name}
-          </button>
+          </Title>
         </h3>
         {quote && <div className="retail-card-price">
           <div className="card-price">

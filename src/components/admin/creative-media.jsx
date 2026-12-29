@@ -2,19 +2,52 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, ImagePlus, Upload } from 'lucide-react';
 import { useAdmin } from '../../hooks/retail.js';
 import { parameters, send } from '../../services/api.js';
+import { fetchStaffFile, isNativeAdmin } from '../../services/admin-native.js';
+import { shareAdminBlob } from '../../services/admin-files.js';
 import { exportCreativeCanvas } from '../../utils/creative-canvas.js';
 import { enhanceImage } from '../../utils/creative-image.js';
+import { AdminLoading } from './loading.jsx';
 
 const root = '/admin/creative';
 const accept = 'image/png,image/jpeg,image/webp';
 const weight = bytes => new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 }).format(bytes / 1024) + ' KB';
-export function saveCreativeFile(blob, name) {
+export async function saveCreativeFile(blob, name) {
+  if (isNativeAdmin()) return shareAdminBlob(blob, name);
   const src = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = src;
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(src), 3000);
+}
+
+export function useCreativeImage(path) {
+  const secure = isNativeAdmin() && path?.startsWith('/api/v1/admin/creative/');
+  const [image, setImage] = useState(null);
+  useEffect(() => {
+    if (!secure) return;
+    const controller = new AbortController();
+    let objectUrl;
+    fetchStaffFile(path, { signal: controller.signal }).then(response => {
+      if (!response.ok) throw new Error('Image unavailable');
+      return response.blob();
+    }).then(blob => {
+      if (controller.signal.aborted) return;
+      objectUrl = URL.createObjectURL(blob);
+      setImage({ path, url: objectUrl });
+    }).catch(() => {});
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [path, secure]);
+  return secure ? (image?.path === path ? image.url : undefined) : path;
+}
+
+export function CreativePicture({ src, fallback, ...imageProps }) {
+  const preview = useCreativeImage(src);
+  if (isNativeAdmin()) return <img src={preview} {...imageProps}/>;
+  return <picture><source srcSet={src} type="image/webp"/><img src={fallback} {...imageProps}/></picture>;
 }
 export function uploadCreative(file, name, source) {
   const body = new FormData();
@@ -71,7 +104,7 @@ export function CreativeMedia({ onChoose, onUpload, selected }) {
         <option value="poster">Local posters</option><option value="enhancement">Enhanced images</option>
       </select>
     </div>
-    {assets.isPending && <p role="status" className="muted">Loading media…</p>}
+    {assets.isPending && <AdminLoading variant="media-cards" count={6} label="Loading media"/>}
     {assets.error && <p role="alert" className="form-error">{assets.error.message}</p>}
     {assets.data?.items.length === 0 && <p className="muted">No matching images.</p>}
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -79,10 +112,7 @@ export function CreativeMedia({ onChoose, onUpload, selected }) {
         const publishable = asset.uses.filter(item => ['hero', 'category', 'sia'].includes(item.placement));
         const active = publishable.some(item => Date.parse(item.startsAt) <= Date.now() && Date.now() < Date.parse(item.endsAt));
         return <li key={asset._id} className="min-w-0 rounded-2xl border border-line bg-card p-3">
-          <picture>
-            <source srcSet={asset.thumbnail} type="image/webp"/>
-            <img src={asset.fallback} alt="" width={asset.width} height={asset.height} loading="lazy" className="aspect-video w-full rounded-lg bg-soft object-contain"/>
-          </picture>
+          <CreativePicture src={asset.thumbnail} fallback={asset.fallback} alt="" width={asset.width} height={asset.height} loading="lazy" className="aspect-video w-full rounded-lg bg-soft object-contain"/>
           <strong className="mt-2 block break-words">{asset.name}</strong>
           <dl className="mt-1 grid gap-1 text-xs text-muted">
             <div><dt className="sr-only">Source and status</dt><dd>{asset.source} · {active ? 'Live' : publishable.some(item => Date.parse(item.startsAt) > Date.now()) ? 'Scheduled' : 'Private'}</dd></div>
@@ -131,7 +161,7 @@ export function CreativeEnhancement({ onAsset, originalPhoto }) {
       const name = (filename || 'Product image').replace(/\.[^.]+$/, '') + ' enhanced';
       setAfter(URL.createObjectURL(blob));
       if (action === 'download') {
-        saveCreativeFile(blob, name + '.' + ext);
+        await saveCreativeFile(blob, name + '.' + ext);
         void creativeEvent('enhancement-export');
       }
       if (action === 'save') {

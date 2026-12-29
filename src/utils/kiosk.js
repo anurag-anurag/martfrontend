@@ -1,4 +1,4 @@
-import { activeProductVariants, defaultSelectableVariantKey, divider, effectiveStockVariant, isPhotoVariantProduct, isWholeUnit, productActiveSellingUnits, requiresVariantSelection } from '../../Shared/pricing.mjs';
+import { activeProductVariants, defaultSelectableVariantKey, effectiveStockVariant, hasGroupedSizes, hasSeparateBaseSize, isPhotoVariantProduct, isWholeUnit, productActiveSellingUnits, requiresVariantSelection } from '../../Shared/pricing.mjs';
 import { resolveBackendUrl } from '../services/runtime.js';
 
 export const phrase = (locale, english, hindi) => (locale === 'hi' ? hindi : english);
@@ -47,9 +47,12 @@ export function activeSellingUnits(product, policy, variantKey = '') {
 }
 
 export function availableForUnit(product, variant = '', sellUnitKey = '') {
+  const unit = sellUnitKey ? activeSellingUnits(product, {}, variant).find(row => row.key === sellUnitKey) : null;
+  if (sellUnitKey && !unit) return 0;
   const vk = effectiveStockVariant(product, variant) || 'base';
   let baseAvailable = product?.stock?.[vk] || 0;
-  const useTotalVariantFallback = !variant && !requiresVariantSelection(product) && baseAvailable <= 0 && (product?.available || 0) > 0;
+  const useTotalVariantFallback = !variant && !requiresVariantSelection(product) && !hasSeparateBaseSize(product)
+    && baseAvailable <= 0 && (product?.available || 0) > 0;
   if (useTotalVariantFallback && !product?.sealedPackTracking) {
     baseAvailable = product.available;
   }
@@ -64,16 +67,17 @@ export function availableForUnit(product, variant = '', sellUnitKey = '') {
     return packInfo?.loose || 0;
   }
   if (!sellUnitKey) return baseAvailable;
-  const unit = (product?.sellingUnits || []).find(row => row.key === sellUnitKey && row.active !== false);
-  if (!unit || !unit.conversion) return 0;
-  return Math.floor(divider(baseAvailable, 1000, unit.conversion) / 1000) * 1000 ||
-    Math.floor((baseAvailable * 1000) / unit.conversion);
+  if (!unit.conversion) return 0;
+  return wholeUnit(unit.name)
+    ? Math.floor(baseAvailable / unit.conversion) * 1000
+    : Math.floor((baseAvailable * 1000) / unit.conversion);
 }
 
 export function catalogueVariant(product) {
   const variants = activeProductVariants(product);
   const sizes = variants.filter(variant => !variant.color);
   const hasSizes = sizes.length > 0;
+  if (hasGroupedSizes(product) && requiresVariantSelection(product)) return { key: '', hasSizes };
   const autoVariantKey = defaultSelectableVariantKey(product, availableForUnit);
   if (autoVariantKey) {
     return { key: autoVariantKey, hasSizes };

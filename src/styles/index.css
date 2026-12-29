@@ -164,7 +164,16 @@
   .header-actions { @apply col-start-2 row-start-1 flex items-center justify-end gap-0.5 sm:gap-1.5 lg:col-start-3; }
   .top-button { @apply flex min-h-11 min-w-10 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold hover:bg-tint sm:px-2.5; }
   .language span, .account-button span { @apply hidden sm:inline; }
-  .account-initial { @apply inline-grid place-items-center text-base font-bold leading-none select-none; }
+  .account-initial {
+    @apply inline-grid size-8 place-items-center rounded-full text-sm font-bold leading-none select-none transition-colors;
+    border: 1.5px solid color-mix(in srgb, var(--accent) 76%, var(--border));
+    background: color-mix(in srgb, var(--accent) 12%, var(--soft));
+    color: var(--accent-text);
+  }
+  .account-button:is(:hover, :focus-visible) .account-initial {
+    border-color: var(--accent);
+    background: var(--tint);
+  }
   .header-icon { @apply size-8 min-h-10 sm:size-11; }
   .kiosk-header .brand { @apply gap-1.5 text-base min-[390px]:gap-2.5 min-[390px]:text-xl; }
   .kiosk-header .brand-mark { @apply size-8 min-[390px]:size-10; }
@@ -857,6 +866,7 @@
     .detail-actions { padding-top:.5rem; }
   }
   .detail-thumbnails {
+    --thumbnail-size: clamp(2.75rem, 6vw, 3.125rem);
     display: flex;
     gap: .4rem;
     max-width: 100%;
@@ -868,7 +878,6 @@
     scrollbar-width: thin;
   }
   .detail-thumbnails button {
-    --thumbnail-size: clamp(2.75rem, 6vw, 3.125rem);
     flex: 0 0 var(--thumbnail-size);
     width: var(--thumbnail-size);
     height: var(--thumbnail-size);
@@ -881,6 +890,17 @@
   .detail-thumbnails button[aria-pressed="true"] { border-color: var(--focus); }
   .detail-thumbnails button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .detail-thumbnails img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  @media (max-width: 639px) {
+    :is(.retail-detail-dialog, .store-gallery) .detail-thumbnails {
+      --thumbnail-size: clamp(4.5rem, 19vw, 5.5rem);
+      gap: .5rem;
+      padding: .25rem;
+    }
+    :is(.retail-detail-dialog, .store-gallery) .detail-thumbnails button {
+      padding: 0;
+      border-radius: .7rem;
+    }
+  }
   .detail-actions { @apply flex flex-wrap gap-1.5 border-t border-line pt-2; }
   .detail-actions .secondary { @apply min-h-9 justify-start px-2 text-xs; justify-content:flex-start; text-align:left; }
   .detail-info > .flex .secondary { justify-content:flex-start; }

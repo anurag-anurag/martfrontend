@@ -7,7 +7,7 @@ import { SettingSwitch } from './customer-shopping.jsx';
 const path='/admin/whatsapp-billing';
 export function WhatsappSettings() {
   const query=useAdmin('whatsapp-billing',path);
-  return <Data query={query}>{data=><BillingConfiguration data={data}/>}</Data>;
+  return <Data query={query} loading="form">{data=><BillingConfiguration data={data}/>}</Data>;
 }
 function BillingConfiguration({data}) {
   const [draft,setDraft]=useState(null),[busy,setBusy]=useState(''),[connection,setConnection]=useState(''),[number,setNumber]=useState('');

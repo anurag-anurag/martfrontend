@@ -3,6 +3,8 @@ import { motion,useReducedMotion } from 'framer-motion';
 import { CircleCheck,MessageCircle,Share2 } from 'lucide-react';
 import { internationalMobile,whatsappChatLink } from '../../../Shared/whatsapp.mjs';
 import { price } from '../../services/api.js';
+import { isNativeAdmin } from '../../services/admin-native.js';
+import { shareStaffFile } from '../../services/admin-files.js';
 import { message } from '../../store/kiosk.js';
 import { Field } from '../ui/index.jsx';
 
@@ -14,7 +16,8 @@ export function InvoiceSharing({sale,paymentSuccess,children}) {
   const [sharing,setSharing]=useState(false);
   const [shareError,setShareError]=useState('');
   const reduced=useReducedMotion();
-  const nativeShare=window.isSecureContext&&typeof navigator.share==='function'&&typeof navigator.canShare==='function';
+  const native=isNativeAdmin();
+  const nativeShare=!native&&window.isSecureContext&&typeof navigator.share==='function'&&typeof navigator.canShare==='function';
   const stored=internationalMobile(sale.buyer?.mobile);
   const phone=stored||internationalMobile(number);
   const customer=sale.buyer?.name||'Walk-in Customer';
@@ -82,6 +85,12 @@ export function InvoiceSharing({sale,paymentSuccess,children}) {
       {nativeShare&&(!pdf||pdf.file)&&<button type="button" className="secondary" disabled={!pdf?.file||!phone||sharing} onClick={()=>void sharePdf()}>
         <Share2 size={16}/>{!pdf?'Preparing PDF…':sharing?'Opening share sheet…':'Share PDF from this device'}
       </button>}
+      {native&&<button type="button" className="secondary" disabled={sharing} onClick={async()=>{
+        setSharing(true);
+        try { await shareStaffFile(invoicePdfPath(sale._id,pdfVersion),sale.number+'.pdf'); }
+        catch(error) { setShareError(error.message); }
+        finally { setSharing(false); }
+      }}><Share2 size={16}/>{sharing?'Opening share sheet…':'Share invoice PDF'}</button>}
       <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>.secondary]:px-2.5 [&>.secondary]:text-xs sm:[&>.secondary]:px-3.5 sm:[&>.secondary]:text-sm">{children}</div>
     </div>
     {shareError&&<p role="alert" className="text-sm text-muted">{shareError}</p>}

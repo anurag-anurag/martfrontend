@@ -1454,30 +1454,16 @@ html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-thumb {
   border-radius: 0.9rem;
   background: #ffffff;
   border: 1px solid var(--border);
-  padding: 0.25rem;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
 }
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-thumb img {
+  position: absolute;
+  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
+  padding: 0.25rem;
   object-fit: contain;
-}
-html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-var-dot {
-  position: absolute;
-  right: -0.25rem;
-  bottom: -0.25rem;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding-inline: 0.25rem;
-  border-radius: 999px;
-  background: var(--mod-products-bg);
-  color: var(--mod-products-ink);
-  border: 1.5px solid var(--card);
-  font-size: 0.65rem;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
 }
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-info {
   min-width: 0;
@@ -1486,19 +1472,19 @@ html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-info {
 }
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.4rem;
+  gap: 0.2rem 0.4rem;
 }
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-title-row strong {
+  flex: 1 1 7.5rem;
+  min-width: 0;
   font-size: 0.94rem;
   font-weight: 700;
   line-height: 1.25;
   color: var(--ink);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge {
   flex: none;
@@ -1506,6 +1492,7 @@ html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge {
   border-radius: 999px;
   font-size: 0.67rem;
   font-weight: 750;
+  white-space: nowrap;
 }
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge[data-stock="in"] {
   background: var(--success-bg);
@@ -1522,9 +1509,7 @@ html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-stock-badge[data-st
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-sub {
   font-size: 0.75rem;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 html[data-portal="staff"][data-admin-mobile="true"] .adm-mpc-price-row {
   display: flex;

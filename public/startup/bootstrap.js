@@ -132,7 +132,12 @@
     brand = branding(settings);
     if (persist) cache(brand);
     window.smartmartTheme?.apply(brand.theme);
-    document.title = brand.storeName || defaultStoreName;
+    if (!location.pathname.startsWith('/products/')) {
+      const name = brand.storeName || defaultStoreName;
+      document.title = location.pathname === '/' && !isNativeApp()
+        ? name + ' | Groceries & Daily Essentials'
+        : name;
+    }
     const icon = document.querySelector('link[rel="icon"]');
     const iconPath = brand.favicon || defaultStoreLogo;
     if (icon?.getAttribute('href') !== iconPath) icon?.setAttribute('href', iconPath);
@@ -277,6 +282,12 @@
     observer.disconnect();
     splash = target;
     template = splash.cloneNode(true);
+    if (document.documentElement.dataset.portal === 'staff') {
+      dismissed = true;
+      target.remove();
+      splash = null;
+      return;
+    }
     splash.dataset.active = '';
     root.inert = true;
     if (!('inert' in HTMLElement.prototype)) document.addEventListener('focusin', earlyFocus);

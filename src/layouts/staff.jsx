@@ -1,10 +1,13 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { useDepthMotion } from '../animations/staff-depth-motion.js';
 import { useAnimationQuality } from '../hooks/use-animation-quality.js';
 import { Activity, ArrowLeft, ArrowUpRight, Boxes, ChevronDown, ChevronRight, ClipboardList, CreditCard, Home, LayoutDashboard, LogOut, Menu, Moon, Package, Paintbrush, Receipt, ScanLine, Search, Settings, Sun, Tags, Truck, UserRound, Users, Wallet, X } from 'lucide-react';
-import { Brand, Dialog, Empty, Skeleton, useLogout, useTheme } from '../components/ui/index.jsx';
+import { Brand, BrandLogo, Dialog, Empty, useLogout, useTheme } from '../components/ui/index.jsx';
+import { AdminAppHeader } from '../components/admin/app-header.jsx';
+import { AdminPageLoading } from '../components/admin/loading.jsx';
 import { api, imageFor, parameters, price } from '../services/api.js';
 import {
   AdminDockHomeIcon,
@@ -17,6 +20,9 @@ import {
 } from '../components/admin/admin-icons.jsx';
 import { useCompactAdmin } from '../components/admin/shared.jsx';
 import { triggerHaptic } from '../services/platform.js';
+import { isNativeAdmin } from '../services/admin-native.js';
+import { AdminApplicationRelease } from '../components/admin/application-release.jsx';
+import { message } from '../store/kiosk.js';
 import { Catalogue, Categories } from '../pages/admin/catalogue.jsx';
 import { Inventory, Purchases, Suppliers } from '../pages/admin/inventory.jsx';
 import { Cash, POS, Sales } from '../pages/admin/pos.jsx';
@@ -24,6 +30,7 @@ import { Customers } from '../pages/admin/customers.jsx';
 import { Audit, Expenses, SettingsPage } from '../pages/admin/settings.jsx';
 import { Staff } from '../pages/admin/staff.jsx';
 import { Notifications } from '../components/admin/notifications.jsx';
+import { PullToRefresh } from '../components/customer/pull-to-refresh.jsx';
 import { MorePage } from '../pages/admin/more.jsx';
 import { StepGuide } from '../components/common/step-guide.jsx';
 
@@ -88,6 +95,11 @@ const desktopGroups=[
 ];
 const primaryRoutes=['','products','customers','pos','requests'];
 
+function canRefreshAdmin(target) {
+  return !document.documentElement.hasAttribute('data-app-keyboard') &&
+    !target.closest('[data-keyboard], [data-native-pos-draft], [contenteditable], [role="listbox"], .pos-products, .bill-items');
+}
+
 export function Workspace({ user, store }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -95,14 +107,31 @@ export function Workspace({ user, store }) {
   const logout = useLogout();
   const theme = useTheme();
   const compact = useCompactAdmin();
-  const [sheet, setSheet] = useState('');
+  const native = isNativeAdmin();
+  const client = useQueryClient();
+  const RefreshContainer = native ? PullToRefresh : Fragment;
+  const refreshWorkspace = useCallback(async () => {
+    if (navigator.onLine === false) throw new Error('Offline');
+    triggerHaptic('light');
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ['admin'] }, { throwOnError: true }),
+      client.invalidateQueries({ queryKey: ['settings'] }, { throwOnError: true }),
+    ]);
+  }, [client]);
+  const [sheet, setSheet] = useState(() => !native && new URLSearchParams(location.search).get('app') === 'download' ? 'profile' : '');
   const [searchOpen, setSearchOpen] = useState(false);
   const [tabletMenu, setTabletMenu] = useState(false);
   const workspaceRef=useRef(null);
+  const scrollPositions=useRef(new Map());
+  const scrollKey=location.pathname+(native ? location.search : '');
+  const scrollNavigation=native ? navigationType : '';
   useLayoutEffect(()=>{
-    const frame=requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}));
-    return ()=>cancelAnimationFrame(frame);
-  },[location.pathname]);
+    const frame=requestAnimationFrame(()=>window.scrollTo({top:scrollNavigation==='POP' ? scrollPositions.current.get(scrollKey)||0 : 0,behavior:'instant'}));
+    return ()=>{
+      if(native&&!document.body.hasAttribute('data-store-scroll-locked'))scrollPositions.current.set(scrollKey,window.scrollY);
+      cancelAnimationFrame(frame);
+    };
+  },[native,scrollNavigation,scrollKey]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     if (compact) root.setAttribute('data-admin-mobile', 'true');
@@ -161,7 +190,7 @@ export function Workspace({ user, store }) {
         ['Home', '', LayoutDashboard],
         ['Products', 'products', Package],
         ['POS', 'pos', ScanLine],
-        ['Sales', 'sales', Receipt],
+        native ? ['Inventory', 'inventory', Boxes] : ['Sales', 'sales', Receipt],
       ]
     : user.role === 'Inventory Manager'
       ? [
@@ -186,12 +215,33 @@ export function Workspace({ user, store }) {
     : allowed.find((page) => "/admin" + (page[1] ? "/" + page[1] : "") === location.pathname)?.[0] || "Workspace";
   const primaryDockPaths = useMemo(() => new Set([...dockLinks.map(([, path]) => workspacePath(path)), '/admin/more']), [dockLinks]);
   const isInternalScreen = compact && !primaryDockPaths.has(location.pathname);
+  const canLeave = useCallback(() => {
+    const pos = workspaceRef.current?.dataset.nativePosDraft;
+    if (!native || !pos) return true;
+    if (pos === 'saving') { message('Wait for billing to finish.', 'warning'); return false; }
+    return window.confirm('Leave this bill and clear its unsaved items?');
+  }, [native]);
+  useEffect(() => {
+    if (!native) return;
+    const back = event => {
+      if (tabletMenu) { setTabletMenu(false); event.preventDefault(); }
+      else if (!canLeave()) event.preventDefault();
+    };
+    window.addEventListener('surya-admin-back', back);
+    return () => window.removeEventListener('surya-admin-back', back);
+  }, [native, tabletMenu, canLeave]);
   const goBack = () => {
+    if (!canLeave()) return;
     triggerHaptic('selection');
     if (window.history.state && window.history.state.idx > 0) navigate(-1);
     else navigate('/admin' + (first ? '/' + first : ''), { replace: true });
   };
+  const openSearch = () => {
+    triggerHaptic('selection');
+    setSearchOpen(true);
+  };
   const signout = async (to = "/admin/login") => {
+    if (!canLeave()) return;
     try {
       await logout();
       navigate(to, { replace: true });
@@ -202,13 +252,21 @@ export function Workspace({ user, store }) {
   return (
     <div
       className="admin-layout admin-app"
-      data-store-3d=""
+      data-store-3d={native ? undefined : ''}
+      data-admin-native={native || undefined}
       data-admin-compact={compact ? 'true' : undefined}
       data-motion={quality.resolved === 'disabled' ? 'off' : 'on'}
       data-quality={quality.resolved}
       ref={workspaceRef}
       style={{ '--sidebar-w': sidebarWidth + 'px' }}
       onKeyDown={event=>{if(event.key==='Escape')setTabletMenu(false);}}
+      onClickCapture={event=>{
+        const link=event.target.closest?.('a[href^="/admin"]');
+        if(native&&link&&new URL(link.href).pathname!==location.pathname&&!canLeave()) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
     >
       <aside id="staff-sidebar" className={"sidebar " + (collapsed ? "collapsed" : "")} data-tablet-expanded={tabletMenu||undefined}>
         <Link to="/admin" className="sidebar-brand">
@@ -265,7 +323,14 @@ export function Workspace({ user, store }) {
         )}
       </aside>
       <div className="admin-content">
-        <header className="admin-header">
+        {native ? <AdminAppHeader workspace title={current} subtitle={store.name} leading={<>
+          {isInternalScreen ? <button type="button" className="icon-button" aria-label="Back" onClick={goBack}><ArrowLeft size={20}/></button>
+            : <Link to={workspacePath(first)} className="admin-header-logo" aria-label={store.name+' workspace'}><BrandLogo variant="symbol" name={store.name} logo={store.logo}/></Link>}
+          <button type="button" className="icon-button" aria-label="Search store" onClick={openSearch}><Search size={18}/></button>
+        </>} trailing={<>
+          <button type="button" className="icon-button" aria-label="Profile" onClick={()=>setSheet('profile')}><UserRound size={19}/></button>
+          <Notifications user={user} store={store} pages={pages}/>
+        </>}/> : <header className="admin-header">
           <div className="admin-header-brand">
             <button
               className="icon-button hidden lg:inline-flex"
@@ -305,10 +370,7 @@ export function Workspace({ user, store }) {
                 className="icon-button adm-header-search"
                 aria-label="Search store"
                 title="Search tools, products & bills"
-                onClick={() => {
-                  triggerHaptic('selection');
-                  setSearchOpen(true);
-                }}
+                onClick={openSearch}
               >
                 <Search size={18} />
               </button>
@@ -331,8 +393,10 @@ export function Workspace({ user, store }) {
             <button className="icon-button admin-tablet-menu" aria-label={tabletMenu?'Close sidebar':'Open sidebar'} aria-expanded={tabletMenu} aria-controls="staff-sidebar" onClick={()=>setTabletMenu(!tabletMenu)}><Menu size={19}/></button>
             <Notifications user={user} store={store} pages={pages}/>
           </div>
-        </header>
-        <Suspense fallback={<Skeleton count={3} />}>
+        </header>}
+        {native&&<AdminApplicationRelease />}
+        <RefreshContainer {...(native ? { enabled:true, onRefresh:refreshWorkspace, canStart:canRefreshAdmin } : {})}>
+        <Suspense fallback={<AdminPageLoading path={location.pathname}/>}>
           <Routes>
             {!!first && (
               <Route index element={<Navigate to={first} replace />} />
@@ -383,6 +447,7 @@ export function Workspace({ user, store }) {
             />
           </Routes>
         </Suspense>
+        </RefreshContainer>
       </div>
       <nav className="admin-dock" aria-label="Quick navigation">
         {dockLinks.map(([label,path,Icon])=>{
@@ -451,8 +516,9 @@ export function Workspace({ user, store }) {
           {sheet==='more'&&<h3>Account</h3>}
           <div className="admin-menu-identity"><UserRound size={20}/><div><strong>{user.name}</strong><small>{user.role}</small></div></div>
           <button type="button" aria-label="Toggle dark mode" onClick={toggleTheme}><Moon size={18}/><span>Appearance ({document.documentElement.classList.contains('dark') ? 'Dark' : 'Light'})</span><ChevronRight size={16}/></button>
-          <button type="button" onClick={()=>signout('/')}><ArrowUpRight size={18}/><span>Sign out to kiosk</span><ChevronRight size={16}/></button>
+          {!native&&<button type="button" onClick={()=>signout('/')}><ArrowUpRight size={18}/><span>Sign out to kiosk</span><ChevronRight size={16}/></button>}
           <button type="button" onClick={()=>signout()}><LogOut size={18}/><span>Sign out</span><ChevronRight size={16}/></button>
+          {!native&&sheet==='profile'&&<AdminApplicationRelease profileOpen />}
         </section>
       </Dialog>}
       <AdminStepGuide pathname={location.pathname} hidden={!!sheet} />

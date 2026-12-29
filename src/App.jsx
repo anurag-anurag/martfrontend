@@ -11,6 +11,7 @@ import { Empty,Skeleton,ThemeProvider,Toasts } from './components/ui/index.jsx';
 import { SuryaSpinner } from './components/common/surya-spinner.jsx';
 import { BackgroundMusic } from './components/customer/background-music.jsx';
 import { StoreSkeleton } from './components/customer/storefront-visuals.jsx';
+import { AdminPageLoading } from './components/admin/loading.jsx';
 import { AppUpdatePrompt } from './components/customer/download-app-ui.jsx';
 import { isCapacitorApp } from './services/runtime.js';
 import { initNativeShell } from './services/native-app.js';
@@ -99,9 +100,11 @@ function ApplicationRoutes() {
   const { pathname } = location;
   useLayoutEffect(() => { window.smartmartTheme?.apply(); }, [pathname]);
   const nativeApp = isCapacitorApp();
-  const customerRoute = ['/','/login','/register','/download-app'].includes(pathname);
+  const productRoute = !androidBuild && /^\/products\/[a-f0-9]{24}\/?$/i.test(pathname);
+  const customerRoute = productRoute || ['/','/login','/register','/download-app'].includes(pathname);
   const routes = <Routes location={location}>
     <Route path="/" element={<Kiosk/>}/>
+    {productRoute && <Route path="/products/:productId" element={<Kiosk key={pathname}/>}/>}
     <Route path="/login" element={<AccountPage key="customer-login"/>}/>
     <Route path="/register" element={<AccountPage key="customer-register" registration/>}/>
     {!androidBuild && <Route path="/download-app" element={nativeApp ? <Navigate to="/" replace/> : <DownloadAppPage/>}/>}
@@ -122,6 +125,8 @@ function ApplicationRoutes() {
   );
 }
 function RouteLoading() {
+  const { pathname } = useLocation();
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) return <AdminPageLoading path={pathname} shell/>;
   if (document.documentElement.dataset.portal === 'customer') return <main className="shell py-8"><StoreSkeleton count={4} label="Opening the store…"/></main>;
   return <div className="py-6" data-store-3d=""><div className="mb-2 flex justify-center"><SuryaSpinner size="sm" label="Opening page…" /></div><Skeleton variant="page" /></div>;
 }

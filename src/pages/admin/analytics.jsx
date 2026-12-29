@@ -377,7 +377,7 @@ export function Overview({ store,pages,quality }) {
           </div>
         </form>
       </Panel>
-      <Data query={query}>
+      <Data query={query} loading="overview">
         {(data) => (
           <>
             <Metrics
@@ -481,7 +481,7 @@ export function Overview({ store,pages,quality }) {
               </Panel>
             </div>
             <Panel title="Monthly performance">
-              <Data query={monthly}>
+              <Data query={monthly} loading="chart">
                 {(report) => (
                   <Trend
                     data={report.trend}
@@ -631,7 +631,7 @@ export function Reports({ store }) {
           </div>
         </form>
       </Panel>
-      <Data query={query}>
+      <Data query={query} loading="reports">
         {(data) => (
           <div className="print-area report-print grid gap-4">
             {compactAdmin && (

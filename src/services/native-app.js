@@ -140,16 +140,21 @@ export function initNativeShell({ onDismissTopLayer, onExitPrompt } = {}) {
   })).then((h) => handles.push(h)).catch(() => {});
 
   Promise.resolve(CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-    if (onDismissTopLayer?.()) return;
-    const openDialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+    if (onDismissTopLayer?.()) {
+      lastBackPress = 0;
+      return;
+    }
+    const openDialog = document.activeElement?.closest('dialog[open]') ||
+      [...document.querySelectorAll('dialog[open]')].at(-1);
     if (openDialog) {
-      openDialog.querySelector('[aria-label="Close"], .dialog-close, button[data-close]')?.click();
-      if (openDialog.open) openDialog.close?.();
+      lastBackPress = 0;
+      openDialog.dispatchEvent(new CustomEvent('cancel', { cancelable: true, detail: { androidBack: true } }));
       return;
     }
     const url = new URL(window.location.href);
     const hasSubRoute = url.pathname !== '/' || Boolean(url.searchParams.get('view'));
     if (hasSubRoute || canGoBack) {
+      lastBackPress = 0;
       window.history.back();
       return;
     }

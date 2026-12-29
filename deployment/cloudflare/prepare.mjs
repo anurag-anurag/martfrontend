@@ -12,6 +12,36 @@ if (configuredOrigin) {
   renderOrigin = url.origin;
 }
 
+async function refreshSitemap() {
+  if (!renderOrigin) return;
+  const pageSize = 100;
+  const ids = new Set();
+  const signal = AbortSignal.timeout(15000);
+  let pages = 1;
+  for (let page = 1; page <= pages; page++) {
+    const url = new URL('/api/v1/catalog/products', renderOrigin);
+    url.search = new URLSearchParams({ sort: 'name', limit: pageSize, page });
+    const response = await fetch(url, { signal, redirect: 'error', headers: { 'X-Store-Portal': 'customer' } });
+    if (response.status === 401 || response.status === 403) {
+      ids.clear();
+      break;
+    }
+    if (!response.ok) throw new Error('Public catalogue unavailable');
+    const result = await response.json();
+    if (!Array.isArray(result.items) || !Number.isSafeInteger(result.total) || result.total < 0) {
+      throw new Error('Invalid public catalogue response');
+    }
+    for (const item of result.items) {
+      if (/^[a-f0-9]{24}$/.test(item._id) && item.name?.trim()) ids.add(item._id);
+    }
+    if (page === 1) pages = Math.min(200, Math.ceil(result.total / pageSize));
+  }
+  const paths = ['/', ...Array.from(ids, id => '/products/' + id)];
+  const urls = paths.map(path => '  <url><loc>https://surya-store.pages.dev' + path + '</loc></url>').join('\n');
+  await writeFile(new URL('sitemap.xml', output), '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '\n</urlset>\n');
+}
+
 const worker = await readFile(new URL('_worker.js', import.meta.url), 'utf8');
 const marker = "const buildRenderOrigin = '';";
 if (!worker.includes(marker)) throw new Error('The Pages Worker is missing its build origin marker.');
@@ -35,6 +65,7 @@ ${apkPath}
 }
 await mkdir(new URL('downloads/', output), { recursive: true });
 await Promise.all([
+  refreshSitemap().catch(() => console.warn('Public catalogue unavailable. Using the bundled sitemap snapshot.')),
   writeFile(new URL('_worker.js', output), worker.replace(marker, `const buildRenderOrigin = ${JSON.stringify(renderOrigin)};`)),
   copyFile(new URL('_routes.json', import.meta.url), new URL('_routes.json', output)),
   writeFile(new URL('_headers', output), headers.trimEnd() + '\n' + releaseHeaders),

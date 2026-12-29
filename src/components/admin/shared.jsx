@@ -1,14 +1,16 @@
 import { useId,useRef,useState,useSyncExternalStore } from 'react';
 import { AlertTriangle, Camera,ChevronDown,Check,ImagePlus,SlidersHorizontal,Trash2 } from 'lucide-react';
-import { Dialog,Empty,Failure,Skeleton,upload } from "../ui/index.jsx";
+import { Dialog,Empty,Failure,upload } from "../ui/index.jsx";
 import { message } from "../../store/kiosk.js";
 import { preparePhotoUpload } from "../../services/photo-prepare.js";
 import { CameraCaptureDialog, PhotoAdjustDialog } from "./photo-adjuster.jsx";
 
 import { AdminModuleTile } from './admin-icons.jsx';
+import { isNativeAdmin } from '../../services/admin-native.js';
+import { AdminLoading } from './loading.jsx';
 
 const compactWidth='(max-width: 1024px), (max-width: 1180px) and (pointer: coarse)';
-const isCompactAdmin=()=>window.matchMedia(compactWidth).matches;
+const isCompactAdmin=()=>isNativeAdmin()||window.matchMedia(compactWidth).matches;
 function subscribeToAdminWidth(callback) {
   const media=window.matchMedia(compactWidth);
   media.addEventListener('change',callback);
@@ -18,18 +20,18 @@ export function useCompactAdmin() {
   return useSyncExternalStore(subscribeToAdminWidth,isCompactAdmin,()=>false);
 }
 
-export function Page({ title,description,actions,children }) {
-  return <div className="mx-auto grid max-w-[1600px] gap-4 p-3 sm:gap-5 sm:p-6 lg:p-7"><div className="admin-page-head"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}</div>{children}</div>;
+export function Page({ title,description,actions,children,className='' }) {
+  return <div className={'mx-auto grid max-w-[1600px] gap-4 p-3 sm:gap-5 sm:p-6 lg:p-7 '+className}><div className="admin-page-head"><div><h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="flex flex-wrap items-center gap-2.5">{actions}</div>}</div>{children}</div>;
 }
 export function Panel({ title,aside,children,className = '' }) {
   return <section className={'admin-panel ' + className}>{(title || aside) && <div className="panel-heading">{title && <h2>{title}</h2>}{aside}</div>}{children}</section>;
 }
-export function Data({ query,children }) {
-  return query.isPending ? <Skeleton count={3}/> : query.isError ? <Failure query={query}/> : children(query.data);
+export function Data({ query,children,loading='records',loadingCount }) {
+  return query.isPending ? <AdminLoading variant={loading} count={loadingCount}/> : query.isError ? <Failure query={query}/> : children(query.data);
 }
-export function Table({ columns,rows,empty = 'Nothing to show yet',stackOnPhone=true }) {
+export function Table({ columns,rows,empty = 'Nothing to show yet',stackOnPhone=true,className='' }) {
   if (!rows.length) return <Empty title={empty}/>;
-  return <div className="table-scroll"><table className={'data-table'+(stackOnPhone?' phone-data-cards':'')} role="table">
+  return <div className="table-scroll"><table className={['data-table',stackOnPhone?'phone-data-cards':'',className].filter(Boolean).join(' ')} role="table">
     <thead role="rowgroup"><tr role="row">{columns.map(([label],i) => <th key={i} role="columnheader" scope="col">{label}</th>)}</tr></thead>
     <tbody role="rowgroup">{rows.map((row,i) => <tr key={row._id || row.sku || row.key || i} role="row">
       {columns.map(([label,render],index) => {
@@ -48,8 +50,11 @@ export function FormSection({id,title,icon:Icon,module='products',children,expan
     <div className="admin-form-section-body">{children}</div>
   </details>;
 }
-export function ModalForm({ title,subtitle='',onClose,onSubmit,children,button = 'Save',wide = false,compact = false,fullscreenMobile = false }) {
+export function ModalForm({ title,subtitle='',onClose,onSubmit,children,button = 'Save',wide = false,compact = false,fullscreenMobile = false,protectDraft = false }) {
   const [busy,setBusy] = useState(false);
+  const dirty=useRef(false);
+  const protect=protectDraft&&isNativeAdmin();
+  const canDismiss=()=>!protect||!busy&&(!dirty.current||window.confirm('Discard unsaved product changes?'));
   const invalidToastRef = useRef(0);
   const formId = useId();
   const isCompactAdmin = useCompactAdmin();
@@ -57,11 +62,11 @@ export function ModalForm({ title,subtitle='',onClose,onSubmit,children,button =
   const useFull = Boolean((fullscreenMobile || compact) && isCompactAdmin);
   const actions = (
     <div className={'dialog-actions ' + (compactMobile || useFull ? 'admin-form-actions' : '')}>
-      <button className="secondary" type="button" onClick={onClose}>Cancel</button>
+      <button className="secondary" type="button" onClick={()=>{if(canDismiss())onClose();}}>Cancel</button>
       <button className="primary" type="submit" form={useFull ? formId : undefined} disabled={busy}><Check size={16}/>{busy ? 'Saving…' : button}</button>
     </div>
   );
-  return <Dialog {...{ title,subtitle,onClose,wide }} fixedHeader={compact||useFull} fullscreenMobile={useFull} footer={useFull ? actions : null} className={compactMobile?'admin-sheet':''}><form id={formId} className="grid gap-3" onInvalid={event=>{
+  return <Dialog {...{ title,subtitle,onClose,wide }} beforeDismiss={canDismiss} fixedHeader={compact||useFull} fullscreenMobile={useFull} footer={useFull ? actions : null} className={compactMobile?'admin-sheet':''}><form id={formId} className="grid gap-3" onChange={()=>{dirty.current=true;}} onInvalid={event=>{
     for(let parent=event.target.parentElement;parent&&parent!==event.currentTarget;parent=parent.parentElement) {
       if(parent.tagName==='DETAILS')parent.open=true;
     }

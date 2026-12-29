@@ -1,0 +1,12 @@
+{
+  "appId": "com.anuragcodes.suryastore.admin",
+  "appName": "Surya Store Admin",
+  "webDir": "dist-android-admin",
+  "server": { "hostname": "admin.localhost", "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false, "captureInput": true },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "showSpinner": false, "androidSplashResourceName": "splash" },
+    "StatusBar": { "overlaysWebView": false },
+    "Keyboard": { "resizeOnFullScreen": true }
+  }
+}

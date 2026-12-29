@@ -12,7 +12,7 @@ export async function storefrontAction(action, store) {
     const unitPolicy = effectiveUnitPolicy(product, settings);
     if (variant && !product.variants?.some(row => row.key === variant)) throw new Error('That shade is unavailable.');
     if (!variant && product.variants?.some(row => row.color)) throw new Error('Choose the shade in product details first.');
-    const unit = sellUnit && unitPolicy.customerUnitSelection && activeSellingUnits(product, unitPolicy).find(row => row.key === sellUnit);
+    const unit = sellUnit && unitPolicy.customerUnitSelection && activeSellingUnits(product, unitPolicy, variant).find(row => row.key === sellUnit);
     if (sellUnit && !unit) throw new Error('That selling unit is unavailable.');
     if (wholeUnit(unit?.name || product.unit) && quantity % 1000) throw new Error('Choose a whole quantity for this item.');
     const existing = store.cart().find(row => row.product._id === action.id && row.variant === variant && row.sellUnit === sellUnit)?.quantity || 0;

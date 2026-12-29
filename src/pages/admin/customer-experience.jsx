@@ -65,7 +65,7 @@ const accessibility=[
 ];
 export function ExperienceOptions({type}) {
   const query=useAdmin('experience','/admin/customer-experience');
-  return <Data query={query}>{data=><Preferences data={data} type={type}/>}</Data>;
+  return <Data query={query} loading="switches">{data=><Preferences data={data} type={type}/>}</Data>;
 }
 function Preferences({data,type}) {
   const [changes,setChanges]=useState({}),[busy,setBusy]=useState(false);

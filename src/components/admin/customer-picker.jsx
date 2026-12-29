@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { api, parameters } from '../../services/api.js';
+import { AdminLoading } from './loading.jsx';
 
 const PAGE_LIMIT = 10;
 
@@ -262,7 +263,7 @@ export function CustomerPicker({
               </li>
             )}
             {query.isPending && (
-              <li className="customer-picker-state" role="status">Loading customers…</li>
+              <li role="presentation"><AdminLoading variant="customer-options" count={3} label="Loading customers"/></li>
             )}
             {query.isError && !items.length && (
               <li className="customer-picker-state">

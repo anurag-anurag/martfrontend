@@ -1,6 +1,8 @@
 import { apiUrl, clearNativeToken, isCapacitorApp, nativeRequestHeaders, resolveBackendUrl, setNativeBillDevice, setNativeToken } from './runtime.js';
+import { adminHeaders, isNativeAdmin, storeAdminToken } from './admin-native.js';
 
 export const portalScope=()=>{
+  if (isNativeAdmin()) return "staff";
   if (isCapacitorApp()) return "customer";
   return window.location.pathname.startsWith("/admin")?"staff":"customer";
 };
@@ -29,7 +31,7 @@ export async function api(url, { method = "GET", body, signal, headers = {}, tim
         credentials: isCapacitorApp() ? "omit" : "same-origin",
         headers: {
           'X-Store-Portal': scope,
-          ...nativeRequestHeaders(scope),
+          ...(isNativeAdmin() ? await adminHeaders() : nativeRequestHeaders(scope)),
           ...(body !== undefined && !isFile && { 'Content-Type': 'application/json' }),
           ...headers,
         },
@@ -40,7 +42,10 @@ export async function api(url, { method = "GET", body, signal, headers = {}, tim
         setNativeToken(refreshed);
       }
       if (response.status === 204) {
-        if (url === "/auth/logout") clearNativeToken();
+        if (url === "/auth/logout") {
+          if (isNativeAdmin()) await storeAdminToken('');
+          else clearNativeToken();
+        }
         return null;
       }
       if (canRetry && attempt < maxAttempts && TRANSIENT_STATUSES.has(response.status)) {
@@ -54,6 +59,7 @@ export async function api(url, { method = "GET", body, signal, headers = {}, tim
         throw new Error("The store service is unavailable. Try again shortly.");
       }
       if (!response.ok) {
+        if (isNativeAdmin() && response.status === 401 && url.startsWith('/admin/')) await storeAdminToken('');
         if (
           response.status === 401 &&
           (url.startsWith("/admin/") || url.startsWith("/customer/"))
@@ -64,6 +70,12 @@ export async function api(url, { method = "GET", body, signal, headers = {}, tim
         const error = new Error(data.message || "This request failed.");
         error.status = response.status;
         throw error;
+      }
+      if (isNativeAdmin() && url === '/auth/session' && !data) await storeAdminToken('');
+      if (isNativeAdmin() && typeof data?.nativeToken === 'string') {
+        const { nativeToken, ...profile } = data;
+        await storeAdminToken(nativeToken);
+        return profile;
       }
       if (data && typeof data === "object" && isCapacitorApp() && scope === "customer") {
         if (data.nativeToken) setNativeToken(data.nativeToken);

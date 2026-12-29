@@ -1,4 +1,4 @@
-import { activeProductVariants, defaultSelectableVariantKey, effectiveStockVariant, hasMultiAttributes, isPhotoVariantProduct, isSharedShadeProduct, offerHint, priceLine, productForRemainingCart, requiresVariantSelection, variantTypeLabel, variantTypeSlug } from '../../../Shared/pricing.mjs';
+import { activeProductVariants, defaultSelectableVariantKey, effectiveStockVariant, hasGroupedSizes, hasMultiAttributes, hasSeparateBaseSize, isPhotoVariantProduct, isSharedShadeProduct, offerHint, priceLine, productForRemainingCart, requiresVariantSelection, variantTypeLabel, variantTypeSlug } from '../../../Shared/pricing.mjs';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check, Heart, ListPlus, Minus, Play, Plus, ShoppingBag, Sparkles, Volume2 } from 'lucide-react';
@@ -72,11 +72,13 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
   const sharedShade = isSharedShadeProduct(product);
   const photoMode = isPhotoVariantProduct(product);
   const mustChooseVariant = requiresVariantSelection(product);
+  const groupedSizes = hasGroupedSizes(product);
+  const separateBaseSize = hasSeparateBaseSize(product);
   const useShadeSwatches = !photoMode && (sharedShade || typeSlug === 'shade' || (activeVariants.length > 0 && activeVariants.some(v => v.color)));
   const usePackSizes = !photoMode && !useShadeSwatches && activeVariants.length > 0;
   const shadeVariants = useShadeSwatches ? activeVariants : [];
   const sizeVariants = usePackSizes ? activeVariants : [];
-  const packSizes = sizeVariants.length ? detailPackSizes(product, sizeVariants, t('Standard', 'सामान्य')) : [];
+  const packSizes = !groupedSizes && sizeVariants.length ? detailPackSizes(product, sizeVariants, t('Standard', 'सामान्य')) : [];
   const singleSize = !packSizes.length && product.netQuantity && product.netUnit ? `${product.netQuantity} ${product.netUnit}` : '';
   const packHeading = t('Pack size', 'पैक का साइज़');
   const unitHeading = t('Buy by', 'खरीद की इकाई');
@@ -85,6 +87,8 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
   const fallbackPhoto = imageFor(product, categories);
   const initialSlides = buildProductGallerySlides(product, fallbackPhoto);
   const initialVariantKey = (() => {
+    if (groupedSizes) return '';
+    if (separateBaseSize && !mustChooseVariant) return '';
     const autoKey = defaultSelectableVariantKey(product, availableForUnit);
     if (photoMode) {
       if (autoKey && initialSlides.some(s => s.variantKey === autoKey)) return autoKey;
@@ -131,12 +135,16 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
     }
   }, [product._id]);
   const [sellUnit, setSellUnit] = useState('');
-  const extraUnits = unitPolicy.customerUnitSelection ? activeSellingUnits(product, unitPolicy, variant) : [];
+  const unselectedRequired = mustChooseVariant && !variant;
+  const legacyBaseWithoutStock = separateBaseSize && !variant && !product.stock?.base
+    && product.variantSpecificUnits && !Array.isArray(product.baseAllowedUnitKeys);
+  const extraUnits = unitPolicy.customerUnitSelection && !unselectedRequired && !legacyBaseWithoutStock
+    ? activeSellingUnits(product, unitPolicy, variant)
+    : [];
   const selectedUnit = extraUnits.find(u => u.key === sellUnit);
   const activeUnitKey = selectedUnit ? selectedUnit.key : '';
   const unitLabel = selectedUnit ? selectedUnit.name : displayUnit(product.unit, locale);
   const step = selectedUnit ? minimum(selectedUnit.name) : minimum(product.unit);
-  const unselectedRequired = mustChooseVariant && !variant;
   const cart = useKiosk(state => state.cart);
   const setBagQuantity = useKiosk(state => state.quantity);
   const stockVariantKey = effectiveStockVariant(product, variant);
@@ -161,7 +169,7 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
   const totalBaseStock = (() => {
     const vk = stockVariantKey || 'base';
     let val = product.stock?.[vk] || 0;
-    if (!variant && !mustChooseVariant && val <= 0 && (product?.available || 0) > 0) val = product.available;
+    if (!variant && !mustChooseVariant && !separateBaseSize && val <= 0 && (product?.available || 0) > 0) val = product.available;
     return val;
   })();
   const remainingBaseStock = Math.max(0, totalBaseStock - inBagBaseQty);
@@ -171,7 +179,9 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
     : product.sealedPackTracking
       ? Math.max(0, rawStock - inBagExactUnitQty)
       : selectedUnit?.conversion
-        ? Math.max(0, Math.floor((remainingBaseStock * 1000) / selectedUnit.conversion))
+        ? wholeUnit(selectedUnit.name)
+          ? Math.floor(remainingBaseStock / selectedUnit.conversion) * 1000
+          : Math.floor((remainingBaseStock * 1000) / selectedUnit.conversion)
         : Math.max(0, rawStock - inBagBaseQty);
   const [count, setCount] = useState(Math.min(1, qty(stock)) || (qty(stock) > 0 ? step : 0));
   useEffect(() => {
@@ -185,20 +195,24 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
     });
   }, [stock, step, variant, activeUnitKey]);
   const selectedVariantObj = activeVariants.find(item => item.key === variant);
-  const multiAttrMode = hasMultiAttributes(product);
+  const sizeGroups = new Map();
+  if (groupedSizes) {
+    for (const option of activeVariants) {
+      const label = option.sizeGroup?.trim() || option.name;
+      const groupKey = label.toLowerCase();
+      const group = sizeGroups.get(groupKey);
+      if (group) group.options.push(option);
+      else sizeGroups.set(groupKey, { label, options: [option] });
+    }
+  }
+  const selectedSizeGroup = groupedSizes && selectedVariantObj
+    ? sizeGroups.get((selectedVariantObj.sizeGroup?.trim() || selectedVariantObj.name).toLowerCase())
+    : null;
+  const multiAttrMode = !groupedSizes && hasMultiAttributes(product);
   const secondaryAttrs = multiAttrMode
     ? product.variantAttributes.slice(photoMode ? 1 : 0)
     : [];
-  const selectAttributeValue = (attrName, attrValue) => {
-    const currentPairs = new Map((selectedVariantObj?.attributes || []).map(a => [a.name, a.value]));
-    currentPairs.set(attrName, attrValue);
-    const match = activeVariants.find(v =>
-      (v.attributes || []).every(a => currentPairs.get(a.name) === a.value),
-    ) || activeVariants.find(v =>
-      (v.attributes || []).some(a => a.name === attrName && a.value === attrValue),
-    );
-    if (match) changeVariant(match.key);
-  };
+  const currentAttributes = new Map((selectedVariantObj?.attributes || []).map(attr => [attr.name, attr.value]));
   const showPackOrCustomChips = !multiAttrMode && packSizes.length > 0;
   const chipSectionLabel = typeSlug === 'size' ? packHeading : typeLabel;
   const shade = shadeVariants.find(item => item.key === variant);
@@ -284,11 +298,12 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
   }, [detailMrpToast]);
   const maxInBagForUnit = inBagExactUnitQty + stock;
   const hint = policy.prices && unitPolicy.showOfferSuggestions && stock > 0
-    ? offerHint(remainingProduct, activeUnitKey, sellMilli, remainingBaseStock, product.pricingDay, unitPolicy)
+    ? offerHint(remainingProduct, activeUnitKey, sellMilli, remainingBaseStock, product.pricingDay, unitPolicy, variant)
     : null;
   const changeVariant = (value, keepSlide = false) => {
     setSelectionError('');
     if (value !== variant) {
+      setSellUnit('');
       setWatchRequest(null);
       if (useSia.getState().videoRequest?.id === product._id) useSia.setState({ videoRequest: null });
     }
@@ -302,8 +317,10 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
         setSlideIndex(0);
       }
     }
-    const nextStock = value || !mustChooseVariant ? availableForUnit(product, value, activeUnitKey) : (product.available || 0);
-    setCount(Math.min(1, qty(nextStock)) || step);
+    if (value !== variant) {
+      const nextStock = value || !mustChooseVariant ? availableForUnit(product, value) : (product.available || 0);
+      setCount(Math.min(1, qty(nextStock)));
+    }
   };
   const handleSlideChange = nextIdx => {
     setSlideIndex(nextIdx);
@@ -401,7 +418,7 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
         </button>
         {shadeVariants.map(item => {
           const selected = variant === item.key;
-          const available = availableForUnit(product, item.key, activeUnitKey) > 0;
+          const available = availableForUnit(product, item.key) > 0;
           const names = [item.name, item.shadeNumber, item.finish, available ? t('In stock','स्टॉक में') : t('Out of stock','स्टॉक नहीं')];
           if (policy.prices && item.price !== undefined) names.push(price(item.price, settings.currency, locale));
           const label = names.filter(Boolean).join(', ');
@@ -659,18 +676,21 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
     </form>
   );
   return (
-    <Dialog fullscreenMobile backLabel={t('Back', 'वापस')} subtitle={product.brand || singleSize} actions={mobileHeaderActions} footer={compact ? buyBar : null} wide scrollLayout fixedHeader className="detail-dialog retail-detail-dialog" title={localName(product, locale)} onClose={onClose}>
-      <div className="retail-detail-assistant flex flex-wrap items-center justify-between gap-2">
-        <button className="sia-inline sia-detail-link" type="button" aria-label={t('Ask SIA about this product', 'इस उत्पाद के बारे में SIA से पूछें')} onClick={() => useSia.getState().open()}>
+    <Dialog fullscreenMobile backLabel={t('Back', 'वापस')} subtitle={product.brand || singleSize} actions={mobileHeaderActions} footer={compact ? buyBar : null} wide scrollLayout fixedHeader className="detail-dialog retail-detail-dialog" title={localName(product, locale)} onClose={onClose}
+      titleAccessory={
+        <button className="sia-inline detail-header-sia" data-animate={animation || undefined} type="button" aria-label={t('Ask SIA about this product', 'इस उत्पाद के बारे में SIA से पूछें')} onClick={() => useSia.getState().open()}>
           <SiaAvatar compact />{t('Ask SIA', 'SIA से पूछें')}
         </button>
-        {compact && dismissed && watchable && (
+      }
+    >
+      {compact && dismissed && watchable && (
+        <div className="retail-detail-assistant">
           <button ref={watchButton} type="button" className="text-button detail-watch-video" onClick={() => {
             setWatchRequest({ command: 'open' });
             setVideoDismissed(false);
           }}><Play size={15} aria-hidden="true" />{t('Watch product video', 'उत्पाद वीडियो देखें')}</button>
-        )}
-      </div>
+        </div>
+      )}
       <div ref={grid} className="detail-grid" data-video-open={videoOpen || undefined} data-video-wide={(!compact && videoOpen && gridWidth >= 640) || undefined}>
         <AnimatePresence mode="popLayout">
           {videoOpen && <ProductVideo key="video" source={videoSource} videos={videos} locale={locale} request={activeRequest} onClose={closeVideo} onUnavailable={videoUnavailable} animated={layoutMotion} />}
@@ -771,43 +791,75 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
             {offers}
           </div>
           {shadeChoices}
-          {secondaryAttrs.map(attr => {
-            const allValues = [...new Set(activeVariants.flatMap(v => (v.attributes || []).filter(a => a.name === attr.name).map(a => a.value)))];
-            const selectedVal = selectedVariantObj?.attributes?.find(a => a.name === attr.name)?.value || '';
-            const primaryAttr = photoMode ? product.variantAttributes[0]?.name : null;
-            const primaryVal = primaryAttr ? (selectedVariantObj?.attributes?.find(a => a.name === primaryAttr)?.value || '') : '';
+          {secondaryAttrs.map((attr, index) => {
+            const preceding = product.variantAttributes.slice(0, index + (photoMode ? 1 : 0));
+            if (preceding.some(({ name }) => !currentAttributes.has(name))) return null;
+            const choices = new Map();
+            for (const option of activeVariants) {
+              const attributes = new Map((option.attributes || []).map(pair => [pair.name, pair.value]));
+              if (preceding.some(({ name }) => attributes.get(name) !== currentAttributes.get(name))) continue;
+              const value = attributes.get(attr.name);
+              if (!value) continue;
+              const available = availableForUnit(product, option.key) > 0;
+              const current = choices.get(value);
+              if (!current || option.key === variant || (available && !current.available && current.option.key !== variant)) {
+                choices.set(value, { option, available });
+              }
+            }
+            if (!choices.size) return null;
             return (
-              <div key={attr.name} className="detail-option-group" role="group" aria-label={attr.name}>
+              <div key={attr.name} ref={index === 0 ? variantSectionRef : undefined} className="detail-option-group" role="group" aria-label={attr.name}>
                 <span className="detail-option-heading">{attr.name}</span>
+                {index === 0 && selectionError && <p role="alert" className="form-error">{selectionError}</p>}
                 <div className="detail-size-list">
-                  {allValues.map(val => {
-                    const candidate = activeVariants.find(v =>
-                      (v.attributes || []).some(a => a.name === attr.name && a.value === val) &&
-                      (!primaryAttr || !primaryVal || (v.attributes || []).some(a => a.name === primaryAttr && a.value === primaryVal)),
-                    );
-                    const hasStock = candidate ? availableForUnit(product, candidate.key, activeUnitKey) > 0 : false;
-                    return (
+                  {[...choices].map(([value, { option, available }]) => (
                       <DetailOption
-                        key={val}
-                        label={val}
-                        active={selectedVal === val}
-                        disabled={!candidate || !hasStock}
-                        onClick={() => { haptic('selection'); selectAttributeValue(attr.name, val); }}
+                        key={value}
+                        label={value}
+                        active={currentAttributes.get(attr.name) === value}
+                        disabled={!available}
+                        onClick={() => { haptic('selection'); changeVariant(option.key); }}
                       />
-                    );
-                  })}
+                  ))}
                 </div>
               </div>
             );
           })}
+          {groupedSizes && (
+            <div ref={variantSectionRef} className="detail-option-group detail-size-options" role="group" aria-label={t('Size', 'साइज़')}>
+              <span className="detail-option-heading">{t('Size', 'साइज़')}</span>
+              {selectionError && <p role="alert" className="form-error">{selectionError}</p>}
+              <div className="detail-size-list">
+                {[...sizeGroups.values()].map(group => (
+                  <DetailOption key={group.label} label={group.label} active={group === selectedSizeGroup} onClick={() => {
+                    if (group === selectedSizeGroup) return;
+                    const option = group.options.find(item => availableForUnit(product, item.key) > 0) || group.options[0];
+                    changeVariant(option.key);
+                  }} />
+                ))}
+              </div>
+            </div>
+          )}
+          {selectedSizeGroup?.options.length > 1 && (
+            <div className="detail-option-group" role="group" aria-label={t('Variant', 'वेरिएंट')}>
+              <span className="detail-option-heading">{t('Variant', 'वेरिएंट')}</span>
+              <div className="detail-size-list">
+                {selectedSizeGroup.options.map(item => {
+                  const single = policy.prices ? priceLine(product, item.key, 1000, 0, 0, product.pricingDay, { policy: unitPolicy }) : null;
+                  return <DetailOption key={item.key} label={item.name} amount={single && price(single.net, settings.currency, locale)}
+                    active={item.key === variant} onClick={() => changeVariant(item.key)} />;
+                })}
+              </div>
+            </div>
+          )}
           {showPackOrCustomChips && (
               <div ref={variantSectionRef} className="detail-option-group detail-size-options" role="group" aria-label={chipSectionLabel}>
                 <span className="detail-option-heading">{chipSectionLabel}</span>
                 {selectionError && <p role="alert" className="form-error">{selectionError}</p>}
                 <div className="detail-size-list">
                   {packSizes.map(item => {
-                    const sizeQuote = policy.prices
-                      ? priceLine(product, item.key, 1000, 0, 0, product.pricingDay, { sellUnit: activeUnitKey, unitQuantity: 1000, policy: unitPolicy })
+                    const sizeQuote = policy.prices && typeSlug !== 'size'
+                      ? priceLine(product, item.key, 1000, 0, 0, product.pricingDay, { policy: unitPolicy })
                       : null;
                     return (
                       <DetailOption
@@ -824,20 +876,36 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
           )}
           {extraUnits.length > 0 && (
             <div className="detail-option-group detail-unit-options" role="group" aria-label={unitHeading}>
-              <span className="detail-option-heading">{unitHeading}</span>
+              <div className="detail-unit-heading">
+                <span className="detail-option-heading">{unitHeading}</span>
+                {selectedUnit && (
+                  <button className="text-button" type="button" onClick={() => changeSellUnit('')}>
+                    {t('Buy single piece', 'एक पीस खरीदें')}
+                  </button>
+                )}
+              </div>
               <div className="detail-size-list">
-                {[{ key: '', name: displayUnit(product.unit, locale), conversion: 1000, price: product.price }, ...extraUnits].map(unit => {
+                {extraUnits.map(unit => {
                   const unitQuote = policy.prices
                     ? priceLine(product, variant, 1000, 0, 0, product.pricingDay, { sellUnit: unit.key, unitQuantity: 1000, policy: unitPolicy })
                     : null;
                   const unitAvail = availableForUnit(product, variant, unit.key);
+                  const included = unit.conversion / 1000;
+                  let label = unit.name;
+                  if (included > 1) {
+                    if (unit.name.toLowerCase() === product.unit?.toLowerCase()) {
+                      label = t(`Pack of ${included}`, `${included} पीस का पैक`);
+                    } else if (!unit.name.match(/\d+(?:\.\d+)?/g)?.some(number => Number(number) === included)) {
+                      label = `${unit.name} (${included} ${displayUnit(product.unit, locale)})`;
+                    }
+                  }
                   return (
                     <DetailOption
-                      key={unit.key || 'base'}
-                      label={unit.name + (unit.conversion > 1000 ? ` (${unit.conversion / 1000} ${displayUnit(product.unit, locale)})` : '')}
+                      key={unit.key}
+                      label={label}
                       amount={unitQuote && price(unitQuote.net, settings.currency, locale)}
                       active={activeUnitKey === unit.key}
-                      disabled={product.sealedPackTracking && unitAvail <= 0}
+                      disabled={unitAvail < milli(minimum(unit.name))}
                       onClick={() => changeSellUnit(unit.key)}
                     />
                   );

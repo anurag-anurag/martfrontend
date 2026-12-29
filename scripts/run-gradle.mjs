@@ -4,8 +4,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const frontendDir = fileURLToPath(new URL('../', import.meta.url));
-const androidDir = path.join(frontendDir, 'android');
 const tasks = process.argv.slice(2);
+const project = tasks[0] === '--admin' ? (tasks.shift(), 'android-admin') : 'android';
+const androidDir = path.join(frontendDir, project);
 if (!tasks.length) tasks.push('assembleDebug');
 const supported = new Set(['assembleDebug', 'assembleRelease', 'bundleRelease']);
 if (tasks.some(task => !supported.has(task))) throw new Error('Unsupported Android build task.');
@@ -33,7 +34,7 @@ if (javaCheck.status !== 0 || !hasSdk) {
 if (tasks.includes('assembleRelease') || tasks.includes('bundleRelease')) {
   const props = path.join(androidDir, 'keystore.properties');
   if (!existsSync(props)) {
-    throw new Error('Configure Frontend/android/keystore.properties before building a signed release.');
+    throw new Error(`Configure Frontend/${project}/keystore.properties before building a signed release.`);
   }
 }
 

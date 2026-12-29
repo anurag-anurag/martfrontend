@@ -17,7 +17,7 @@ export function SettingsPage() {
   const query = useAdmin('settings','/admin/settings');
   return <Page title="Store settings" actions={<Link className="secondary" to="/admin/settings/customer-experience"><Settings size={17}/>Customer Experience</Link>}>
     <AccessCodes/>
-    <Data query={query}>{row => <StoreForm key={row.updatedAt} row={row}/>}</Data>
+    <Data query={query} loading="form">{row => <StoreForm key={row.updatedAt} row={row}/>}</Data>
   </Page>;
 }
 function AccessCodes() {
@@ -97,11 +97,11 @@ export function Expenses({ store }) {
   const query = useAdmin('expenses','/admin/expenses?' + parameters(range));
   return <Page title="Expenses" description="Record operating costs and include them in profit and loss." actions={<button className="primary" onClick={() => setEdit(true)}><Plus size={17}/> Record expense</button>}>
     <Panel title="Operating expenses" aside={<div className="flex flex-wrap items-center gap-2.5"><Field hint="1 Dec 2026" label="From" type="date" value={range.from} onChange={event => setRange({...range,from:event.target.value})}/><Field hint="10 Dec 2026" label="To" type="date" value={range.to} onChange={event => setRange({...range,to:event.target.value})}/></div>}>
-    <Data query={query}>{rows => <><p className="purchase-summary">Total <strong>{price(rows.reduce((sum,row) => sum+row.amount,0),store.currency)}</strong></p><Table rows={rows} columns={[['Date',row => day(row.date)],['Description','description'],['Category','category'],['Method','method'],['Amount',row => price(row.amount,store.currency)]]}/></>}</Data></Panel>
+    <Data query={query} loading="expenses">{rows => <><p className="purchase-summary">Total <strong>{price(rows.reduce((sum,row) => sum+row.amount,0),store.currency)}</strong></p><Table rows={rows} columns={[['Date',row => day(row.date)],['Description','description'],['Category','category'],['Method','method'],['Amount',row => price(row.amount,store.currency)]]}/></>}</Data></Panel>
     {edit && <ModalForm fullscreenMobile subtitle="Operating expense entry" title="Record operating expense" onClose={() => setEdit(false)} onSubmit={values => action(() => send('/admin/expenses',{...values,amount:paise(values.amount)}),'Expense recorded')}><Field placeholder="Monthly shop rent" label="Description" name="description" required/><Field placeholder="Rent" label="Category" name="category" required/><div className="grid gap-3 sm:grid-cols-2"><Field placeholder="2500.00" label="Amount" name="amount" type="number" step=".01" min=".01" required/><Field hint="10 Dec 2026" label="Date" name="date" type="date" defaultValue={today()} required/><Field label="Method"><Select name="method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option></Select></Field></div></ModalForm>}
   </Page>;
 }
 export function Audit() {
   const query = useAdmin('audit','/admin/audit');
-  return <Page title="Audit trail" description="Review recent staff actions and changes to financial and inventory records."><Panel title="Recent changes"><Data query={query}>{rows => <Table rows={rows} columns={[['Time',row => timestamp(row.createdAt)],['Actor',row => row.actor?.name || 'System'],['Action','action'],['Record','entity'],['Reference','target']]}/>}</Data></Panel></Page>;
+  return <Page title="Audit trail" description="Review recent staff actions and changes to financial and inventory records."><Panel title="Recent changes"><Data query={query} loading="audit">{rows => <Table rows={rows} columns={[['Time',row => timestamp(row.createdAt)],['Actor',row => row.actor?.name || 'System'],['Action','action'],['Record','entity'],['Reference','target']]}/>}</Data></Panel></Page>;
 }

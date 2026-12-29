@@ -3,7 +3,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Copy, Download, ImagePlus, Paintbrush, Save, Share2 } from 'lucide-react';
 import { useAdmin } from '../../hooks/retail.js';
 import { parameters, send } from '../../services/api.js';
-import { CreativeEnhancement, CreativeMedia, creativeEvent, saveCreativeFile, uploadCreative } from '../../components/admin/creative-media.jsx';
+import { CreativeEnhancement, CreativeMedia, CreativePicture, creativeEvent, saveCreativeFile, uploadCreative, useCreativeImage } from '../../components/admin/creative-media.jsx';
+import { AdminLoading } from '../../components/admin/loading.jsx';
+import { fetchStaffFile, isNativeAdmin } from '../../services/admin-native.js';
 import { creativeFormats, creativeTemplates, defaultCreativeDesign } from '../../utils/creative-templates.js';
 import { heroArt } from '../../constants/creative-art.js';
 import { drawCreative, exportCreativeCanvas, loadCreativeImage, posterDetails } from '../../utils/creative-canvas.js';
@@ -135,9 +137,10 @@ export default function CreativeStudio({ store }) {
   const found = useAdmin('creative-products', '/admin/products?' + parameters({ q: settledSearch, status: 'active', limit: 12 }), settledSearch.length >= 2);
   const product = useAdmin('creative-product', '/admin/products/item/' + design.product, Boolean(design.product));
   const details = posterDetails(product.data, design.config.variant, store);
-  const sourcePhoto = design.photo ? assetPreview(design.photo) : details?.photo;
+  const sourcePhoto = useCreativeImage(design.photo ? assetPreview(design.photo) : details?.photo);
   const imageOnly = artworkFormats.has(design.format);
-  const asset = useArtwork(design.image && !design.product && !design.photo ? assetPreview(design.image) : sourcePhoto);
+  const savedArtwork = useCreativeImage(design.image && !design.product && !design.photo ? assetPreview(design.image) : undefined);
+  const asset = useArtwork(savedArtwork || sourcePhoto);
   const logo = useArtwork(store.logo || document.documentElement.dataset.defaultStoreLogo);
   const locked = design.placement && design.placement !== 'draft';
   useEffect(() => {
@@ -194,7 +197,7 @@ export default function CreativeStudio({ store }) {
     let blob;
     try {
       if (raw) {
-        const response = await fetch(assetPreview(design.image, 'original'), { credentials: 'same-origin' });
+        const response = await fetchStaffFile(assetPreview(design.image, 'original'));
         if (!response.ok) throw new Error('The original image is unavailable.');
         blob = await response.blob();
       } else {
@@ -224,7 +227,7 @@ export default function CreativeStudio({ store }) {
     if (action === 'share' && navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file], title: design.title }); }
       catch (failure) { if (failure.name === 'AbortError') return 'Share cancelled.'; throw failure; }
-    } else saveCreativeFile(blob, name);
+    } else await saveCreativeFile(blob, name);
     if (!raw) void creativeEvent('poster-export');
     return action === 'share' ? 'Image ready to share.' : 'Image downloaded.';
   }
@@ -241,7 +244,7 @@ export default function CreativeStudio({ store }) {
     {panel === 'enhance' && <CreativeEnhancement originalPhoto={sourcePhoto} onAsset={refresh}/>}
     {panel === 'saved' && <div className="space-y-3">
       <button className="primary" onClick={() => loadDesign(newDesign())}><Paintbrush size={16}/> New design</button>
-      {saved.isPending && <p role="status" className="muted">Loading designs…</p>}
+      {saved.isPending && <AdminLoading variant="text-cards" count={3} label="Loading saved designs"/>}
       {saved.error && <p role="alert" className="form-error">{saved.error.message}</p>}
       {saved.data?.length === 0 && <p className="muted">Saved designs will appear here.</p>}
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -304,10 +307,11 @@ export default function CreativeStudio({ store }) {
         </div>
         <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-elevated p-4">
           <h2 className="font-display text-xl">Live preview</h2>
-          {design.image && !design.product && !design.photo ? <picture>
-            <source srcSet={assetPreview(design.image)} type="image/webp"/>
-            <img src={assetPreview(design.image, 'fallback')} alt={design.title} className="mx-auto max-h-[440px] w-full rounded-xl bg-soft object-contain"/>
-          </picture> : <canvas ref={canvas} aria-label={design.title + ' poster preview'} role="img" className="mx-auto max-h-[440px] max-w-full rounded-xl object-contain"/>}
+          {design.image && !design.product && !design.photo
+            ? isNativeAdmin()
+              ? <img src={savedArtwork} alt={design.title} className="mx-auto max-h-[440px] w-full rounded-xl bg-soft object-contain"/>
+              : <CreativePicture src={assetPreview(design.image)} fallback={assetPreview(design.image, 'fallback')} alt={design.title} className="mx-auto max-h-[440px] w-full rounded-xl bg-soft object-contain"/>
+            : <canvas ref={canvas} aria-label={design.title + ' poster preview'} role="img" className="mx-auto max-h-[440px] max-w-full rounded-xl object-contain"/>}
           {asset.failed && <p className="form-error" role="alert">Artwork could not be loaded.</p>}
           {design.product && !sourcePhoto && !product.isPending && <p className="muted">Choose a product with a photograph or attach an approved photo of this product.</p>}
           <label className="field max-w-44">Download format<select value={encoding} onChange={event => setEncoding(event.target.value)}>

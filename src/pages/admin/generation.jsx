@@ -29,7 +29,7 @@ export function Generation({user,store}) {
   };
   const open=job=>setPreview({_id:job.id,name:(job.product?.name||'Product')+' · draft',images:[job.photos[0]],modelPath:'/api/v1/admin/3d-jobs/'+job.id+'/preview',modelIllustrative:true,modelSource:'generated',spinImages:[]});
   return <Page title="3D generation" description="Generate approximate previews from product photographs, then review and publish them.">
-    <Data query={jobs}>{data=><>
+    <Data query={jobs} loading="generation">{data=><>
       <Panel title="New generation" aside={<Sparkles size={18} className="text-accent"/>}>
         {!data.configured&&<p className="mb-4 rounded-xl border border-line bg-tint p-3 text-sm">No local engine is configured. The showroom can still display photo tilt and zoom. Original photos and approved models stay available.</p>}
         <div className="grid gap-3 md:grid-cols-2"><div className="search"><Search size={16}/><input aria-label="Search generation products" value={q} placeholder="Find a product by name or SKU" onChange={event=>setQ(event.target.value)}/></div>

@@ -1,13 +1,14 @@
 import { Link,useSearchParams } from 'react-router-dom';
 import { useCallback,useEffect,useId,useRef,useState } from 'react';
-import { Boxes,Camera,Check,Copy,Download,Ellipsis,Eye,IndianRupee,Lock,Package,Pencil,Plus,Search,SlidersHorizontal,Sparkles,Trash2,Truck,Upload,X } from 'lucide-react';
+import { ArchiveRestore,ArrowLeft,Boxes,Camera,Check,Copy,Download,Ellipsis,Eye,IndianRupee,Lock,Package,Pencil,Plus,Search,SlidersHorizontal,Sparkles,Trash2,Truck,Upload,X } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api,imageFor,milli,moneyNumber,paise,parameters,price,qty,send } from "../../services/api.js";
+import { isNativeAdmin } from '../../services/admin-native.js';
 import { message } from "../../store/kiosk.js";
 import { Dialog,Field,Pager,useAction,useAdmin,Select } from "../../components/ui/index.jsx";
 import { Data,FormSection,ModalForm,Page,Panel,PhotoInput,Table,status,useCompactAdmin } from "../../components/admin/shared.jsx";
 
-import { ALL_UNITS, activeProductVariants, priceLine, variantTypeLabel } from '../../../Shared/pricing.mjs';
+import { ALL_UNITS, priceLine } from '../../../Shared/pricing.mjs';
 import { ProductPricing,initialProductPricing } from '../../components/admin/product-pricing.jsx';
 import { initialUnitConfig, serializeUnitConfig } from '../../components/admin/unit-pricing-section.jsx';
 import { ProductAutoFill } from '../../components/admin/product-autofill.jsx';
@@ -154,10 +155,11 @@ export function Categories() {
   const [archive,setArchive]=useState(null);
   const action=useAction();
   return <Page title="Categories" description="Organize the kiosk with categories and subcategories." actions={<button className="primary" onClick={() => setEdit({})}><Plus size={18}/> New category</button>}>
-    <Panel title="Catalogue structure"><Data query={query}>{rows => <Table rows={rows} columns={[['Category',row => <div className="table-product"><img src={row.image || '/media/' + row.icon + '.svg'} alt=""/><strong>{row.name}</strong></div>],['Hindi name','nameHi'],['Parent',row => rows.find(item => item._id === row.parent)?.name || 'Top level'],['Order','sort'],['Status',row => status(row.active ? 'active' : 'inactive')],['',row => <div className="invoice-actions" role="group" aria-label="Category actions"><button type="button" className="invoice-icon" aria-label="Edit" title="Edit category" onClick={() => setEdit(row)}><Pencil size={16}/></button>{row.active&&<button type="button" className="invoice-icon danger" aria-label="Archive" title="Archive category" onClick={()=>setArchive(row)}><Trash2 size={16}/></button>}</div>]]}/>}</Data></Panel>
+    <Panel title="Catalogue structure"><Data query={query} loading="categories">{rows => <Table rows={rows} columns={[['Category',row => <div className="table-product"><img src={row.image || '/media/' + row.icon + '.svg'} alt=""/><strong>{row.name}</strong></div>],['Hindi name','nameHi'],['Parent',row => rows.find(item => item._id === row.parent)?.name || 'Top level'],['Order','sort'],['Status',row => status(row.active ? 'active' : 'inactive')],['',row => <div className="invoice-actions" role="group" aria-label="Category actions"><button type="button" className="invoice-icon" aria-label="Edit" title="Edit category" onClick={() => setEdit(row)}><Pencil size={16}/></button>{row.active&&<button type="button" className="invoice-icon danger" aria-label="Archive" title="Archive category" onClick={()=>setArchive(row)}><Trash2 size={16}/></button>}</div>]]}/>}</Data></Panel>
     {edit && <CategoryForm row={edit} categories={query.data || []} onClose={() => setEdit(null)}/>}
-    {archive && <ModalForm title="Archive category" onClose={()=>setArchive(null)} button="Archive category" onSubmit={()=>action(()=>send('/admin/categories/'+archive._id,{},'DELETE'),'Category archived')}>
-      <p className="text-sm text-muted">Hide {archive.name} and its catalogue listings from the kiosk. You can reactivate it in the category editor.</p>
+    {archive && <ModalForm title="Archive category" onClose={()=>setArchive(null)} button={isNativeAdmin()?'Archive':'Archive category'} onSubmit={()=>action(()=>send('/admin/categories/'+archive._id,{},'DELETE'),'Category archived')}>
+      {isNativeAdmin()?<p>Hide <strong>{archive.name}</strong> and its products from the storefront? You can reactivate the category in its editor.</p>
+        :<p>Archive <strong>{archive.name}</strong>? This hides the category and its products from the storefront. Their records stay saved and you can reactivate the category in its editor.</p>}
     </ModalForm>}
   </Page>;
 }
@@ -176,7 +178,9 @@ function CategoryForm({ row,categories,onClose }) {
     <Field label="Category icon"><Select name="icon" defaultValue={row.icon || 'daily'}>{icons.map(icon => <option key={icon}>{icon}</option>)}</Select></Field>
     <Field placeholder="1" label="Sort order" name="sort" type="number" min="0" defaultValue={row.sort || 0}/></div>
     <Field label="Description"><textarea placeholder="Face washes, moisturisers and sunscreens" name="description" defaultValue={row.description}/></Field>
-    <PhotoInput images={images} onChange={setImages}/><label><input type="checkbox" name="active" defaultChecked={row.active ?? true}/> Active on kiosk</label>
+    <PhotoInput images={images} onChange={setImages}/><label><input type="checkbox" name="active" defaultChecked={row.active ?? true} onChange={event=>{
+      if (row.active && !event.currentTarget.checked && !window.confirm(`Hide ${row.name} and its products from the storefront?`)) event.currentTarget.checked=true;
+    }}/> Active on kiosk</label>
   </ModalForm>;
 }
 export function Catalogue({ store,pages }) {
@@ -196,12 +200,15 @@ export function Catalogue({ store,pages }) {
   const [preview,setPreview]=useState(null);
   const [archive,setArchive]=useState(null);
   const [removing,setRemoving]=useState(null);
+  const [restoring,setRestoring]=useState(null);
+  const [trash,setTrash]=useState(false);
+  const [bulkConfirm,setBulkConfirm]=useState(null);
   const [picked,setPicked] = useState([]);
   const [bulk,setBulk] = useState('archived');
   const categories = useAdmin('categories','/admin/categories');
   const suppliers = useAdmin('suppliers','/admin/suppliers');
   const selectedCategory=categories.data?.find(row=>row._id===category);
-  const filters={q:searchTerm,category:selectedCategory?.parent||category};
+  const filters={q:searchTerm,category:selectedCategory?.parent||category,...(trash&&{trash:'1'})};
   const filterLocally=!!stock||!!selectedCategory?.parent;
   const found=useAdmin('products','/admin/products?'+parameters({...filters,page,limit:30}),!filterLocally);
   const complete=useQuery({
@@ -224,6 +231,13 @@ export function Catalogue({ store,pages }) {
   const searchInput = useRef(null);
   useEffect(()=>{if(shortcut==='find')searchInput.current?.focus();},[shortcut]);
   const action = useAction();
+  const applyBulk = ({ ids,status }) => action(() => send('/admin/products/bulk',{ids,status})).then(() => setPicked([]));
+  const changeView = value => {
+    setTrash(value);
+    setPicked([]);
+    setPage(1);
+  };
+  const restoreButton = row => <button type="button" className="secondary" onClick={()=>setRestoring(row)}><ArchiveRestore size={15}/> Restore</button>;
   const change = id => setPicked(values => values.includes(id) ? values.filter(value => value !== id) : [...values,id].slice(0,100));
   const selectAll=rows=><input aria-label="Select products on this page" type="checkbox" checked={!!rows.length && rows.every(row => picked.includes(row._id))} onChange={event => {
     const ids=rows.map(row=>row._id);
@@ -243,7 +257,7 @@ export function Catalogue({ store,pages }) {
   const productActions=row=><div className="invoice-actions" role="group" aria-label="Product actions">
     <button type="button" className="invoice-icon" aria-label="Edit" title="Edit product" onClick={()=>setEdit(row)}><Pencil size={16}/></button>
     {pages.includes('inventory')&&<button type="button" className="invoice-icon" aria-label="Update stock" title="Update stock" onClick={()=>setMovement(row)}><Boxes size={16}/></button>}
-    <button type="button" className="invoice-icon danger" aria-label="Delete" title="Delete product" onClick={()=>setRemoving(row)}><Trash2 size={16}/></button>
+    <button type="button" className="invoice-icon danger" aria-label="Move to Trash" title="Move product to Trash" onClick={()=>setRemoving(row)}><Trash2 size={16}/></button>
     <ActionMenu label="More actions" icon={<Ellipsis size={17}/>}>
       {close=><>
         <button type="button" role="menuitem" className="admin-menu-item" onClick={()=>{close();setPreview(row);}}><Eye size={16}/><span>View product</span></button>
@@ -254,18 +268,27 @@ export function Catalogue({ store,pages }) {
     </ActionMenu>
   </div>;
   const editor=edit||linked.data||(shortcut==='add'?{}:null);
+  const viewAction = (
+    <button type="button" className="secondary admin-catalogue-view-action" aria-label={trash ? 'Back to catalogue' : undefined} onClick={() => changeView(!trash)}>
+      {trash ? <><ArrowLeft size={16} aria-hidden="true"/> {compact ? 'Back' : 'Back to catalogue'}</> : <><Trash2 size={16} aria-hidden="true"/> Trash</>}
+    </button>
+  );
+  const searchField = (
+    <div className="search small-search">
+      <Search size={17}/>
+      <input ref={searchInput} aria-label="Search products" placeholder="Name, SKU or barcode" value={search} onChange={event=>setSearch(event.target.value)}/>
+      {compact && search && (
+        <button type="button" className="icon-button adm-search-clear" aria-label="Clear search" onClick={()=>setSearch('')}>
+          <X size={15}/>
+        </button>
+      )}
+    </div>
+  );
   const catalogueContent = (
     <>
+      {trash&&<p className="text-sm text-muted">Restore deleted products within 30 days.</p>}
       <div className={compact ? 'adm-mobile-search-bar' : 'admin-management-filters'}>
-        <div className="search small-search">
-          <Search size={17}/>
-          <input ref={searchInput} aria-label="Search products" placeholder="Name, SKU or barcode" value={search} onChange={event=>setSearch(event.target.value)}/>
-          {compact && search && (
-            <button type="button" className="icon-button adm-search-clear" aria-label="Clear search" onClick={()=>setSearch('')}>
-              <X size={15}/>
-            </button>
-          )}
-        </div>
+        {compact ? <div className="adm-catalogue-search-row">{searchField}{viewAction}</div> : searchField}
         <div className="admin-filter-fields">
           {!compact && <SlidersHorizontal size={17}/>}
           <Select aria-label="Category filter" value={category} onChange={event=>{setCategory(event.target.value);setPage(1);}}><option value="">All categories</option>
@@ -295,31 +318,23 @@ export function Catalogue({ store,pages }) {
         {[['categories','Categories',SlidersHorizontal],['inventory','Inventory',Boxes],['generation','3D View',Eye]].filter(([route])=>pages.includes(route)).map(([route,label,Icon])=>
           <Link key={route} aria-label={label} title={label} className={compact ? 'adm-quick-link-pill' : 'text-button'} to={'/admin/'+route}><Icon size={15}/><span className="admin-action-label">{compact ? label : (label === '3D View' ? '3D management' : label)}</span></Link>)}
       </div>
-      {picked.length > 0 && <div className="flex flex-wrap items-center gap-2.5 bulk-tools"><strong>{picked.length} selected</strong><Select value={bulk} onChange={event => setBulk(event.target.value)} aria-label="Bulk product status"><option value="archived">Archive</option><option value="draft">Set draft</option><option value="active">Activate</option></Select><button className="secondary" onClick={() => action(() => send('/admin/products/bulk',{ ids:picked,status:bulk })).then(() => setPicked([])).catch(() => {})}>Apply status</button><button className="text-button" onClick={() => setPicked([])}>Clear selection</button></div>}
-      <Data query={query}>{data => <>{(!compact||!data.items.length)?<Table rows={data.items} empty="No products found" stackOnPhone={false} columns={[[selectAll(data.items),row => <input type="checkbox" aria-label={'Select ' + row.name} checked={picked.includes(row._id)} onChange={() => change(row._id)}/>],
-      ['Product',row => {
-        const activeVars=activeProductVariants(row);
-        const typeText=variantTypeLabel(row).toLowerCase() + (activeVars.length === 1 ? '' : 's');
-        const varNote=activeVars.length?` · ${activeVars.length} ${typeText} (${activeVars.slice(0,3).map(v=>v.name).join(', ')}${activeVars.length>3?'…':''})`:(row.netQuantity&&row.netUnit?` · ${row.netQuantity} ${row.netUnit}`:'');
-        return <div className="table-product"><img src={imageFor(row,categories.data)} alt=""/><div><strong>{row.name}</strong><small>{row.sku}{varNote}</small></div></div>;
-      }],
-      ['Category',categoryName],['Selling price',listedPrice],['Stock',row => {
-        const activeVars = activeProductVariants(row);
-        const baseStock = qty(row.stock?.base || 0);
-        const varParts = activeVars.map(v => `${v.name}: ${qty(row.stock?.[v.key] || 0)}`);
-        if (activeVars.length && baseStock > 0) varParts.unshift(`Unallocated: ${baseStock}`);
-        return (
+      {!trash&&picked.length > 0 && <div className="flex flex-wrap items-center gap-2.5 bulk-tools"><strong>{picked.length} selected</strong><Select value={bulk} onChange={event => setBulk(event.target.value)} aria-label="Bulk product status"><option value="archived">Archive</option><option value="draft">Set draft</option><option value="active">Activate</option></Select><button className="secondary" onClick={() => {
+        const requested={ids:picked,status:bulk};
+        if(bulk==='active')void applyBulk(requested).catch(()=>{});
+        else setBulkConfirm(requested);
+      }}>Apply status</button><button className="text-button" onClick={() => setPicked([])}>Clear selection</button></div>}
+      <Data query={query} loading={trash?'trash':'products'}>{data => <>{trash?<Table rows={data.items} empty="Trash is empty" columns={[
+        ['Product',row=><div><strong>{row.name}</strong><small className="block text-muted">{row.sku}</small></div>],
+        ['Scheduled removal',row=>row.purgeAt?new Date(row.purgeAt).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'}):'Kept for billing history'],
+        ['',restoreButton],
+      ]}/>:(!compact||!data.items.length)?<Table rows={data.items} empty="No products found" stackOnPhone={false} className="admin-catalogue-table" columns={[[selectAll(data.items),row => <input type="checkbox" aria-label={'Select ' + row.name} checked={picked.includes(row._id)} onChange={() => change(row._id)}/>],
+      ['Product',row => <div className="table-product"><img src={imageFor(row,categories.data)} alt=""/><div><strong>{row.name}</strong><small>{row.sku}</small></div></div>],
+      ['Category',categoryName],['Selling price',listedPrice],['Stock',row => (
           <div className="admin-stock-copy">
-            <span>{qty(row.available)} {row.unit}</span>
+            <span>{qty(row.available)}</span>
             <small className="admin-stock" data-stock={stockOf(row)}>{stockLabels[stockOf(row)]}</small>
-            {activeVars.length > 0 && (
-              <small className="block max-w-[14rem] text-[11px] leading-tight text-muted">
-                {varParts.join(' · ')}
-              </small>
-            )}
           </div>
-        );
-      }],['Status',row => status(row.status)],['',productActions]]}/>:
+      )],['Status',row => status(row.status)],['',productActions]]}/>:
       <div className="adm-mobile-product-list">
         <div className="adm-mobile-list-meta">
           <label className="flex min-h-9 items-center gap-2 text-xs font-semibold text-muted">{selectAll(data.items)}<span>Select all</span></label>
@@ -327,37 +342,26 @@ export function Catalogue({ store,pages }) {
         </div>
         <ul className="admin-card-list admin-product-cards">{data.items.map(row=>{
           const st=stockOf(row);
-          const activeVars=activeProductVariants(row);
-          const varLabel=activeVars.length?` · ${activeVars.length} ${variantTypeLabel(row).toLowerCase()}${activeVars.length===1?'':'s'}`:(row.netQuantity&&row.netUnit?` · ${row.netQuantity} ${row.netUnit}`:'');
           const quoteRow = priceLine(row);
           const sellAmt = quoteRow?.sellingPrice ?? row.price;
           return <li className="adm-mobile-product-card" key={row._id}>
             <div className="adm-mpc-main" role="button" tabIndex={0} onClick={()=>setPreview(row)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' ') {e.preventDefault();setPreview(row);}}}>
               <div className="adm-mpc-thumb">
                 <img src={imageFor(row,categories.data)} alt="" loading="lazy"/>
-                {activeVars.length>0 && <span className="adm-mpc-var-dot">{activeVars.length}</span>}
               </div>
               <div className="adm-mpc-info">
                 <div className="adm-mpc-title-row">
                   <strong>{row.name}</strong>
                   <span className="adm-mpc-stock-badge" data-stock={st}>{stockLabels[st]}</span>
                 </div>
-                <small className="adm-mpc-sub">{categoryName(row)} · {row.sku}{varLabel}</small>
+                <small className="adm-mpc-sub">{row.sku}</small>
                 <div className="adm-mpc-price-row">
                   <strong className="adm-mpc-price">{price(sellAmt, store.currency)}</strong>
                   {row.mrp > sellAmt && <del className="adm-mpc-mrp">{price(row.mrp, store.currency)}</del>}
                   {quoteRow?.percent > 0 && <span className="adm-mpc-off">{quoteRow.percent}% OFF</span>}
                   {row.mrpUpdate?.hasPendingMrp && <span className="adm-mpc-off">Next {price(row.mrpUpdate.upcomingPrice, store.currency)}</span>}
-                  <span className="adm-mpc-qty">{qty(row.available)} {row.unit}</span>
+                  <span className="adm-mpc-qty" aria-label={`Stock: ${qty(row.available)}`}>{qty(row.available)}</span>
                 </div>
-                {activeVars.length > 0 && (
-                  <small className="block truncate text-[11px] text-muted">
-                    {[
-                      ...(row.stock?.base > 0 ? [`Unallocated: ${qty(row.stock.base)}`] : []),
-                      ...activeVars.map(v => `${v.name}: ${qty(row.stock?.[v.key] || 0)}`),
-                    ].join(' · ')}
-                  </small>
-                )}
               </div>
             </div>
             <div className="adm-mpc-actions">
@@ -368,7 +372,7 @@ export function Catalogue({ store,pages }) {
                 {close=><>
                   {pages.includes('generation')&&<Link role="menuitem" className="admin-menu-item" to={'/admin/generation?product='+row._id} onClick={close}><Boxes size={16}/><span>3D previews</span></Link>}
                   {row.status!=='archived'&&<button type="button" role="menuitem" className="admin-menu-item" onClick={()=>{close();setArchive(row);}}><Trash2 size={16}/><span>Archive</span></button>}
-                  <button type="button" role="menuitem" className="admin-menu-item danger" onClick={()=>{close();setRemoving(row);}}><Trash2 size={16}/><span>Delete permanently</span></button>
+                  <button type="button" role="menuitem" className="admin-menu-item danger" onClick={()=>{close();setRemoving(row);}}><Trash2 size={16}/><span>Move to Trash</span></button>
                   <label className="admin-menu-check"><input type="checkbox" checked={picked.includes(row._id)} onChange={()=>change(row._id)}/><span>Select for bulk edit</span></label>
                 </>}
               </ActionMenu>
@@ -379,8 +383,9 @@ export function Catalogue({ store,pages }) {
       <Pager page={page} pages={Math.ceil(data.total/30)} onPage={setPage}/></>}</Data>
     </>
   );
-  return <Page title="Products" description={compact && query.data ? `${query.data.total} products in store` : undefined} actions={<div className="admin-catalogue-toolbar">
-    {!compact && <span className="text-sm text-muted" aria-live="polite">{query.data&&`${query.data.total} products`}</span>}
+  const productCount = query.data && `${query.data.total} ${trash?'in Trash':searchTerm||category||stock?'matching products':'products in catalogue'}`;
+  return <Page title="Products" description={compact ? productCount : undefined} actions={<div className="admin-catalogue-toolbar">
+    {!compact && <span className="text-sm text-muted" aria-live="polite">{productCount}</span>}
     <input hidden type="file" ref={importer} accept=".csv,text/csv" onChange={async event => {
       const file = event.target.files?.[0];event.target.value = '';
       if (!file) return;
@@ -399,7 +404,7 @@ export function Catalogue({ store,pages }) {
       </>}
     </ActionMenu>
   </div>}>
-    {compact ? <div className="adm-mobile-catalogue-shell">{catalogueContent}</div> : <Panel title="Product catalogue">{catalogueContent}</Panel>}
+    {compact ? <div className="adm-mobile-catalogue-shell">{catalogueContent}</div> : <Panel title={trash ? 'Trash' : 'Product catalogue'} aside={viewAction}>{catalogueContent}</Panel>}
     {compact && (
       <button type="button" className="adm-fab" aria-label="Add product" onClick={() => setEdit({})}>
         <Plus size={20} strokeWidth={2.4}/><span>Add product</span>
@@ -452,9 +457,17 @@ export function Catalogue({ store,pages }) {
       onSubmit={()=>action(()=>send('/admin/products/'+archive._id,undefined,'DELETE'),'Product archived')}>
       <p>Archive <strong>{archive.name}</strong>? This removes it from the storefront and new bills. Existing invoices retain the product details.</p>
     </ModalForm>}
-    {removing&&<ModalForm title="Delete product" button="Delete permanently" onClose={()=>setRemoving(null)}
-      onSubmit={()=>action(()=>send('/admin/products/'+removing._id+'/permanent',undefined,'DELETE'),'Product deleted permanently')}>
-      <p>Permanently delete <strong>{removing.name}</strong> ({removing.sku})? This removes the product and its stock entries completely. Products that already have sales or purchase history must be archived instead.</p>
+    {removing&&<ModalForm title="Move product to Trash" button="Move to Trash" onClose={()=>setRemoving(null)}
+      onSubmit={()=>action(()=>send('/admin/products/'+removing._id+'/trash',undefined,'DELETE'),'Moved to Trash')}>
+      <p>Move <strong>{removing.name}</strong> ({removing.sku}) to Trash? It disappears from the catalogue and POS. You can restore the product and its stock within 30 days. Products with sales or purchase history can be archived.</p>
+    </ModalForm>}
+    {restoring&&<ModalForm title="Restore product" button="Restore product" onClose={()=>setRestoring(null)}
+      onSubmit={()=>action(()=>send('/admin/products/'+restoring._id+'/restore',{}),'Product restored')}>
+      <p>Restore <strong>{restoring.name}</strong> to its previous status?</p>
+    </ModalForm>}
+    {bulkConfirm&&<ModalForm title={bulkConfirm.status==='archived'?'Archive selected products':'Set selected products to draft'}
+      button="Confirm status change" onClose={()=>setBulkConfirm(null)} onSubmit={()=>applyBulk(bulkConfirm)}>
+      <p>Hide {bulkConfirm.ids.length} selected {bulkConfirm.ids.length===1?'product':'products'} from the storefront and POS? Their records will stay saved.</p>
     </ModalForm>}
   </Page>;
 }
@@ -532,6 +545,7 @@ function SkuField({ isNew,existingSku,previewQuery }) {
 function ProductForm({ row,currency,categories,suppliers,onClose,onOpenExisting }) {
   const compact = useCompactAdmin();
   const action = useAction();
+  const [productStatus,setProductStatus]=useState(row.status||'active');
   const skuQuery=useQuery({
     queryKey:['admin','next-sku'],
     queryFn:({signal})=>api('/admin/products/next-sku',{signal}),
@@ -676,7 +690,7 @@ function ProductForm({ row,currency,categories,suppliers,onClose,onOpenExisting 
   const totalVariantOpening = variants
     .filter(v => !v.archived && v.active !== false)
     .reduce((sum, v) => sum + (Number(v.openingQty) > 0 ? Number(v.openingQty) : 0), 0);
-  return <ModalForm wide compact fullscreenMobile subtitle={row._id ? (row.sku || 'Edit listing') : 'New catalogue item'} title={row._id ? 'Edit product' : 'Add product'} onClose={onClose} onSubmit={async values => {
+  return <ModalForm wide compact fullscreenMobile protectDraft subtitle={row._id ? (row.sku || 'Edit listing') : 'New catalogue item'} title={row._id ? 'Edit product' : 'Add product'} onClose={onClose} onSubmit={async values => {
     const activeDraft = variantsEnabled ? variants : [];
     const subForType = isShadeType ? 'shades-colours' : isSizeType ? 'size-variants' : ['design', 'model', 'character', 'colour'].includes(String(variantType || '').toLowerCase()) ? 'photo-designs' : 'custom-variants';
     const firstSizedPrice=activeDraft.find(v=>!v.archived&&v.price!==''&&v.price!==undefined);
@@ -694,12 +708,16 @@ function ProductForm({ row,currency,categories,suppliers,onClose,onOpenExisting 
     }
     if (unitConfig.quantityOffersEnabled) {
       for (const r of unitConfig.quantityRules) {
+        if (r.active !== false && r.scopePending && variantsEnabled && activeDraft.some(v => !v.archived && v.active !== false)) {
+          failInSection('quantity-pricing', 'Choose which size or variant each active offer applies to.');
+        }
         if (r.active !== false && (!(Number(r.minQuantity) >= 1) || r.value === '' || Number(r.value) < 0)) {
           failInSection('quantity-pricing', 'Enter valid minimum quantity and offer value for active pricing rules.');
         }
       }
     }
     const serializedUnits=serializeUnitConfig({...unitConfig,unit:baseUnit},effectiveSelling,purchaseInput);
+    const sellingUnitKeys = new Set(serializedUnits.sellingUnits.map(unit => unit.key));
     const terms=value=>[...new Set(value.split(',').map(item=>item.trim()).filter(Boolean))];
     const usedKeys = new Set();
     const seenCombos = new Set();
@@ -739,13 +757,14 @@ function ProductForm({ row,currency,categories,suppliers,onClose,onOpenExisting 
         images: Array.isArray(item.images) ? item.images : [],
         color: resolvedColor || '',
         size: item.size || '',
+        ...(item.sizeGroup?.trim() ? { sizeGroup: item.sizeGroup.trim() } : {}),
         shadeNumber: item.shadeNumber || '',
         finish: item.finish || '',
         barcode: item.barcode || '',
         price: resolvedPrice,
         mrp: resolvedMrp,
         ...(item.attributes?.length && variantAttributes.length >= 2 ? { attributes: item.attributes } : {}),
-        ...(variantSpecificUnits && Array.isArray(item.allowedUnitKeys) ? { allowedUnitKeys: item.allowedUnitKeys } : {}),
+        ...(Array.isArray(item.allowedUnitKeys) ? { allowedUnitKeys: item.allowedUnitKeys.filter(key => sellingUnitKeys.has(key)) } : {}),
         sortOrder: idx,
         isDefault: Boolean(item.isDefault),
         active: item.active !== false && !item.archived,
@@ -760,8 +779,11 @@ function ProductForm({ row,currency,categories,suppliers,onClose,onOpenExisting 
       variantType: variantsEnabled ? variantType : '',
       sameVariantPrice: Boolean(sameVariantPrice),
       variantSpecificUnits: Boolean(variantSpecificUnits),
+      ...(serializedUnits.baseAllowedUnitKeys && { baseAllowedUnitKeys: serializedUnits.baseAllowedUnitKeys }),
       ...(variantAttributes.length >= 2 ? { variantAttributes } : { variantAttributes: [] }),
-      ...(variantSelectionRequired !== undefined ? { variantSelectionRequired } : {}),
+      ...(variantsEnabled && variantType === 'size' && normalizedVariants.some(v => !v.archived && v.active && v.sizeGroup)
+        ? { variantSelectionRequired: true }
+        : variantSelectionRequired !== undefined ? { variantSelectionRequired } : {}),
       variants:normalizedVariants,tax:rates(form.tax),purchasePrice:paise(purchaseInput),
       multiUnitEnabled:serializedUnits.multiUnitEnabled,autoPackPricing:serializedUnits.autoPackPricing,quantityOffersEnabled:serializedUnits.quantityOffersEnabled,sealedPackTracking:serializedUnits.sealedPackTracking,sellingUnits:serializedUnits.sellingUnits,quantityRules:serializedUnits.quantityRules,unitSettings:serializedUnits.unitSettings,
       ...(pricingChanged||!row._id?{pricingMode:'selling',price:paise(effectiveSelling),mrp:paise(effectiveMrp),offerTitle:pricing.offerTitle,offerStart:pricing.offerStart,offerEnd:pricing.offerEnd,inOffer:!!pricing.inOffer}:{price:row.price,mrp:row.mrp,discount:row.discount,pricingMode:row.pricingMode,offerTitle:row.offerTitle,offerStart:row.offerStart,offerEnd:row.offerEnd,inOffer:!!row.inOffer}),
@@ -856,7 +878,11 @@ function ProductForm({ row,currency,categories,suppliers,onClose,onOpenExisting 
         {(netQuantity || netUnit) && <button type="button" onClick={()=>{setNetQuantity('');setNetUnit('');}} className="rounded-full border border-line px-2 py-0.5 text-[11px] font-semibold text-muted hover:text-ink">Clear size</button>}
       </div>
     </div>
-    <Field label="Status"><Select name="status" defaultValue={row.status || 'active'}><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></Select></Field>
+    <Field label="Status"><Select name="status" value={productStatus} onChange={event=>{
+      const next=event.target.value;
+      if (row.status==='active'&&next!=='active'&&!window.confirm(`Hide ${row.name} from the storefront and POS when you save?`)) return;
+      setProductStatus(next);
+    }}><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></Select></Field>
     <div className="flex flex-wrap items-end gap-2">
       <button
         type="button"
@@ -901,6 +927,7 @@ function ProductForm({ row,currency,categories,suppliers,onClose,onOpenExisting 
       parentBaseStock={row.stock?.base || 0}
       threshold={row.threshold ?? 5000}
       baseUnit={baseUnit}
+      baseSizeLabel={Number(netQuantity) > 0 ? `${netQuantity} ${netUnit || 'ml'} (base size)` : 'Base size'}
       onBaseUnitChange={setBaseUnit}
       singlePurchaseCost={purchaseInput}
       openingLoose={openingLoose}

@@ -2,6 +2,7 @@ import { activeProductVariants, defaultSelectableVariantKey, effectiveStockVaria
 import { activeSellingUnits, availableForUnit, wholeUnit } from '../../utils/kiosk.js';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect,useId,useRef,useState,useSyncExternalStore } from "react";
+import { isNativeAdmin } from '../../services/admin-native.js';
 import {
   Banknote,
   ChevronDown,
@@ -122,6 +123,13 @@ export function POS({ store }) {
   const syncingQrRef = useRef(false);
   const scanInput=useRef(null);
   const billPanel=useRef(null);
+  useEffect(() => {
+    if (!isNativeAdmin() || (!busy && !cart.length)) return;
+    const workspace = document.querySelector('[data-admin-native]');
+    if (!workspace) return;
+    workspace.dataset.nativePosDraft = busy ? 'saving' : 'draft';
+    return () => { delete workspace.dataset.nativePosDraft; };
+  }, [busy, cart.length]);
   const qrEnabled=store.experience.mode==='shopping'&&store.experience.shoppingBag&&store.experience.qrCheckout;
   useEffect(()=>{
     if(incoming)setShowRequests('reference');
@@ -396,7 +404,7 @@ export function POS({ store }) {
             <Plus size={17} />
           </button>
         </form>
-        <Data query={choices}>
+        <Data query={choices} loading="pos-items">
           {(data) =>
             data.items.length ? (
               <>
@@ -541,7 +549,7 @@ export function POS({ store }) {
               const stock = qty(availableForUnit(row.product, row.variant, row.sellUnit || ''));
               const step = unitStep(unitObj ? unitObj.name : row.product.unit);
               const quote=calculate(row);
-              const extraUnits=activeSellingUnits(row.product,{multiUnitSelling:store.unitPricing?.multiUnitSelling!==false});
+              const extraUnits=activeSellingUnits(row.product,{multiUnitSelling:store.unitPricing?.multiUnitSelling!==false},row.variant);
               return (
                 <div className="bill-row" key={row.key}>
                   <div className="flex items-center justify-between gap-2 min-w-0">
@@ -748,7 +756,9 @@ export function POS({ store }) {
     <Page title="Point of sale" actions={
       <div className="pos-toolbar" role="group" aria-label="Billing tools">
         {qrEnabled&&<button type="button" className="icon-button pos-icon" aria-label="Scan Customer Billing Pass Barcode"
-          title="Scan billing pass" onClick={()=>setShowRequests('scan')}><ScanLine size={18} aria-hidden="true"/></button>}
+          title="Scan billing pass" onClick={()=>setShowRequests('scan')}>
+          {isNativeAdmin()?<span className="admin-bill-scan-icon" aria-hidden="true"><ScanLine size={19}/><span className="adm-pos-scan-beam"/></span>:<ScanLine size={18} aria-hidden="true"/>}
+        </button>}
         <button type="button" className="icon-button pos-icon" aria-label="Enter Reference Number"
           title="Enter reference" onClick={()=>setShowRequests('reference')}><Search size={18} aria-hidden="true"/></button>
         <button type="button" className="icon-button pos-icon" aria-label="Pending Shopping Requests"
@@ -764,7 +774,8 @@ export function POS({ store }) {
       {options && (() => {
         const photoMode = isPhotoVariantProduct(options);
         const unitPolicyPos = { multiUnitSelling: store.unitPricing?.multiUnitSelling !== false };
-        const hasAnyExtraUnits = activeSellingUnits(options, unitPolicyPos).length > 0;
+        const hasAnyExtraUnits = ['', ...activeProductVariants(options).map(variant => variant.key)]
+          .some(key => activeSellingUnits(options, unitPolicyPos, key).length > 0);
         const compactPhotoTiles = photoMode && !hasAnyExtraUnits;
         const rows = [...(requiresVariantSelection(options) || (activeProductVariants(options).length && !(options.stock?.base > 0) && (hasIndividualVariantStock(options) || !activeProductVariants(options).some(v => v.color))) ? [] : [{ key: "", name: "Standard", images: options.images }]), ...activeProductVariants(options)];
         return (
@@ -855,7 +866,7 @@ export function Receipt({id,onClose,paymentSuccess=false,sharing=false,printOnOp
   const canEditPermission=["Owner","Admin"].includes(sessionUser?.role)||(sessionUser?.role==="Cashier"&&sessionUser?.permissions?.returns===true);
   return (
     <Dialog title={paymentSuccess?'Payment successful':sharing?'Share invoice':'Sale receipt'} wide fixedHeader fullscreenMobile={compact} className={compact ? 'admin-sheet receipt-sheet' : 'receipt-dialog'} onClose={onClose}>
-      <Data query={query}>
+      <Data query={query} loading="receipt">
         {(sale) => {
           const format = (value) => price(value, sale.invoice.currency);
           const hasRevisions=Boolean(sale.revisions?.length && sale.originalBill);
@@ -1101,7 +1112,7 @@ export function Sales({ store, user }) {
           </form>
         }
       >
-        <Data query={query}>
+        <Data query={query} loading="sales">
           {(data) => (
             <>
               {(!compact||!data.items.length)?<Table
@@ -1241,7 +1252,7 @@ export function Cash({ store }) {
           />
         }
       >
-        <Data query={query}>
+        <Data query={query} loading="metrics" loadingCount={6}>
           {(data) => (
             <div className="metric-grid">
               {[

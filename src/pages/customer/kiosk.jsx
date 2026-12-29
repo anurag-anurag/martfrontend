@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -127,6 +127,8 @@ const VoiceAssistant = lazy(() => import("../../features/voice-assistant.jsx")
 let newArrivalFlashPlayed = false;
 
 export function Kiosk() {
+  const { productId: linkedProductId } = useParams();
+  const displayedLinkedProduct = useRef(false);
   const [newArrivalFlash, setNewArrivalFlash] = useState(() => !newArrivalFlashPlayed);
   useEffect(() => {
     if (!newArrivalFlash) return undefined;
@@ -138,7 +140,7 @@ export function Kiosk() {
   }, [newArrivalFlash]);
   const settingsQuery = useSettings();
   const settings = settingsQuery.data || defaultSettings;
-  const promoEligible = canDownloadAndroidApp() && !isStandaloneDisplay();
+  const promoEligible = !linkedProductId && canDownloadAndroidApp() && !isStandaloneDisplay();
   const promoRelease = useAppReleaseInfo(promoEligible);
   const policy = settings.experience;
   const shopping = policy.mode === "shopping" && policy.shoppingBag;
@@ -206,6 +208,10 @@ export function Kiosk() {
     return () => clearTimeout(timer);
   }, [promoEligible, settingsQuery.isSuccess, promoRelease.data?.downloadUrl]);
   const [selected, setSelected] = useState(null);
+  const dismissProduct = () => {
+    if (linkedProductId) window.location.replace('/');
+    else setSelected(null);
+  };
   const [sharedRect, setSharedRect] = useState(null);
   const [gallery, setGallery] = useState(null);
   const [footerInfo, setFooterInfo] = useState("");
@@ -241,12 +247,12 @@ export function Kiosk() {
   const { profile: motionProfile } = useAppMotion();
   const [pastSearches, setPastSearches] = useState(recentSearches);
   const compact = useCompactStore();
-  const depth = [dialog, selected, gallery, viewer, assistant, footerInfo].filter(Boolean).length;
+  const depth = [dialog, !linkedProductId && selected, gallery, viewer, assistant, footerInfo].filter(Boolean).length;
   const { view, select: selectView } = useStoreNavigation(compact, depth, () => {
     if (assistant) setAssistant(null);
     else if (viewer) setViewer(null);
     else if (gallery) setGallery(null);
-    else if (selected) setSelected(null);
+    else if (selected && !linkedProductId) dismissProduct();
     else if (footerInfo) setFooterInfo("");
     else { setDialog(""); setIntent(null); }
   });
@@ -714,8 +720,9 @@ export function Kiosk() {
   };
   const quickAdd = (product, sellUnit = '', variant = '') => {
     const unitPolicy = effectiveUnitPolicy(product, settings);
-    const activeUnits = activeSellingUnits(product, unitPolicy);
+    const activeUnits = activeSellingUnits(product, unitPolicy, variant);
     const selectedUnit = sellUnit ? activeUnits.find(u => u.key === sellUnit) : null;
+    if (sellUnit && !selectedUnit) return Promise.resolve(false);
     if ((product.variants?.length && !variant && !availableForUnit(product, '', selectedUnit?.key || '')) || (!selectedUnit && !wholeUnit(product.unit))) {
       open(product);
       return Promise.resolve(false);
@@ -782,11 +789,17 @@ export function Kiosk() {
       onSpeak={speakProduct}
     />
   );
+  const productId = selected?._id || linkedProductId;
   const detail = useQuery({
-    queryKey: ["catalog", "detail", selected?._id],
-    queryFn: () => api("/catalog/products/" + selected._id),
-    enabled: canBrowse && !!selected,
+    queryKey: ["catalog", "detail", productId],
+    queryFn: ({ signal }) => api("/catalog/products/" + productId, { signal }),
+    enabled: canBrowse && !!productId,
   });
+  useEffect(() => {
+    if (!canBrowse || !linkedProductId || displayedLinkedProduct.current || detail.data?._id !== linkedProductId) return;
+    displayedLinkedProduct.current = true;
+    setSelected(detail.data);
+  }, [canBrowse, detail.data, linkedProductId]);
   const heroPhoto = useQuery({
     queryKey: ["catalog", "hero-photo", policy.heroProduct],
     queryFn: () => api("/catalog/products/" + policy.heroProduct),
@@ -1644,7 +1657,7 @@ export function Kiosk() {
           onDetails={(product) => { setGallery(null); open(product, sharedRect); }} onView={setViewer}/>
       </Suspense>}
       {selected && canBrowse && (
-        <Suspense fallback={<Dialog title={localName(selected, language)} fixedHeader wide className="detail-dialog retail-detail-dialog" onClose={() => setSelected(null)}>
+        <Suspense fallback={<Dialog title={localName(selected, language)} fixedHeader wide className="detail-dialog retail-detail-dialog" onClose={dismissProduct}>
           <StoreSkeleton type="detail" count={1} label={t("Opening product…", "उत्पाद खुल रहा है…")}/>
         </Dialog>}>
           <ProductDetail
@@ -1669,7 +1682,7 @@ export function Kiosk() {
             addToList={addToList}
             onView={setViewer}
             onSpeak={speakProduct}
-            onClose={() => setSelected(null)}
+            onClose={dismissProduct}
           />
         </Suspense>
       )}

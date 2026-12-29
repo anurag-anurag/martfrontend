@@ -1,0 +1,1 @@
+import{aA as n}from"./admin-B7eXEuTz.js";import"./jsx-runtime-D_zvdyIk.js";import"./index-BMeNvoEf.js";import"./index-Bffmb1PU.js";import"./motion-BV-DotGF.js";class a extends n{async show(e){}async hide(e){}}export{a as SplashScreenWeb};

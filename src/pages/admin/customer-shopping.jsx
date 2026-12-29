@@ -15,7 +15,7 @@ export function CustomerShopping() {return <ShoppingSettings/>;}
 export function LoginSettings() {return <ShoppingSettings login/>;}
 function ShoppingSettings({login}) {
   const query=useAdmin('customer-shopping',path);
-  return <Data query={query}>{settings=><ShoppingForm settings={settings} login={login}/>}</Data>;
+  return <Data query={query} loading="switches">{settings=><ShoppingForm settings={settings} login={login}/>}</Data>;
 }
 function ShoppingForm({settings,login}) {
   const [changes,setChanges]=useState({}),[busy,setBusy]=useState(false);

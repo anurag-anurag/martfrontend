@@ -1,7 +1,8 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { Failure, Skeleton, defaultSettings, useSession, useSettings } from '../components/ui/index.jsx';
+import { Failure, defaultSettings, useSession, useSettings } from '../components/ui/index.jsx';
 import { StaffLogin } from '../pages/auth/staff.jsx';
 import { Workspace } from '../layouts/staff.jsx';
+import { AdminPageLoading } from '../components/admin/loading.jsx';
 
 export default function Admin() {
   const location=useLocation();
@@ -15,11 +16,7 @@ export default function Admin() {
       <Route
         path="*"
         element={
-          session.isPending ? (
-            <div data-store-3d="" className="mx-auto max-w-4xl px-5 py-16 text-center text-sm font-semibold text-muted">
-              <Skeleton count={3} />
-            </div>
-          ) : session.isError ? (
+          session.isPending ? <AdminPageLoading path={location.pathname} shell/> : session.isError ? (
             <Failure query={session} />
           ) : user && user.role !== "Customer" ? (
             <Workspace user={user} store={store} />
