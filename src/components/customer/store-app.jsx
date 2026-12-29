@@ -20,10 +20,10 @@ const links = [
   ['categories', 'Browse', 'श्रेणियाँ', NavCategoriesIcon],
   ['sia', 'Ask SIA', 'SIA से पूछें', null],
   ['cart', 'Cart', 'बैग', NavBagIcon],
-  ['account', 'Account', 'खाता', NavAccountIcon],
+  ['account', 'You', 'आप', NavAccountIcon],
 ];
 
-export function StoreAppNav({ active, canBrowse, canShop, count, locale, onSelect }) {
+export function StoreAppNav({ active, canBrowse, canShop, count, locale, accountInitial = '', accountName = '', onSelect }) {
   const t = (en, hi) => phrase(locale, en, hi);
   const { profile, haptic } = useAppMotion();
   const siaOpened = useSia((s) => s.opened);
@@ -64,8 +64,13 @@ export function StoreAppNav({ active, canBrowse, canShop, count, locale, onSelec
         );
       }
       const isCurrent = active === key;
+      const ariaLabel = key === 'cart'
+        ? t('Shopping bag', 'खरीदारी बैग') + ' ' + count
+        : key === 'account' && accountName
+          ? `${accountName} · ${label}`
+          : label;
       return <button key={key} type="button" data-nav={key} aria-current={isCurrent ? 'page' : undefined}
-        aria-label={key === 'cart' ? t('Shopping bag', 'खरीदारी बैग') + ' ' + count : label}
+        aria-label={ariaLabel}
         onClick={() => { haptic('selection'); onSelect(key); }}>
         <motion.span className="store-app-nav-icon"
           animate={animatePill ? { scale: isCurrent ? 1.06 : 1, y: isCurrent ? -1 : 0 } : undefined}
@@ -73,7 +78,9 @@ export function StoreAppNav({ active, canBrowse, canShop, count, locale, onSelec
           {isCurrent && (animatePill
             ? <motion.span layoutId="store-nav-pill" className="store-app-nav-pill" transition={MOTION_SPRINGS.snappy} aria-hidden="true" />
             : <span className="store-app-nav-pill" aria-hidden="true" />)}
-          <Icon active={isCurrent} size={23} />
+          {key === 'account' && accountInitial
+            ? <span className="store-nav-initial" aria-hidden="true">{accountInitial}</span>
+            : <Icon active={isCurrent} size={23} />}
           <AnimatePresence>
             {key === 'cart' && count > 0 && (
               <motion.b key={count}
@@ -108,9 +115,9 @@ export function StoreSearchInput({ hints, locale, rotate, ...input }) {
   return <input {...input} placeholder={placeholder}/>;
 }
 
-export function StoreSearchLaunch({ hints, locale, rotate, onClick }) {
+export function StoreSearchLaunch({ hints, locale, rotate, onClick, className = '' }) {
   const placeholder = useSearchPlaceholder(hints, locale, rotate);
-  return <button type="button" className="store-search-launch" aria-label={phrase(locale, 'Search products', 'उत्पाद खोजें')} onClick={onClick}>
+  return <button type="button" className={className ? `store-search-launch ${className}` : 'store-search-launch'} aria-label={phrase(locale, 'Search products', 'उत्पाद खोजें')} onClick={onClick}>
     <AppSearchIcon size={19}/><span aria-hidden="true">{placeholder}</span>
   </button>;
 }

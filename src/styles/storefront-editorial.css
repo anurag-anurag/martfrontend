@@ -220,12 +220,12 @@
   height: 2.1rem;
   inset: .24rem .25rem auto auto;
   place-items: center;
-  border: 0;
-  background: #fff9;
-  color: #342232;
+  border: 1px solid rgba(220, 38, 38, .18);
+  background: rgba(255, 255, 255, .92);
+  color: #dc2626;
   box-shadow: none;
 }
-.kiosk.store-cinematic .retail-product-media .favourite:is(:hover, .selected) { background: #f6e6ec; color: #773447; }
+.kiosk.store-cinematic .retail-product-media .favourite:is(:hover, .selected) { background: #ffe4e6; border-color: rgba(220, 38, 38, .35); color: #dc2626; }
 .kiosk.store-cinematic .retail-product-media .offer-badge {
   inset: .38rem auto auto .38rem;
   padding: .16rem .4rem;

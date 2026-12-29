@@ -448,7 +448,7 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
       {!compact && policy.favourites && (
         <button
           type="button"
-          className="detail-icon-button"
+          className="detail-icon-button favourite-heart-btn"
           aria-label={t('Favourite', 'पसंदीदा')}
           aria-pressed={profile.favourites.includes(product._id)}
           title={t('Favourite', 'पसंदीदा')}
@@ -531,7 +531,7 @@ export function ProductDetail({ product, categories, settings, locale, shopping,
     {policy.favourites && (
       <button
         type="button"
-        className="icon-button"
+        className="icon-button favourite-heart-btn"
         aria-label={t('Favourite', 'पसंदीदा')}
         aria-pressed={profile.favourites.includes(product._id)}
         onClick={() => {

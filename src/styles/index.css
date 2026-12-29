@@ -245,8 +245,12 @@
   .product-image { @apply relative aspect-[1.36] overflow-hidden bg-[var(--tile,#f1eee4)]; }
   .product-open, .product-open img { @apply block size-full; }
   .product-open img { @apply object-cover; }
-  .favourite { @apply absolute top-1.5 right-1.5 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-[#452086] shadow-sm hover:bg-white; }
-  .favourite.selected { @apply text-rose-700; }
+  .favourite { @apply absolute top-1.5 right-1.5 z-10 grid size-7 place-items-center rounded-full bg-white/92 text-[#dc2626] shadow-sm hover:bg-[#ffe4e6]; }
+  .favourite.selected { @apply bg-[#ffe4e6] text-[#dc2626]; }
+  .kiosk .favourite-heart-btn { color: #dc2626; }
+  .kiosk .favourite-heart-btn:is(:hover, [aria-pressed="true"]) { color: #b91c1c; background: rgba(220, 38, 38, 0.12); }
+  .dark .kiosk .favourite-heart-btn { color: #fb7185; }
+  .dark .kiosk .favourite-heart-btn:is(:hover, [aria-pressed="true"]) { color: #f43f5e; background: rgba(244, 63, 94, 0.18); }
   .product-badge { @apply absolute top-1.5 left-1.5 rounded-full bg-[#F8FAFC] px-1.5 py-0.5 text-[.56rem] font-bold tracking-wide text-[#41325E]; }
   .product-badge.discount { @apply bg-accent text-accent-ink; }
   .product-info { @apply flex min-h-[135px] flex-col gap-1 px-2.5 pt-2.5 pb-2 sm:px-3.5; }

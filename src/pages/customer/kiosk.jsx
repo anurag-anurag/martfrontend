@@ -260,6 +260,22 @@ export function Kiosk() {
   useEffect(() => monitorStoreRoute(), [view]);
   const home = view === "home";
   const searchView = view!=="categories"&&(!compact||view==="search");
+  const mobileHomeSearchActive = compact && home && !category && canBrowse;
+  const [mobileScrolledSearch, setMobileScrolledSearch] = useState(false);
+  useEffect(() => {
+    if (!mobileHomeSearchActive || typeof window === "undefined") {
+      setMobileScrolledSearch(false);
+      return undefined;
+    }
+    const syncScroll = () => {
+      if (document.body.hasAttribute("data-store-scroll-locked")) return;
+      const y = window.scrollY || window.pageYOffset || 0;
+      setMobileScrolledSearch((prev) => (prev ? y > 20 : y > 56));
+    };
+    syncScroll();
+    window.addEventListener("scroll", syncScroll, { passive: true });
+    return () => window.removeEventListener("scroll", syncScroll);
+  }, [mobileHomeSearchActive]);
   const [focusSearch, setFocusSearch] = useState(false);
   const accountInitial = (() => {
     const trimmed = String(customer?.name || "").trim();
@@ -879,8 +895,20 @@ export function Kiosk() {
           : "off"
       }
     >
-      <header className="kiosk-header retail-header">
+      <header
+        className="kiosk-header retail-header"
+        data-scrolled-search={mobileHomeSearchActive && mobileScrolledSearch ? "1" : undefined}
+      >
         <div className="shell header-inner">
+          {mobileHomeSearchActive && mobileScrolledSearch && (
+            <StoreSearchLaunch
+              className="store-search-launch--sticky"
+              hints={placeholderHints}
+              locale={language}
+              rotate={rotateSearch}
+              onClick={() => selectTab("search")}
+            />
+          )}
           <Link
             to="/"
             className="brand-link"
@@ -1020,9 +1048,9 @@ export function Kiosk() {
             {compact && (
               <StoreHeaderMore label={t("More store controls", "दुकान के अन्य विकल्प")}>
                 {policy.favourites && canBrowse && (
-                  <button type="button" className="icon-button header-icon" aria-label={t("Favourites", "पसंदीदा")}
+                  <button type="button" className="icon-button header-icon favourite-heart-btn" aria-pressed={profile.favourites.length > 0} aria-label={t("Favourites", "पसंदीदा")}
                     title={t("Favourites", "पसंदीदा")} onClick={() => setDialog("favourites")}>
-                    <Heart size={19} aria-hidden="true"/>
+                    <Heart size={19} fill={profile.favourites.length > 0 ? "currentColor" : "none"} aria-hidden="true"/>
                     <span>{t("Favourites", "पसंदीदा")}</span>
                   </button>
                 )}
@@ -1042,12 +1070,13 @@ export function Kiosk() {
             )}
             {policy.favourites && canBrowse && (
               <button
-              className="icon-button header-icon header-favourites"
+                className="icon-button header-icon header-favourites favourite-heart-btn"
+                aria-pressed={profile.favourites.length > 0}
                 aria-label={t("Favourites", "पसंदीदा")}
-              title={t("Favourites", "पसंदीदा")}
+                title={t("Favourites", "पसंदीदा")}
                 onClick={() => setDialog("favourites")}
               >
-                <Heart size={19} />
+                <Heart size={19} fill={profile.favourites.length > 0 ? "currentColor" : "none"} aria-hidden="true" />
               </button>
             )}
             {customer ? (
@@ -1646,6 +1675,8 @@ export function Kiosk() {
         canShop={shopping}
         count={cartCount}
         locale={language}
+        accountInitial={accountInitial}
+        accountName={customer?.name || ""}
         onSelect={selectTab}
       />}
       {gallery && canBrowse && <Suspense fallback={<Dialog title={localName(gallery.product, language)} fixedHeader className="store-gallery" onClose={() => setGallery(null)}>
@@ -1766,8 +1797,8 @@ export function Kiosk() {
               ? <button type="button" className="primary" onClick={() => setDialog("profile")}><UserRound size={18}/>{customer.name}</button>
               : <Link className="primary" to="/login" state={{ language }}><UserRound size={18}/>{t("Sign in", "साइन इन")}</Link>}
             <button type="button" className="secondary" onClick={()=>setDialog("bills")}><Receipt size={17}/>My Bills</button>
-            {policy.favourites && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("favourites")}>
-              <Heart size={17}/>{t("Favourites", "पसंदीदा")}</button>}
+            {policy.favourites && canBrowse && <button type="button" className="secondary favourite-heart-btn" aria-pressed={profile.favourites.length > 0} onClick={() => setDialog("favourites")}>
+              <Heart size={17} fill={profile.favourites.length > 0 ? "currentColor" : "none"} aria-hidden="true"/>{t("Favourites", "पसंदीदा")}</button>}
             {policy.recentlyViewed && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("recentlyViewed")}>
               <History size={17}/>{t("Recently viewed", "हाल ही में देखे गए")}</button>}
             {shopping && canBrowse && <button type="button" className="secondary" onClick={() => setDialog("shoppingList")}>
